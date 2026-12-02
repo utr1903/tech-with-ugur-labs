@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from typing import Protocol
 
 import httpx
@@ -15,6 +16,10 @@ from app.logging_setup import Logger
 __all__ = ["HermesApi", "HermesClient", "RunEvent", "SessionRow"]
 
 _TIMEOUT = httpx.Timeout(120.0, connect=10.0)
+# A read (GET) that loses its connection is tried this many times in all,
+# so one dropped connection does not turn a finished run into a failed cell.
+_GET_ATTEMPTS = 3
+_RETRY_WAIT_S = 2.0
 
 
 class HermesApi(Protocol):
@@ -45,12 +50,14 @@ class HermesClient:
         *,
         transport: httpx.BaseTransport | None = None,
         log: Logger,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._http = httpx.Client(
             base_url=base_url, timeout=_TIMEOUT, transport=transport
         )
         self._auth = {"Authorization": f"Bearer {api_key}"}
         self._log = log
+        self._sleep = sleep
 
     def health(self) -> dict[str, object]:
         """Returns the unauthenticated health document."""
@@ -109,12 +116,29 @@ class HermesClient:
         json: dict[str, object] | None = None,
     ) -> dict[str, object]:
         headers = self._auth if auth else {}
-        try:
-            response = self._http.request(
-                method, route, headers=headers, params=params, json=json
-            )
-        except httpx.HTTPError as err:
-            raise HermesError(f"{method} {route} failed: {type(err).__name__}") from err
+        attempts = _GET_ATTEMPTS if method == "GET" else 1
+        for attempt in range(1, attempts + 1):
+            try:
+                response = self._http.request(
+                    method, route, headers=headers, params=params, json=json
+                )
+            except httpx.TransportError as err:
+                kind = type(err).__name__
+                if attempt == attempts:
+                    raise HermesError(f"{method} {route} failed: {kind}") from err
+                self._log.warning(
+                    "Hermes request failed; retrying.",
+                    route=route,
+                    attempt=attempt,
+                    error=kind,
+                )
+                self._sleep(_RETRY_WAIT_S * attempt)
+            except httpx.HTTPError as err:
+                raise HermesError(
+                    f"{method} {route} failed: {type(err).__name__}"
+                ) from err
+            else:
+                break
         if response.status_code >= 300:
             raise HermesError(
                 f"{method} {route} returned {response.status_code}: "

@@ -238,3 +238,49 @@ def test_stop_run_refused_raises_hermes_error() -> None:
     client = _client(lambda _r: httpx.Response(409, json={"error": "not active"}))
     with pytest.raises(HermesError, match="409"):
         client.stop_run("run_1")
+
+
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
+def _flaky(failures: int, calls: list[str]) -> Handler:
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.method)
+        if len(calls) <= failures:
+            raise httpx.ConnectError("refused", request=request)
+        return httpx.Response(200, json={"data": [{"role": "user"}], "run_id": "r"})
+
+    return handler
+
+
+def _retrying(handler: Callable[[httpx.Request], httpx.Response]) -> HermesClient:
+    return HermesClient(
+        "http://hermes:8642",
+        "secret-key",
+        transport=httpx.MockTransport(handler),
+        log=get_logger(),
+        sleep=lambda _seconds: None,
+    )
+
+
+def test_get_retries_a_dropped_connection() -> None:
+    calls: list[str] = []
+
+    assert _retrying(_flaky(2, calls)).messages("s1") == [{"role": "user"}]
+    assert calls == ["GET", "GET", "GET"]
+
+
+def test_get_gives_up_after_three_attempts() -> None:
+    calls: list[str] = []
+
+    with pytest.raises(HermesError, match="ConnectError"):
+        _retrying(_flaky(3, calls)).messages("s1")
+    assert calls == ["GET", "GET", "GET"]
+
+
+def test_post_is_never_retried() -> None:
+    calls: list[str] = []
+
+    with pytest.raises(HermesError, match="ConnectError"):
+        _retrying(_flaky(1, calls)).start_run("hello")
+    assert calls == ["POST"]

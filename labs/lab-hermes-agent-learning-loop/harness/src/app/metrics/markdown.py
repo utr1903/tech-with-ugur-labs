@@ -69,7 +69,8 @@ def _row(s: CellSummary) -> list[str]:
 
 def _span_lines(records: list[CellRecord]) -> list[str]:
     dates = sorted(r.started_at[:10] for r in records)
-    models = ", ".join(sorted({r.model for r in records}))
+    # A run that failed before its session was read recorded no model.
+    models = ", ".join(sorted({r.model for r in records if r.model}))
     versions = ", ".join(sorted({r.hermes_version for r in records}))
     return [
         f"Runs: {dates[0]} to {dates[-1]}" if dates else "Runs: none",
