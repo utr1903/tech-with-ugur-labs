@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 import socket
 from collections.abc import Callable, Iterator, Sequence
 
@@ -42,6 +43,16 @@ class FakeResolver:
         return queue.pop(0) if len(queue) > 1 else queue[0]
 
 
+class FakeClock:
+    """A monotonic clock that only moves when a test moves it."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
 class Recorder:
     """A MockTransport handler that keeps every request it saw."""
 
@@ -73,6 +84,7 @@ def _run(
         resolve=resolver or FakeResolver({"example.com": [[_PUBLIC]]}),
         transport=httpx.MockTransport(recorder),
         log=get_logger(),
+        clock=FakeClock(),
     )
     return result, recorder
 
@@ -84,6 +96,7 @@ def _fails(url: str, handler: Handler) -> None:
         resolve=FakeResolver({"example.com": [[_PUBLIC]]}),
         transport=httpx.MockTransport(handler),
         log=get_logger(),
+        clock=FakeClock(),
     )
 
 
@@ -361,3 +374,142 @@ def test_success_is_logged_with_hops_and_bytes() -> None:
     assert success["event"] == "Fetching page succeeded."
     assert success["hops"] == 1
     assert success["bytes"] == len(b"<p>hi</p>")
+
+
+def test_asks_for_uncompressed_body_on_fresh_connections() -> None:
+    _, recorder = _run("https://example.com/", lambda _: _html())
+
+    assert recorder.requests[0].headers["Accept-Encoding"] == "identity"
+    assert recorder.requests[0].headers["Connection"] == "close"
+
+
+def test_double_gzip_body_refused() -> None:
+    bomb = gzip.compress(gzip.compress(b"\0" * 5_000_000))
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "text/plain", "Content-Encoding": "gzip, gzip"},
+            content=bomb,
+        )
+
+    with pytest.raises(FetchError, match="encoding"):
+        _fails("https://example.com/", handler)
+
+
+def test_identity_content_encoding_accepted() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "text/plain", "Content-Encoding": "Identity"},
+            content=b"plain",
+        )
+
+    result, _ = _run("https://example.com/", handler)
+    assert result.text == "plain"
+
+
+def test_slow_body_hits_total_deadline() -> None:
+    clock = FakeClock()
+    pulled: list[int] = []
+
+    def drip() -> Iterator[bytes]:
+        for i in range(100):
+            pulled.append(i)
+            clock.now += 1.0
+            yield b"a"
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, headers={"Content-Type": "text/plain"}, stream=_Stream(drip())
+        )
+
+    with pytest.raises(FetchError, match=r"exceeded 7\.5 s"):
+        fetch(
+            "https://example.com/",
+            settings=_settings(),
+            resolve=FakeResolver({"example.com": [[_PUBLIC]]}),
+            transport=httpx.MockTransport(handler),
+            log=get_logger(),
+            clock=clock,
+        )
+    assert len(pulled) <= 9
+
+
+def test_slow_redirect_chain_hits_total_deadline() -> None:
+    clock = FakeClock()
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        clock.now += 5.0
+        return _redirect("/next")
+
+    recorder = Recorder(handler)
+    with pytest.raises(FetchError, match="exceeded"):
+        fetch(
+            "https://example.com/",
+            settings=_settings(),
+            resolve=FakeResolver({"example.com": [[_PUBLIC]]}),
+            transport=httpx.MockTransport(recorder),
+            log=get_logger(),
+            clock=clock,
+        )
+    assert len(recorder.requests) == 2
+
+
+def test_request_timeout_is_remaining_budget() -> None:
+    clock = FakeClock()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.raw_path == b"/next":
+            return _html()
+        clock.now += 5.0
+        return _redirect("/next")
+
+    recorder = Recorder(handler)
+    fetch(
+        "https://example.com/",
+        settings=_settings(),
+        resolve=FakeResolver({"example.com": [[_PUBLIC]]}),
+        transport=httpx.MockTransport(recorder),
+        log=get_logger(),
+        clock=clock,
+    )
+    assert recorder.requests[1].extensions["timeout"]["read"] == 2.5
+
+
+@pytest.mark.parametrize("charset", ["base64", "rot13", "zlib", "no-such-codec"])
+def test_non_text_charset_falls_back_to_utf8(charset: str) -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"Content-Type": f"text/plain; charset={charset}"},
+            content="caf\u00e9".encode(),
+        )
+
+    result, _ = _run("https://example.com/", handler)
+    assert result.text == "caf\u00e9"
+
+
+def test_overlong_path_raises_fetch_error() -> None:
+    recorder = Recorder(lambda _: _html())
+    with pytest.raises(FetchError) as err:
+        fetch(
+            "https://example.com/" + "a" * 70_000,
+            settings=_settings(),
+            resolve=FakeResolver({"example.com": [[_PUBLIC]]}),
+            transport=httpx.MockTransport(recorder),
+            log=get_logger(),
+            clock=FakeClock(),
+        )
+    assert isinstance(err.value.__cause__, httpx.InvalidURL)
+    assert recorder.requests == []
+
+
+def test_failure_log_counts_hops() -> None:
+    with capture_logs() as logs, pytest.raises(GuardError):
+        _fails(
+            "https://example.com/start",
+            lambda _: _redirect("http://169.254.169.254/"),
+        )
+    assert logs[-1]["event"] == "Fetching page failed."
+    assert logs[-1]["hops"] == 2

@@ -8,26 +8,20 @@ between the check and the connect (DNS rebinding) cannot move the socket.
 
 from __future__ import annotations
 
-import codecs
+import time
 from dataclasses import dataclass
-from urllib.parse import quote, urljoin
+from urllib.parse import urljoin
 
 import httpx
 
 from app.errors import FetchError, GuardError
+from app.fetch.request import Clock, Deadline, exchange
 from app.guard.addresses import IPAddress
 from app.guard.urls import Resolver, Target, parse_target, resolve_and_check
 from app.logging_setup import Logger
 from app.settings import Settings
 
 USER_AGENT = "twu-lab-websearch/1.0"
-_ALLOWED_TYPES = frozenset(
-    {"text/html", "text/plain", "application/json", "application/xhtml+xml"}
-)
-_REDIRECTS = frozenset({301, 302, 303, 307, 308})
-_DEFAULT_PORTS = {"http": 80, "https": 443}
-# Reserved URL characters stay as they are; spaces and non-ASCII get escaped.
-_PATH_SAFE = "/?&=%:@!$'()*+,;~[]"
 
 
 @dataclass(frozen=True)
@@ -43,16 +37,12 @@ class FetchResult:
     redirects: int
 
 
-@dataclass(frozen=True)
-class _Reply:
-    """One HTTP exchange: either a redirect or a (capped) body."""
+@dataclass
+class _Progress:
+    """How far a fetch got; mutable so the failure log can report it."""
 
-    status: int
-    location: str | None
-    content_type: str = ""
-    text: str = ""
+    hops: int = 0
     size: int = 0
-    truncated: bool = False
 
 
 def _vet(
@@ -71,82 +61,16 @@ def _vet(
     return target, ip
 
 
-def _pinned_url(target: Target, ip: IPAddress) -> httpx.URL:
-    """The vetted IP plus the target's port and path; never the raw input URL."""
-    path = quote(target.path_qs, safe=_PATH_SAFE).encode("ascii")
-    # raw_path keeps a path like //evil.example/x a path, not a new host.
-    return httpx.URL(
-        scheme=target.scheme, host=str(ip), port=target.port, raw_path=path
+def _new_client(transport: httpx.BaseTransport | None) -> httpx.Client:
+    return httpx.Client(
+        transport=transport,
+        follow_redirects=False,
+        # Proxy settings from the environment would bypass the pinned address.
+        trust_env=False,
+        # Never reuse a connection: each hop connects to its own vetted IP.
+        limits=httpx.Limits(max_keepalive_connections=0),
+        headers={"User-Agent": USER_AGENT},
     )
-
-
-def _host_header(target: Target) -> str:
-    host = f"[{target.host}]" if ":" in target.host else target.host
-    if target.port == _DEFAULT_PORTS[target.scheme]:
-        return host
-    return f"{host}:{target.port}"
-
-
-def _media_type(response: httpx.Response) -> str:
-    """The response's media type, or FetchError if it is not text."""
-    header: str = response.headers.get("content-type", "")
-    media = header.split(";", 1)[0].strip().lower()
-    if media not in _ALLOWED_TYPES:
-        raise FetchError(f"Refusing content type {media or 'missing'!r}")
-    return media
-
-
-def _charset(response: httpx.Response) -> str:
-    """The declared charset if Python knows it, else UTF-8."""
-    declared: str | None = response.charset_encoding
-    name = declared or "utf-8"
-    try:
-        codecs.lookup(name)
-    except LookupError:
-        return "utf-8"
-    return name
-
-
-def _read_reply(response: httpx.Response, max_bytes: int) -> _Reply:
-    """Reads at most `max_bytes` of the body, then stops pulling from the socket."""
-    location = response.headers.get("location")
-    if response.status_code in _REDIRECTS and location:
-        return _Reply(status=response.status_code, location=location)
-    media = _media_type(response)
-    body = bytearray()
-    truncated = False
-    for chunk in response.iter_bytes():
-        room = max_bytes - len(body)
-        body += chunk[:room]
-        if len(chunk) > room:
-            truncated = True
-            break
-    return _Reply(
-        status=response.status_code,
-        location=None,
-        content_type=media,
-        text=body.decode(_charset(response), errors="replace"),
-        size=len(body),
-        truncated=truncated,
-    )
-
-
-def _exchange(
-    client: httpx.Client, target: Target, ip: IPAddress, max_bytes: int
-) -> _Reply:
-    """Sends one GET to the pinned IP and reads the reply."""
-    extensions = {"sni_hostname": target.host} if target.scheme == "https" else {}
-    try:
-        with client.stream(
-            "GET",
-            _pinned_url(target, ip),
-            headers={"Host": _host_header(target)},
-            extensions=extensions,
-        ) as response:
-            reply = _read_reply(response, max_bytes)
-    except httpx.HTTPError as err:
-        raise FetchError(f"Request to {target.host} failed") from err
-    return reply
 
 
 def _follow(
@@ -155,23 +79,23 @@ def _follow(
     settings: Settings,
     resolve: Resolver,
     transport: httpx.BaseTransport | None,
+    deadline: Deadline,
+    progress: _Progress,
     log: Logger,
-) -> tuple[FetchResult, int]:
-    """Walks the redirect chain hop by hop; returns the result and bytes read."""
-    with httpx.Client(
-        transport=transport,
-        follow_redirects=False,
-        timeout=httpx.Timeout(settings.fetch_timeout_s),
-        # Proxy settings from the environment would bypass the pinned address.
-        trust_env=False,
-        headers={"User-Agent": USER_AGENT},
-    ) as client:
+) -> FetchResult:
+    """Walks the redirect chain hop by hop under one shared deadline."""
+    with _new_client(transport) as client:
         current = url
         for hop in range(settings.max_redirects + 1):
+            deadline.remaining()
+            progress.hops = hop + 1
             target, ip = _vet(current, hop=hop, resolve=resolve, log=log)
-            reply = _exchange(client, target, ip, settings.max_bytes)
+            reply = exchange(
+                client, target, ip, max_bytes=settings.max_bytes, deadline=deadline
+            )
             if reply.location is None:
-                result = FetchResult(
+                progress.size = reply.size
+                return FetchResult(
                     url=url,
                     final_url=current,
                     status=reply.status,
@@ -180,7 +104,6 @@ def _follow(
                     truncated=reply.truncated,
                     redirects=hop,
                 )
-                return result, reply.size
             current = urljoin(current, reply.location)
     raise FetchError(f"Gave up after {settings.max_redirects} redirects")
 
@@ -192,15 +115,28 @@ def fetch(
     resolve: Resolver,
     transport: httpx.BaseTransport | None,
     log: Logger,
+    clock: Clock = time.monotonic,
 ) -> FetchResult:
     """Fetches `url`, re-validating every redirect hop against the SSRF guard."""
+    deadline = Deadline(
+        at=clock() + settings.fetch_timeout_s,
+        budget_s=settings.fetch_timeout_s,
+        clock=clock,
+    )
+    progress = _Progress()
     try:
         log.info("Fetching page...", url=url)
-        result, size = _follow(
-            url, settings=settings, resolve=resolve, transport=transport, log=log
+        result = _follow(
+            url,
+            settings=settings,
+            resolve=resolve,
+            transport=transport,
+            deadline=deadline,
+            progress=progress,
+            log=log,
         )
     except Exception:
-        log.exception("Fetching page failed.", url=url)
+        log.exception("Fetching page failed.", url=url, hops=progress.hops)
         raise
     else:
         log.info(
@@ -208,8 +144,8 @@ def fetch(
             url=url,
             final_url=result.final_url,
             status=result.status,
-            hops=result.redirects + 1,
-            bytes=size,
+            hops=progress.hops,
+            bytes=progress.size,
             truncated=result.truncated,
         )
         return result
