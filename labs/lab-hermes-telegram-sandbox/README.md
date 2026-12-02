@@ -135,15 +135,19 @@ e2e: 7 passed, 0 failed
 | `egress-log` | Squid's access log shows no tunnel to anything but the two allowed hosts, and at least one denial (proof the log is live and the deny rule fires) |
 
 **`make destroy`** stops the stack, deletes the IAM user and its key, and
-then calls Bedrock with the old key until AWS rejects it as unknown:
+then calls Bedrock with the old key until authentication fails:
 
 ```
-PASS  key revoked: Bedrock refused it with HTTP <status> <error type> (try <n>); key line in .env blanked
+PASS  key revoked: Bedrock refused it with HTTP 403 AccessDeniedException (authentication failed) (try <n>); key line in .env blanked
 ```
 
-A 403 `AccessDeniedException` does not count: it means AWS still knows the
-key and only denied the call. Revocation takes a few seconds
-to spread, so the first tries may say the key is still recognised.
+A deleted key gets HTTP 403 `AccessDeniedException` with the message
+"Authentication failed: Please make sure your API Key is valid." A 403
+whose message says the caller "is not authorized to perform" the call does
+not count: the key still works and only its policy denied the call. Deletion
+takes a few seconds to spread, so the first try may still succeed. The
+response body is never printed (it can contain your AWS account ID), only
+the error type and a label.
 
 ## How it works
 
