@@ -9,14 +9,19 @@
 # truth: the agent may rewrite its own config or persona while it runs,
 # and the next restart puts the baked versions back.
 #
-# GNU install removes an existing destination before writing, so a symlink
-# the agent planted at either path is replaced rather than followed. The
-# files belong to the unprivileged hermes user (uid 10000), which runs the
-# gateway and the agent's terminal.
+# The agent owns $HERMES_HOME, so it may have replaced either path with a
+# symlink or a directory. `install` would follow a symlink to a directory,
+# or copy INTO a directory, writing as root somewhere we did not intend.
+# So whatever sits at the path is removed first, and -T makes install treat
+# the destination as a file, never as a directory to copy into. The files
+# belong to the unprivileged hermes user (uid 10000), which runs the gateway
+# and the agent's terminal.
 set -eu
 
 for name in config.yaml SOUL.md; do
-    install -o hermes -g hermes -m 0640 "/opt/lab/$name" "$HERMES_HOME/$name"
+    dest="$HERMES_HOME/$name"
+    rm -rf -- "$dest"
+    install -T -o hermes -g hermes -m 0640 "/opt/lab/$name" "$dest"
 done
 
 echo "[lab-config] installed config.yaml and SOUL.md into $HERMES_HOME"

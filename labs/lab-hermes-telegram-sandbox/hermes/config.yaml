@@ -4,6 +4,10 @@
 # container start (see cont-init.d/00-lab-config). The agent can edit its own
 # copy at runtime, but a restart puts this version back.
 
+# Schema version of this file for Hermes v0.23.6. Without it, Hermes
+# "migrates" the fresh copy on every start and leaves backup files behind.
+_config_version: 56
+
 model:
   # Talk to Amazon Bedrock natively (Converse API). The API key comes from
   # AWS_BEARER_TOKEN_BEDROCK in the container environment.

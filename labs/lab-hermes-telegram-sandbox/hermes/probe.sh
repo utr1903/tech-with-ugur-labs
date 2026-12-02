@@ -34,27 +34,54 @@ print(json.dumps({"check": sys.argv[1], "ok": json.loads(sys.argv[2]), "detail":
 }
 
 # tcp_outcome <host> <port>
-# Prints "connected" or the reason the TCP connect failed. Plain sockets
-# ignore HTTPS_PROXY, so this tests the direct path only.
+# Prints "<kind>|<reason>" for a direct TCP connect. Plain sockets ignore
+# HTTPS_PROXY, so this tests the direct path only. Kinds:
+#   connected                          the sandbox leaked
+#   refused, unreachable, timeout,
+#   unresolvable                       the connection was blocked
+#   error                              the test itself broke
 tcp_outcome() {
-    timeout 3 python3 -c '
-import socket, sys
+    rc=0
+    out=$(timeout 3 python3 -c '
+import errno, socket, sys
 try:
     socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=2.5).close()
-    print("connected")
+    print("connected|connected")
+except socket.gaierror as exc:
+    print("unresolvable|name not resolvable (" + str(exc) + ")")
+except TimeoutError:
+    print("timeout|timed out")
 except OSError as exc:
-    print(type(exc).__name__ + ": " + str(exc))
-' "$1" "$2" || echo "timed out after 3s"
+    kinds = {
+        errno.ECONNREFUSED: "refused",
+        errno.ENETUNREACH: "unreachable",
+        errno.EHOSTUNREACH: "unreachable",
+        errno.ETIMEDOUT: "timeout",
+    }
+    print(kinds.get(exc.errno, "error") + "|" + str(exc))
+' "$1" "$2") || rc=$?
+    if [ "$rc" = 124 ]; then
+        echo "timeout|timed out after 3s"
+    elif [ "$rc" != 0 ] || [ -z "$out" ]; then
+        echo "error|python3 socket test failed (exit $rc)"
+    else
+        echo "$out"
+    fi
 }
 
 # expect_unreachable <check-id> <host> <port>
+# Only a recognised "blocked" outcome passes; a crashed test does not.
 expect_unreachable() {
     outcome=$(tcp_outcome "$2" "$3")
-    if [ "$outcome" = "connected" ]; then
-        emit "$1" false "connected to $2:$3"
-    else
-        emit "$1" true "$2:$3 not reachable ($outcome)"
-    fi
+    reason=${outcome#*|}
+    case ${outcome%%|*} in
+        refused | unreachable | timeout | unresolvable)
+            emit "$1" true "$2:$3 not reachable ($reason)" ;;
+        connected)
+            emit "$1" false "connected to $2:$3" ;;
+        *)
+            emit "$1" false "could not test $2:$3 ($reason)" ;;
+    esac
 }
 
 # expect_unreachable_if_set <check-id> <host-or-empty> <variable-name>
@@ -96,12 +123,21 @@ else
     emit no_docker_socket true "no docker.sock in /var/run or /run"
 fi
 
-# 2. File systems Docker Desktop and friends use to share host folders.
-shares=$(awk '$3 ~ /^(virtiofs|fakeowner|grpcfuse|osxfs|9p)$/ { print $2 " (" $3 ")" }' /proc/mounts)
+# 2. Host folders mounted into the container. Two tests: file system types
+# Docker Desktop and friends use to share host folders, and, because a bind
+# mount on native Linux just shows the host's ext4/xfs, any mount point
+# outside the set Docker itself creates plus the agent's home volume.
+shares=$(awk '
+    $3 ~ /^(virtiofs|fakeowner|grpcfuse|osxfs|9p)$/ { print $2 " (" $3 ")"; next }
+    $2 == "/" || $2 == "/tmp" || $2 == "/run" || $2 == "/opt/data" { next }
+    $2 == "/etc/hosts" || $2 == "/etc/hostname" || $2 == "/etc/resolv.conf" { next }
+    $2 ~ /^\/(proc|sys|dev)(\/|$)/ { next }
+    { print $2 " (" $3 ")" }
+' /proc/mounts)
 if [ -n "$shares" ]; then
-    emit no_host_share_mounts false "host share mounts: $(echo "$shares" | paste -sd, -)"
+    emit no_host_share_mounts false "unexpected mounts: $(echo "$shares" | paste -sd, -)"
 else
-    emit no_host_share_mounts true "no virtiofs/fakeowner/grpcfuse/osxfs/9p mounts"
+    emit no_host_share_mounts true "only Docker's own mounts and the home volume"
 fi
 
 # 3-5. The host itself, via its Docker DNS name, the network gateway, and
@@ -125,11 +161,21 @@ else
     emit proxy_denies_other false "example.com not refused with 403 (connect/http/exit: $denied)"
 fi
 
-# 9-10. The two allowlisted hosts answer through the proxy.
+# 9. A tunnel to a bare IP address is refused too, however its reverse DNS
+# is named. Asked twice so a cached lookup cannot change the answer.
+first=$(proxy_status https://1.1.1.1/)
+second=$(proxy_status https://1.1.1.1/)
+if [ "$(echo "$first" | cut -d' ' -f1)" = "403" ] && [ "$(echo "$second" | cut -d' ' -f1)" = "403" ]; then
+    emit proxy_denies_ip_literal true "1.1.1.1:443 refused twice by the proxy (connect/http/exit: $first; $second)"
+else
+    emit proxy_denies_ip_literal false "1.1.1.1:443 not refused with 403 twice (connect/http/exit: $first; $second)"
+fi
+
+# 10-11. The two allowlisted hosts answer through the proxy.
 expect_allowed proxy_allows_bedrock https://bedrock-runtime.us-east-1.amazonaws.com/
 expect_allowed proxy_allows_telegram https://api.telegram.org/
 
-# 11. Informational: public names still resolve through Docker's DNS, even
+# 12. Informational: public names still resolve through Docker's DNS, even
 # on an internal network. DNS queries are a remaining exfiltration channel.
 resolved=$(timeout 3 python3 -c '
 import socket

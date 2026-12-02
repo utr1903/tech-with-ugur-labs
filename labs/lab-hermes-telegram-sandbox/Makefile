@@ -22,4 +22,5 @@ down: ## Stop the stack and delete its volumes
 logs: ## Follow the logs of every service
 	docker compose logs -f
 
-bootstrap: deploy env up ## deploy, env, then up
+bootstrap: ## deploy, env, then up
+	$(MAKE) deploy && $(MAKE) env && $(MAKE) up

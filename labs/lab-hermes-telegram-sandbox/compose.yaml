@@ -43,12 +43,14 @@ services:
     security_opt:
       - "no-new-privileges:true"
     cap_drop: [ALL]
+    # Only the init scripts (root) use these; the agent runs as uid 10000.
+    # Each one was dropped in turn to see what breaks without it.
     cap_add:
-      - CHOWN # s6 init: hand the home volume to the hermes user
-      - SETUID # drop from root to the hermes user
-      - SETGID
-      - DAC_OVERRIDE # init scripts write into hermes-owned directories
-      - FOWNER # chmod files the init scripts do not own
+      - CHOWN # without it: install cannot chown config.yaml, Hermes cannot read its config
+      - SETUID # without it: s6-applyuidgid cannot setuid to the hermes user
+      - SETGID # without it: s6-applyuidgid cannot set the supplementary group list
+      - DAC_OVERRIDE # without it: root cannot stat config.yaml inside the hermes-owned 0700 home
+      - FOWNER # without it: install's chmod and the image's chmod of /run/hermes-service fail
     mem_limit: 2g
     cpus: 2
     pids_limit: 512
@@ -72,9 +74,20 @@ services:
       # Access log, read by the test harness to prove what left the box.
       - egress_logs:/var/log/squid
     networks: [agent, outside]
+    # Run squid directly instead of through the image's pebble supervisor,
+    # which needs a writable state directory. -NYC are the flags Ubuntu's
+    # own service unit uses; -N keeps squid in the foreground.
+    entrypoint: ["/usr/sbin/squid-gnutls", "-f", "/etc/squid/squid.conf", "-NYC"]
+    # Squid runs as its own unprivileged user (_daemon_, uid 584792) and
+    # writes only its pid file and the log volume.
+    read_only: true
+    tmpfs:
+      - /run:uid=584792,gid=584792,mode=755
     security_opt:
       - "no-new-privileges:true"
     cap_drop: [ALL]
+    mem_limit: 256m
+    pids_limit: 128
     healthcheck:
       # Is the squid process alive with a valid config? (A TCP probe would
       # add a junk line to the access log every interval.)
@@ -97,6 +110,8 @@ services:
     security_opt:
       - "no-new-privileges:true"
     cap_drop: [ALL]
+    mem_limit: 512m
+    pids_limit: 128
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=2).close()"]
       interval: 10s
@@ -117,8 +132,14 @@ services:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
     # Not on `agent`: only websearch talks to it.
     networks: [outside]
+    # The image starts as root by default and never drops privileges; its
+    # own searxng user owns everything it needs, so start as that user.
+    user: "977:977"
     security_opt:
       - "no-new-privileges:true"
+    cap_drop: [ALL]
+    mem_limit: 1g
+    pids_limit: 256
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
       interval: 10s
