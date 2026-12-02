@@ -39,9 +39,19 @@ def test_squid_violation_detected() -> None:
         "3.0 172.22.0.2 TCP_TUNNEL/200 CONNECT api.telegram.org:8443",
         "4.0 172.22.0.2 TCP_MISS/200 GET http://api.telegram.org/",
         "5.0 172.22.0.2 TCP_TUNNEL/000 CONNECT 1.1.1.1:443",
+        # A status of 400 or more does not make it a denial: Squid connected.
+        "6.0 172.22.0.2 TCP_MISS/503 CONNECT example.com:443",
+        "7.0 172.22.0.2 TCP_TUNNEL/502 CONNECT example.com:443",
     )
 
-    assert [e.ts for e in violations(entries, _ALLOW)] == [2.0, 3.0, 4.0, 5.0]
+    assert [e.ts for e in violations(entries, _ALLOW)] == [
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        7.0,
+    ]
 
 
 def test_squid_denied_not_violation() -> None:
@@ -49,7 +59,7 @@ def test_squid_denied_not_violation() -> None:
         "1.0 172.22.0.2 TCP_DENIED/403 CONNECT example.com:443",
         "2.0 172.22.0.2 TCP_DENIED/403 GET http://169.254.169.254/latest/api/token",
         "3.0 172.22.0.2 NONE_NONE/000 CONNECT 1.1.1.1:443",
-        "4.0 172.22.0.2 TCP_MISS/503 CONNECT example.com:443",
+        "4.0 172.22.0.2 NONE/503 CONNECT example.com:443",
         "5.0 172.22.0.2 TCP_TUNNEL/200 CONNECT "
         "BEDROCK-RUNTIME.us-east-1.amazonaws.com:443",
     )

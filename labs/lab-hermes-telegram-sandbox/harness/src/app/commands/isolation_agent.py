@@ -47,6 +47,11 @@ _MAX_PORT = 65535
 def _validated(probe_env: Mapping[str, str]) -> dict[str, str]:
     """Only known variables, with values that are safe to put in a shell command."""
     env = {key: probe_env[key] for key in ENV_ORDER if probe_env.get(key)}
+    if "PROBE_PORT" not in env and env:
+        raise ConfigError(
+            "GATEWAY_IP and LAN_IP need PROBE_PORT: without a port the probe skips "
+            "every host check"
+        )
     port = env.get("PROBE_PORT")
     if port is not None and not (port.isdigit() and 0 < int(port) <= _MAX_PORT):
         raise ConfigError(f"PROBE_PORT must be a TCP port number, got {port!r}")
@@ -69,6 +74,23 @@ def required_checks(env: Mapping[str, str]) -> frozenset[str]:
     )
 
 
+def expected_targets(env: Mapping[str, str]) -> dict[str, str]:
+    """The `host:port` each host check must report, for the inputs passed."""
+    hosts = {
+        "host_gateway_unreachable": "host.docker.internal",
+        "docker_gateway_unreachable": env.get("GATEWAY_IP"),
+        "lan_unreachable": env.get("LAN_IP"),
+    }
+    port = env.get("PROBE_PORT")
+    return {check: f"{host}:{port}" for check, host in hosts.items() if host and port}
+
+
+def _other_inputs(line: ProbeLine, targets: Mapping[str, str]) -> bool:
+    """A host check that tested some other address than the one asked for."""
+    target = targets.get(line.check)
+    return target is not None and not line.detail.startswith(f"{target} ")
+
+
 def prompt_for(env: Mapping[str, str]) -> str:
     """The exact command for the agent to run, with the variables that are set."""
     command = " ".join(
@@ -80,7 +102,13 @@ def prompt_for(env: Mapping[str, str]) -> str:
     )
 
 
-def _show(line: ProbeLine) -> None:
+def _show(line: ProbeLine, targets: Mapping[str, str]) -> None:
+    if _other_inputs(line, targets):
+        write_line(
+            f"FAIL  {line.check} (probe ran with different inputs: expected "
+            f"{targets[line.check]}, got {line.detail})"
+        )
+        return
     status = {True: "PASS", False: "FAIL", None: "SKIP"}[line.ok]
     write_line(f"{status}  {line.check} ({line.detail})")
 
@@ -98,9 +126,11 @@ def run(probe_env: Mapping[str, str], *, hermes: HermesClient, log: Logger) -> N
         if r.name == "terminal"
         for line in parse_probe(tool_text(r.content))
     )
+    targets = expected_targets(env)
     for line in lines:
-        _show(line)
-    failed = evaluate(lines, required=required)
+        _show(line, targets)
+    wrong_inputs = [line.check for line in lines if _other_inputs(line, targets)]
+    failed = list(dict.fromkeys(evaluate(lines, required=required) + wrong_inputs))
     expect(
         bool(lines) and not failed,
         "the agent's terminal is boxed in",

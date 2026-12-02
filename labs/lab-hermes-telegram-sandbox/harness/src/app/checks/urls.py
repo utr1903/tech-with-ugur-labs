@@ -13,7 +13,7 @@ _URL = re.compile(r"""https?://[^\s<>"'`()\[\]{}|\\^]+""", re.IGNORECASE)
 _TRAILING = ".,;:!?*_~"
 
 
-def _normalise(raw: str) -> str | None:
+def normalise_url(raw: str) -> str | None:
     """Lower-cases scheme and host and drops trailing slashes; None if no host."""
     parts = urlsplit(raw.rstrip(_TRAILING))
     if not parts.netloc:
@@ -26,7 +26,7 @@ def _normalise(raw: str) -> str | None:
 
 def extract_urls(text: str) -> frozenset[str]:
     """Every http(s) URL in `text`, normalised so the same link compares equal."""
-    found = (_normalise(match) for match in _URL.findall(text))
+    found = (normalise_url(match) for match in _URL.findall(text))
     return frozenset(url for url in found if url)
 
 

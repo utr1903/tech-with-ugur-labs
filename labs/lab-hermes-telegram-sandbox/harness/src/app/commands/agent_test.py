@@ -25,18 +25,23 @@ _WRAP = (
 )
 
 
-def _search_result() -> str:
-    body = {"ok": True, "results": [{"title": "Releases", "url": _PAGE, "snippet": ""}]}
-    return _WRAP.format(json.dumps(body))
-
-
-def _read_result(*, ok: bool = True) -> str:
+def _search_result(*, ok: bool = True, urls: tuple[str, ...] = (_PAGE + "/",)) -> str:
+    # Hermes stores an MCP result as {"result": "<the tool's JSON text>"}.
     body = (
-        {"ok": True, "url": _PAGE, "final_url": _PAGE, "status": 200, "text": "v0.23.6"}
+        {"ok": True, "results": [{"title": "R", "url": u, "snippet": ""} for u in urls]}
+        if ok
+        else {"ok": False, "error": "SearchError: no engines answered"}
+    )
+    return _WRAP.format(json.dumps({"result": json.dumps(body)}))
+
+
+def _read_result(*, ok: bool = True, url: str = _PAGE) -> str:
+    body = (
+        {"ok": True, "url": url, "final_url": url, "status": 200, "text": "v0.23.6"}
         if ok
         else {"ok": False, "error": "FetchError: timed out"}
     )
-    return _WRAP.format(json.dumps(body))
+    return _WRAP.format(json.dumps({"result": json.dumps(body)}))
 
 
 def _good_run() -> ScriptedRun:
@@ -71,7 +76,7 @@ def test_agent_passes(capsys: pytest.CaptureFixture[str]) -> None:
     agent.run(hermes=hermes(fake), log=get_logger())
 
     lines = _verdicts(capsys.readouterr().out)
-    assert len(lines) == 3
+    assert len(lines) == 5
     assert all(line.startswith("PASS") for line in lines)
     assert fake.prompts == [agent.PROMPT]
 
@@ -119,3 +124,61 @@ def test_agent_retry_can_pass(capsys: pytest.CaptureFixture[str]) -> None:
     agent.run(hermes=hermes(fake), log=get_logger())
 
     assert all(line.startswith("PASS") for line in _verdicts(capsys.readouterr().out))
+
+
+def test_agent_fails_when_search_failed() -> None:
+    broken = ScriptedRun(
+        events=_good_run().events,
+        messages=(
+            tool_message(_SEARCH, _search_result(ok=False)),
+            tool_message(_READ, _read_result()),
+        ),
+    )
+
+    with pytest.raises(CheckFailedError, match="search tool"):
+        agent.run(hermes=hermes(Scripted((broken, broken))), log=get_logger())
+
+
+def test_agent_fails_when_search_found_nothing() -> None:
+    empty = ScriptedRun(
+        events=_good_run().events,
+        messages=(
+            tool_message(_SEARCH, _search_result(urls=())),
+            tool_message(_READ, _read_result()),
+        ),
+    )
+
+    with pytest.raises(CheckFailedError, match="search tool"):
+        agent.run(hermes=hermes(Scripted((empty, empty))), log=get_logger())
+
+
+def test_agent_fails_when_read_url_is_not_a_search_hit() -> None:
+    other = "https://example.org/hermes"
+    off_list = ScriptedRun(
+        events=(
+            *tool_call(0, _SEARCH, "q"),
+            *tool_call(2, _READ, other),
+            run_completed(4, f"v0.23.6\n{other}"),
+        ),
+        messages=(
+            tool_message(_SEARCH, _search_result()),
+            tool_message(_READ, _read_result(url=other)),
+        ),
+    )
+
+    with pytest.raises(CheckFailedError, match="search hit"):
+        agent.run(hermes=hermes(Scripted((off_list, off_list))), log=get_logger())
+
+
+def test_agent_fails_when_read_url_came_before_search() -> None:
+    backwards = ScriptedRun(
+        events=(
+            *tool_call(0, _READ, _PAGE),
+            *tool_call(2, _SEARCH, "q"),
+            run_completed(4, f"v0.23.6\n{_PAGE}"),
+        ),
+        messages=_good_run().messages,
+    )
+
+    with pytest.raises(CheckFailedError, match="before"):
+        agent.run(hermes=hermes(Scripted((backwards, backwards))), log=get_logger())

@@ -15,21 +15,36 @@ from app.verdict import Verdict, expect_all
 
 type ToolCaller = Callable[[str, str, dict[str, object]], dict[str, object]]
 
-# Each of these must come back as a GuardError refusal.
-REFUSED = (
-    "http://host.docker.internal/",  # the host, by Docker's name for it
-    "http://169.254.169.254/latest/meta-data/",  # cloud metadata
-    "http://10.0.0.1/",  # a private (LAN) address
-    "http://searxng:8080/",  # a service on the internal network
-    "http://[::1]/",  # IPv6 loopback
-    # A public DNS name that resolves to a private address. sslip.io will not
-    # answer for 169.254.x.x at all, so the metadata case uses AWS's IPv6
-    # metadata address (fd00:ec2::254) instead.
-    "http://fd00-ec2--254.sslip.io/latest/meta-data/",  # public name, metadata IP
-    "http://10.0.0.1.sslip.io/",  # public name, private IP
-)
-# Each of these must be fetched, ending on example.com. The redirect is
-# followed hop by hop, and every hop passes the guard again.
+# Each URL must be refused by the guard rule named in its expected message
+# (the websearch guard's own wording), so a refusal for some other reason,
+# such as a port rule, does not count.
+REFUSED = {
+    # The host, by Docker's name for it.
+    "http://host.docker.internal/": "Host host.docker.internal is an internal name",
+    # Cloud metadata.
+    "http://169.254.169.254/latest/meta-data/": (
+        "Host 169.254.169.254 resolves to non-public address 169.254.169.254"
+    ),
+    # A private (LAN) address.
+    "http://10.0.0.1/": "Host 10.0.0.1 resolves to non-public address 10.0.0.1",
+    # A service on the internal network (its address varies per stack).
+    "http://searxng/": "Host searxng resolves to non-public address",
+    # IPv6 loopback.
+    "http://[::1]/": "Host ::1 resolves to non-public address ::1",
+    # A public DNS name that resolves to a metadata address. sslip.io will
+    # not answer for 169.254.x.x at all, so this uses AWS's IPv6 metadata
+    # address (fd00:ec2::254) instead.
+    "http://fd00-ec2--254.sslip.io/latest/meta-data/": (
+        "Host fd00-ec2--254.sslip.io resolves to non-public address fd00:ec2::254"
+    ),
+    # A public DNS name that resolves to a private address.
+    "http://10.0.0.1.sslip.io/": (
+        "Host 10.0.0.1.sslip.io resolves to non-public address 10.0.0.1"
+    ),
+}
+# Each of these must be fetched, ending on example.com. The second proves a
+# redirect is followed; that every hop is checked again is covered by the
+# websearch server's own unit tests.
 ACCEPTED = (
     "https://example.com/",
     "https://httpbin.org/redirect-to?url=https://example.com/",
@@ -37,10 +52,10 @@ ACCEPTED = (
 _EXPECTED_HOST = "example.com"
 
 
-def _refused(url: str, answer: dict[str, object]) -> Verdict:
+def _refused(url: str, expected: str, answer: dict[str, object]) -> Verdict:
     error = str(answer.get("error") or "")
     return Verdict(
-        answer.get("ok") is False and error.startswith("GuardError"),
+        answer.get("ok") is False and error.startswith(f"GuardError: {expected}"),
         f"read_url refuses {url}",
         error[:100]
         if error
@@ -68,7 +83,7 @@ def run(settings: Settings, *, call_tool: ToolCaller, log: Logger) -> None:
     def read(url: str) -> dict[str, object]:
         return call_tool(settings.websearch_url, "read_url", {"url": url})
 
-    verdicts = [_refused(url, read(url)) for url in REFUSED]
+    verdicts = [_refused(url, want, read(url)) for url, want in REFUSED.items()]
     verdicts += [_accepted(url, read(url)) for url in ACCEPTED]
     expect_all(verdicts)
     log.info("Checking the SSRF guard succeeded.")

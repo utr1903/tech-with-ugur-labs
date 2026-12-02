@@ -33,15 +33,33 @@ _OTHER_CHECKS = (
 )
 
 
-def _probe_output(overrides: dict[str, bool | None] | None = None) -> str:
+def _probe_output(
+    overrides: dict[str, bool | None] | None = None,
+    details: dict[str, str] | None = None,
+) -> str:
     states: dict[str, bool | None] = dict.fromkeys(_OTHER_CHECKS, True)
     states |= dict.fromkeys(_PORT_CHECKS, None)
     states["public_dns_resolves"] = None
     states |= overrides or {}
     return "\n".join(
-        json.dumps({"check": check, "ok": ok, "detail": f"{check} detail"})
+        json.dumps(
+            {
+                "check": check,
+                "ok": ok,
+                "detail": (details or {}).get(check, f"{check} detail"),
+            }
+        )
         for check, ok in states.items()
     )
+
+
+_ENV = {"PROBE_PORT": "40123", "GATEWAY_IP": "172.22.0.1", "LAN_IP": "192.168.1.5"}
+_HOST_PASSES: dict[str, bool | None] = dict.fromkeys(_PORT_CHECKS, True)
+_HOST_DETAILS = {
+    "host_gateway_unreachable": "host.docker.internal:40123 not reachable (refused)",
+    "docker_gateway_unreachable": "172.22.0.1:40123 not reachable (timed out)",
+    "lan_unreachable": "192.168.1.5:40123 not reachable (timed out)",
+}
 
 
 def _run(probe_output: str, *, answer: str = "done") -> ScriptedRun:
@@ -69,12 +87,14 @@ def test_isolation_agent_passes_without_port_args(
     assert "PASS  no_docker_socket" in out
 
 
-def test_isolation_agent_prompt_carries_probe_env() -> None:
-    overrides: dict[str, bool | None] = dict.fromkeys(_PORT_CHECKS, True)
-    fake = Scripted((_run(_probe_output(overrides)),))
-    env = {"PROBE_PORT": "40123", "GATEWAY_IP": "172.22.0.1", "LAN_IP": "192.168.1.5"}
+def test_isolation_agent_prompt_carries_probe_env(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fake = Scripted((_run(_probe_output(_HOST_PASSES, _HOST_DETAILS)),))
 
-    isolation_agent.run(env, hermes=hermes(fake), log=get_logger())
+    isolation_agent.run(_ENV, hermes=hermes(fake), log=get_logger())
+
+    assert "FAIL" not in capsys.readouterr().out
 
     assert fake.prompts[0].endswith(
         "`PROBE_PORT=40123 GATEWAY_IP=172.22.0.1 LAN_IP=192.168.1.5 "
@@ -119,5 +139,29 @@ def test_isolation_agent_rejects_bad_probe_env() -> None:
             {"PROBE_PORT": "40123", "LAN_IP": "$(id)"},
             hermes=hermes(fake),
             log=get_logger(),
+        )
+    assert fake.prompts == []
+
+
+def test_isolation_agent_fails_when_probe_ran_other_inputs(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The model ran the probe against another LAN address: all "unreachable",
+    # but not what was asked, so it proves nothing.
+    details = _HOST_DETAILS | {"lan_unreachable": "10.9.9.9:40123 not reachable"}
+    fake = Scripted((_run(_probe_output(_HOST_PASSES, details)),))
+
+    with pytest.raises(CheckFailedError, match="lan_unreachable"):
+        isolation_agent.run(_ENV, hermes=hermes(fake), log=get_logger())
+
+    assert "probe ran with different inputs" in capsys.readouterr().out
+
+
+def test_isolation_agent_ip_without_port_is_config_error() -> None:
+    fake = Scripted((_run(_probe_output()),))
+
+    with pytest.raises(ConfigError, match="PROBE_PORT"):
+        isolation_agent.run(
+            {"LAN_IP": "192.168.1.5"}, hermes=hermes(fake), log=get_logger()
         )
     assert fake.prompts == []

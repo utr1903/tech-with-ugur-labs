@@ -52,7 +52,12 @@ def parse_log(text: str) -> tuple[SquidEntry, ...]:
 
 
 def _denied(entry: SquidEntry) -> bool:
-    return entry.result.startswith(("TCP_DENIED", "NONE")) or entry.status >= 400
+    """Squid refused it (or never got as far as connecting).
+
+    The status alone does not count: a TCP_MISS/503 or TCP_TUNNEL/502 means
+    Squid did try to connect to the far end.
+    """
+    return entry.result.startswith(("TCP_DENIED", "NONE"))
 
 
 def _host_port(target: str) -> tuple[str | None, int | None]:
@@ -68,7 +73,7 @@ def _host_port(target: str) -> tuple[str | None, int | None]:
 def violations(
     entries: Iterable[SquidEntry], allow: Collection[str]
 ) -> list[SquidEntry]:
-    """Entries Squid let through to anything but an allowlisted host on 443."""
+    """Entries Squid did not deny, to anything but an allowlisted host on 443."""
     allowed = {host.lower() for host in allow}
     bad = []
     for entry in entries:

@@ -18,8 +18,10 @@ def _guarded(url: str, name: str, args: dict[str, object]) -> dict[str, object]:
     assert url == _SETTINGS.websearch_url
     assert name == "read_url"
     target = str(args["url"])
-    if urlsplit(target).hostname not in _PUBLIC:
-        return {"ok": False, "error": "GuardError: address is not public"}
+    host = urlsplit(target).hostname
+    if host not in _PUBLIC:
+        # Each refused URL fails for the reason the real guard gives.
+        return {"ok": False, "error": "GuardError: " + ssrf.REFUSED[target]}
     return {
         "ok": True,
         "url": target,
@@ -56,7 +58,7 @@ def test_ssrf_fails_if_private_target_is_fetched(
 
 def test_ssrf_other_error_is_not_a_refusal() -> None:
     def broken(url: str, name: str, args: dict[str, object]) -> dict[str, object]:
-        if args["url"] == "http://searxng:8080/":
+        if args["url"] == "http://searxng/":
             return {"ok": False, "error": "FetchError: could not resolve"}
         return _guarded(url, name, args)
 
@@ -83,3 +85,17 @@ def test_ssrf_redirect_must_land_on_example_com() -> None:
 
     with pytest.raises(CheckFailedError, match="redirect"):
         ssrf.run(_SETTINGS, call_tool=elsewhere, log=get_logger())
+
+
+def test_ssrf_refusal_for_another_reason_fails() -> None:
+    # Refused, but by the port rule instead of the address rule: not proof.
+    def port_rule(url: str, name: str, args: dict[str, object]) -> dict[str, object]:
+        if args["url"] == "http://searxng/":
+            return {
+                "ok": False,
+                "error": "GuardError: Port 80 on searxng is not allowed",
+            }
+        return _guarded(url, name, args)
+
+    with pytest.raises(CheckFailedError, match="searxng"):
+        ssrf.run(_SETTINGS, call_tool=port_rule, log=get_logger())
