@@ -24,9 +24,16 @@ engines:
     disabled: false
   - name: yahoo
     disabled: false
-  - name: wikipedia
-    disabled: false
   - name: github
     disabled: false
   - name: google cse
     disabled: true
+  # These need general.contact_url (Wikimedia and OpenStreetMap want an
+  # operator contact address), which this lab does not have, so they are
+  # not loaded at all.
+  - name: wikipedia
+    inactive: true
+  - name: wikidata
+    inactive: true
+  - name: openstreetmap
+    inactive: true
