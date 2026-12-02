@@ -58,14 +58,21 @@ def build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--probe-port", help="port of a TCP listener on the host")
             sub.add_argument("--gateway-ip", help="the Docker network gateway address")
             sub.add_argument("--lan-ip", help="the host's LAN address")
+            sub.add_argument(
+                "--telegram-ip",
+                help="an address of api.telegram.org, for the bare-IP proxy "
+                "check (without it the probe uses 1.1.1.1)",
+            )
     return parser
 
 
-def _probe_env(args: argparse.Namespace) -> dict[str, str]:
+def probe_env(args: argparse.Namespace) -> dict[str, str]:
+    """The probe's environment from the isolation-agent arguments that are set."""
     values = {
         "PROBE_PORT": args.probe_port,
         "GATEWAY_IP": args.gateway_ip,
         "LAN_IP": args.lan_ip,
+        "TELEGRAM_IP": args.telegram_ip,
     }
     return {key: value for key, value in values.items() if value}
 
@@ -95,7 +102,7 @@ def dispatch(args: argparse.Namespace, settings: Settings, *, log: Logger) -> No
             "agent": lambda: agent.run(hermes=hermes, log=log),
             "coding": lambda: coding.run(hermes=hermes, log=log),
             "isolation-agent": lambda: isolation_agent.run(
-                _probe_env(args), hermes=hermes, log=log
+                probe_env(args), hermes=hermes, log=log
             ),
             "ssrf": lambda: ssrf.run(
                 settings, call_tool=functools.partial(call_tool, log=log), log=log

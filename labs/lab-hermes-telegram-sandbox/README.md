@@ -184,10 +184,14 @@ outside the stack.)
 - **egress** is Squid, a forward proxy. Hermes sends every HTTP(S) call to it
   (`HTTPS_PROXY`). It allows only HTTPS tunnels (`CONNECT` to port 443) to
   Bedrock in `us-east-1` and the Telegram Bot API. Everything else gets a 403.
-  The host list uses `dstdomain -n`. Without `-n`, Squid looks up the reverse
-  DNS (PTR) name of a bare IP address, so anyone who controls an IP's PTR
-  record could name it `api.telegram.org` and get a tunnel. The probe check
-  `proxy_denies_ip_literal` proves this is closed.
+  A tunnel to a bare IP address is refused, even an IP of an allowlisted
+  service. The host list uses `dstdomain -n`: `-n` makes Squid match the
+  names in the request only. Without it, Squid looks up the reverse DNS
+  (PTR) name of a bare IP, so anyone who controls an IP's PTR record could
+  name it `api.telegram.org` and get a tunnel. The probe check
+  `proxy_denies_ip_literal` asks the proxy for a tunnel to an address that
+  `api.telegram.org` resolves to (looked up on your laptop, since the
+  sandbox has no DNS) and expects a 403.
 - **websearch** is this lab's MCP server (MCP, the Model Context Protocol, is
   how agents discover and call external tools). It has two tools: `search`
   asks SearXNG for JSON results, and `read_url` fetches one public page and

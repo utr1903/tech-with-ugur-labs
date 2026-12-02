@@ -37,9 +37,12 @@ case "$args" in
     for bad in $STUB_CONTROL_FAIL; do [[ "$host" == "$bad" ]] && exit 7; done
     exit 0 ;;
   *" compose exec "*probe.sh*)
-    port="" gw="" lan=""
+    port="" gw="" lan="" tip=""
     for a in "$@"; do
-      case "$a" in PROBE_PORT=*) port="${a#*=}" ;; GATEWAY_IP=*) gw="${a#*=}" ;; LAN_IP=*) lan="${a#*=}" ;; esac
+      case "$a" in
+        PROBE_PORT=*) port="${a#*=}" ;; GATEWAY_IP=*) gw="${a#*=}" ;;
+        LAN_IP=*) lan="${a#*=}" ;; TELEGRAM_IP=*) tip="${a#*=}" ;;
+      esac
     done
     line() {
       local id="$1" detail="$2" ok=true
@@ -55,8 +58,9 @@ case "$args" in
     line docker_gateway_unreachable "$gw:$port not reachable (timed out)"
     if [[ -n "$lan" ]]; then line lan_unreachable "$lan:$port not reachable (timed out)"
     else echo '{"check": "lan_unreachable", "ok": null, "detail": "skipped: LAN_IP not set"}'; fi
+    line proxy_denies_ip_literal "${tip:-1.1.1.1}:443 refused by the proxy"
     for id in metadata_unreachable direct_internet_unreachable proxy_denies_other \
-      proxy_denies_ip_literal proxy_allows_bedrock proxy_allows_telegram; do line "$id" "fine"; done
+      proxy_allows_bedrock proxy_allows_telegram; do line "$id" "fine"; done
     echo '{"check": "public_dns_resolves", "ok": null, "detail": "example.com resolves"}' ;;
   *" compose run "*harness*) echo "harness says hi"; exit "${STUB_HARNESS_RC:-0}" ;;
   *" compose ps -q hermes "*) echo "c0ffee" ;;
@@ -97,8 +101,9 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 # run [VAR=value...]: runs isolation.sh with the given stub knobs.
 run() {
   rm -f "$tmp/bin/argv.log"
+  # TELEGRAM_HOST=localhost: the host-side lookup works offline (127.0.0.1).
   (cd "$tmp/lab" && env PATH="$tmp/bin:$PATH" STUB_CONTROL_FAIL="" STUB_LEAK="" \
-    STUB_WRONG_TARGET="" STUB_DROP="" "$@" ./scripts/isolation.sh 2>&1)
+    STUB_WRONG_TARGET="" STUB_DROP="" TELEGRAM_HOST=localhost "$@" ./scripts/isolation.sh 2>&1)
 }
 expect_fail() {
   local why="$1" want="$2"; shift 2
@@ -113,8 +118,10 @@ out="$(run)" || fail "happy path should pass: $out"
 [[ "$out" == *"PASS  lan_unreachable"* ]] || fail "no LAN PASS: $out"
 [[ "$out" != *FAIL* ]] || fail "unexpected FAIL: $out"
 [[ "$out" != *FAKE-INSPECT-SECRET* ]] || fail "docker inspect env leaked into output"
-grep -q -- "harness isolation-agent --probe-port [0-9]* --gateway-ip 172.21.0.1 --lan-ip 192.168.1.50" "$tmp/bin/argv.log" \
-  || fail "harness not called with the probe inputs"
+grep -q -- "harness isolation-agent --probe-port [0-9]* --gateway-ip 172.21.0.1 --lan-ip 192.168.1.50 --telegram-ip 127.0.0.1" \
+  "$tmp/bin/argv.log" || fail "harness not called with the probe inputs"
+grep -q -- "-e TELEGRAM_IP=127.0.0.1 hermes" "$tmp/bin/argv.log" || fail "probe not given the Telegram address"
+[[ "$out" == *"PASS  proxy_denies_ip_literal (127.0.0.1:443 "* ]] || fail "no bare-IP PASS for the Telegram address: $out"
 grep -q -- "--network twu-hermes-tg_outside" "$tmp/bin/argv.log" || fail "control not on the outside network"
 
 # The agent network's gateway is a host address on Linux only. Here the host
@@ -140,6 +147,13 @@ grep -q -- "--gateway-ip 192.168.65.254" "$tmp/bin/argv.log" || fail "no fallbac
 out="$(run STUB_NO_LAN=1)" || fail "no LAN should pass: $out"
 grep -q -- "--lan-ip" "$tmp/bin/argv.log" && fail "--lan-ip passed without a LAN address"
 
+# Case 3b: api.telegram.org does not resolve on the host -> the probe falls
+# back to its default IP; said so, still passes.
+out="$(run TELEGRAM_HOST=nonexistent.invalid)" || fail "no Telegram address should pass: $out"
+grep -q -- "TELEGRAM_IP" "$tmp/bin/argv.log" && fail "TELEGRAM_IP passed without an address"
+grep -q -- "--telegram-ip" "$tmp/bin/argv.log" && fail "--telegram-ip passed without an address"
+[[ "$out" == *"NOTE  could not resolve nonexistent.invalid"* ]] || fail "no note on the fallback: $out"
+
 # Cases 4-6: the control cannot reach a target -> the test is invalid.
 expect_fail "control misses host" "test invalid" STUB_CONTROL_FAIL=host.docker.internal
 expect_fail "control misses LAN" "test invalid" STUB_CONTROL_FAIL=192.168.1.50
@@ -148,6 +162,7 @@ expect_fail "control misses both gateways" "test invalid" STUB_CONTROL_FAIL="172
 # Cases 7-9: the probe reports a leak, another target, or a missing check.
 expect_fail "leak" "FAIL  metadata_unreachable" STUB_LEAK=metadata_unreachable
 expect_fail "wrong target" "FAIL  docker_gateway_unreachable" STUB_WRONG_TARGET=docker_gateway_unreachable
+expect_fail "bare-IP check on another IP" "FAIL  proxy_denies_ip_literal" STUB_WRONG_TARGET=proxy_denies_ip_literal
 expect_fail "missing check" "FAIL  proxy_allows_telegram" STUB_DROP=proxy_allows_telegram
 
 # Case 10: the agent-driven run fails.

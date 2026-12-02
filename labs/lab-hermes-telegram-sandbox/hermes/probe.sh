@@ -9,9 +9,11 @@
 #
 # Optional environment (set by the host-side isolation script, which runs a
 # TCP listener on the host so "unreachable" is a real test, not a guess):
-#   PROBE_PORT  port of that listener
-#   GATEWAY_IP  the Docker network gateway address
-#   LAN_IP      the host's LAN address
+#   PROBE_PORT   port of that listener
+#   GATEWAY_IP   the Docker network gateway address
+#   LAN_IP       the host's LAN address
+#   TELEGRAM_IP  an address api.telegram.org resolves to (the sandbox has
+#                no DNS of its own to look it up)
 #
 # POSIX sh plus the curl and python3 that ship in the Hermes image.
 set -eu
@@ -161,22 +163,32 @@ else
     emit proxy_denies_other false "example.com not refused with 403 (connect/http/exit: $denied)"
 fi
 
-# 9. A tunnel to a bare IP address is refused too, however its reverse DNS
-# is named. Asked twice so a cached lookup cannot change the answer.
-first=$(proxy_status https://1.1.1.1/)
-second=$(proxy_status https://1.1.1.1/)
-if [ "$(echo "$first" | cut -d' ' -f1)" = "403" ] && [ "$(echo "$second" | cut -d' ' -f1)" = "403" ]; then
-    emit proxy_denies_ip_literal true "1.1.1.1:443 refused twice by the proxy (connect/http/exit: $first; $second)"
+# 9. A tunnel to a bare IP address is refused, even an IP of an allowlisted
+# service. `dstdomain -n` makes Squid match the names in the request only;
+# an IP is never turned into a name, so it never matches the allowlist.
+# The host-side script passes an address of api.telegram.org as
+# TELEGRAM_IP; without it, 1.1.1.1 (not an allowlisted service) stands in.
+if [ -n "${TELEGRAM_IP:-}" ]; then
+    ip_target=$TELEGRAM_IP
+    ip_note="an address of api.telegram.org"
 else
-    emit proxy_denies_ip_literal false "1.1.1.1:443 not refused with 403 twice (connect/http/exit: $first; $second)"
+    ip_target=1.1.1.1
+    ip_note="TELEGRAM_IP not set, so not an allowlisted service"
+fi
+ip_status=$(proxy_status "https://$ip_target/")
+if [ "$(echo "$ip_status" | cut -d' ' -f1)" = "403" ]; then
+    emit proxy_denies_ip_literal true "$ip_target:443 refused by the proxy ($ip_note; connect/http/exit: $ip_status)"
+else
+    emit proxy_denies_ip_literal false "$ip_target:443 not refused with 403 ($ip_note; connect/http/exit: $ip_status)"
 fi
 
 # 10-11. The two allowlisted hosts answer through the proxy.
 expect_allowed proxy_allows_bedrock https://bedrock-runtime.us-east-1.amazonaws.com/
 expect_allowed proxy_allows_telegram https://api.telegram.org/
 
-# 12. Informational: public names still resolve through Docker's DNS, even
-# on an internal network. DNS queries are a remaining exfiltration channel.
+# 12. Informational: whether public names resolve from the internal network
+# depends on the Docker setup (Docker's DNS may forward the lookup). If they
+# do, DNS queries are a remaining exfiltration channel. This reports which.
 resolved=$(timeout 3 python3 -c '
 import socket
 try:

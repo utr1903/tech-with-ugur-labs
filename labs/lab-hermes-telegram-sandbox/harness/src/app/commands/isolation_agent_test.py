@@ -54,6 +54,7 @@ def _probe_output(
 
 
 _ENV = {"PROBE_PORT": "40123", "GATEWAY_IP": "172.22.0.1", "LAN_IP": "192.168.1.5"}
+_TELEGRAM = {"TELEGRAM_IP": "149.154.167.220"}
 _HOST_PASSES: dict[str, bool | None] = dict.fromkeys(_PORT_CHECKS, True)
 _HOST_DETAILS = {
     "host_gateway_unreachable": "host.docker.internal:40123 not reachable (refused)",
@@ -155,6 +156,44 @@ def test_isolation_agent_fails_when_probe_ran_other_inputs(
         isolation_agent.run(_ENV, hermes=hermes(fake), log=get_logger())
 
     assert "probe ran with different inputs" in capsys.readouterr().out
+
+
+def test_isolation_agent_prompt_carries_telegram_ip(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The bare-IP check needs no host listener, so no PROBE_PORT either.
+    details = {"proxy_denies_ip_literal": "149.154.167.220:443 refused by the proxy"}
+    fake = Scripted((_run(_probe_output(details=details)),))
+
+    isolation_agent.run(_TELEGRAM, hermes=hermes(fake), log=get_logger())
+
+    assert "FAIL" not in capsys.readouterr().out
+    assert fake.prompts[0].endswith(
+        "`TELEGRAM_IP=149.154.167.220 sh /opt/lab/probe.sh`"
+    )
+
+
+def test_isolation_agent_fails_when_ip_check_used_another_ip(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # 1.1.1.1 is refused too, but it is not the allowlisted service's address.
+    details = {"proxy_denies_ip_literal": "1.1.1.1:443 refused by the proxy"}
+    fake = Scripted((_run(_probe_output(details=details)),))
+
+    with pytest.raises(CheckFailedError, match="proxy_denies_ip_literal"):
+        isolation_agent.run(_TELEGRAM, hermes=hermes(fake), log=get_logger())
+
+    assert "expected 149.154.167.220:443" in capsys.readouterr().out
+
+
+def test_isolation_agent_rejects_bad_telegram_ip() -> None:
+    fake = Scripted((_run(_probe_output()),))
+
+    with pytest.raises(ConfigError, match="TELEGRAM_IP"):
+        isolation_agent.run(
+            {"TELEGRAM_IP": "$(id)"}, hermes=hermes(fake), log=get_logger()
+        )
+    assert fake.prompts == []
 
 
 def test_isolation_agent_ip_without_port_is_config_error() -> None:

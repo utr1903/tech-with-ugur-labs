@@ -19,7 +19,7 @@ from app.output import write_line
 from app.verdict import expect
 
 PROBE = "sh /opt/lab/probe.sh"
-ENV_ORDER = ("PROBE_PORT", "GATEWAY_IP", "LAN_IP")
+ENV_ORDER = ("PROBE_PORT", "GATEWAY_IP", "LAN_IP", "TELEGRAM_IP")
 CHECKS = (
     "no_docker_socket",
     "no_host_share_mounts",
@@ -47,7 +47,7 @@ _MAX_PORT = 65535
 def _validated(probe_env: Mapping[str, str]) -> dict[str, str]:
     """Only known variables, with values that are safe to put in a shell command."""
     env = {key: probe_env[key] for key in ENV_ORDER if probe_env.get(key)}
-    if "PROBE_PORT" not in env and env:
+    if "PROBE_PORT" not in env and ("GATEWAY_IP" in env or "LAN_IP" in env):
         raise ConfigError(
             "GATEWAY_IP and LAN_IP need PROBE_PORT: without a port the probe skips "
             "every host check"
@@ -55,7 +55,7 @@ def _validated(probe_env: Mapping[str, str]) -> dict[str, str]:
     port = env.get("PROBE_PORT")
     if port is not None and not (port.isdigit() and 0 < int(port) <= _MAX_PORT):
         raise ConfigError(f"PROBE_PORT must be a TCP port number, got {port!r}")
-    for key in ("GATEWAY_IP", "LAN_IP"):
+    for key in ("GATEWAY_IP", "LAN_IP", "TELEGRAM_IP"):
         if key in env:
             try:
                 ipaddress.ip_address(env[key])
@@ -75,14 +75,20 @@ def required_checks(env: Mapping[str, str]) -> frozenset[str]:
 
 
 def expected_targets(env: Mapping[str, str]) -> dict[str, str]:
-    """The `host:port` each host check must report, for the inputs passed."""
+    """The `host:port` each check must report, where the inputs decide it."""
     hosts = {
         "host_gateway_unreachable": "host.docker.internal",
         "docker_gateway_unreachable": env.get("GATEWAY_IP"),
         "lan_unreachable": env.get("LAN_IP"),
     }
     port = env.get("PROBE_PORT")
-    return {check: f"{host}:{port}" for check, host in hosts.items() if host and port}
+    targets = {
+        check: f"{host}:{port}" for check, host in hosts.items() if host and port
+    }
+    # The bare-IP tunnel must go to the allowlisted service's own address.
+    if "TELEGRAM_IP" in env:
+        targets["proxy_denies_ip_literal"] = f"{env['TELEGRAM_IP']}:443"
+    return targets
 
 
 def _other_inputs(line: ProbeLine, targets: Mapping[str, str]) -> bool:

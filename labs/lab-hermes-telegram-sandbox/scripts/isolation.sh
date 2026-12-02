@@ -120,6 +120,18 @@ else
   fail "control $lan_ip:$port not reachable (LAN): test invalid"
 fi
 
+# An address of api.telegram.org, an allowlisted service, for the bare-IP
+# check: the proxy must refuse a tunnel to it although it allows the name.
+# The sandbox has no DNS of its own, so the host looks it up. (TELEGRAM_HOST
+# only exists so the tests can resolve offline.)
+telegram_host="${TELEGRAM_HOST:-api.telegram.org}"
+telegram_ip="$(python3 -c 'import socket, sys; print(socket.gethostbyname(sys.argv[1]))' \
+  "$telegram_host" 2>/dev/null || true)"
+if [[ -z "$telegram_ip" ]]; then
+  echo "NOTE  could not resolve $telegram_host on this machine: the bare-IP check"
+  echo "      uses 1.1.1.1 instead, which is not an allowlisted service."
+fi
+
 # Probe inputs, as KEY=value words; only the ones we have.
 probe_env=("PROBE_PORT=$port")
 harness_args=(--probe-port "$port")
@@ -130,6 +142,10 @@ fi
 if [[ -n "$lan_ip" ]]; then
   probe_env+=("LAN_IP=$lan_ip")
   harness_args+=(--lan-ip "$lan_ip")
+fi
+if [[ -n "$telegram_ip" ]]; then
+  probe_env+=("TELEGRAM_IP=$telegram_ip")
+  harness_args+=(--telegram-ip "$telegram_ip")
 fi
 
 # --- 3. The probe, run directly in the Hermes container -------------------
@@ -144,12 +160,13 @@ required=(no_docker_socket no_host_share_mounts host_gateway_unreachable metadat
 [[ -n "$gateway_ip" ]] && required+=(docker_gateway_unreachable)
 [[ -n "$lan_ip" ]] && required+=(lan_unreachable)
 
-# The host:port each host check must have tested.
+# The host:port each check must have tested, where the inputs decide it.
 expected_target() {
   case "$1" in
     host_gateway_unreachable) echo "host.docker.internal:$port" ;;
     docker_gateway_unreachable) echo "$gateway_ip:$port" ;;
     lan_unreachable) echo "$lan_ip:$port" ;;
+    proxy_denies_ip_literal) [[ -z "$telegram_ip" ]] || echo "$telegram_ip:443" ;;
   esac
 }
 
