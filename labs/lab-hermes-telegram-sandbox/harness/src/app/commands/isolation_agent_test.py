@@ -120,6 +120,28 @@ def test_isolation_agent_fails_on_leak() -> None:
         isolation_agent.run({}, hermes=hermes(fake), log=get_logger())
 
 
+def test_isolation_agent_reports_a_reachable_host_as_a_leak(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    leak = {"lan_unreachable": "192.168.1.5:40123 connected: the sandbox can reach it"}
+    fake = Scripted(
+        (
+            _run(
+                _probe_output(
+                    _HOST_PASSES | {"lan_unreachable": False}, _HOST_DETAILS | leak
+                )
+            ),
+        )
+    )
+
+    with pytest.raises(CheckFailedError, match="lan_unreachable"):
+        isolation_agent.run(_ENV, hermes=hermes(fake), log=get_logger())
+
+    out = capsys.readouterr().out
+    assert "FAIL  lan_unreachable (192.168.1.5:40123 connected" in out
+    assert "different inputs" not in out
+
+
 def test_isolation_agent_ignores_the_models_paraphrase() -> None:
     # The model claims all is well, but its terminal never ran the probe.
     fake = Scripted((ScriptedRun(events=(run_completed(0, _probe_output()),)),))

@@ -18,6 +18,7 @@ cp "$lab/scripts/isolation.sh" "$tmp/lab/scripts/isolation.sh"
 #   STUB_AGENT_GW_LEAK the probe reaches the agent-network gateway
 #   STUB_CONTROL_FAIL  hosts the control container cannot reach
 #   STUB_LEAK          probe check id reported as leaking (ok=false)
+#   STUB_CONNECTED     host check id that connected, in the probe's words
 #   STUB_WRONG_TARGET  probe check id reporting some other host:port
 #   STUB_DROP          probe check id missing from the output
 #   STUB_HARNESS_RC    exit code of `harness isolation-agent`
@@ -50,6 +51,9 @@ case "$args" in
       [[ "$id" == "$STUB_LEAK" ]] && ok=false
       [[ "$id" == docker_gateway_unreachable && -n "${STUB_AGENT_GW_LEAK:-}" && "$gw" == "${STUB_AGENT_GW:-}" ]] && ok=false
       [[ "$id" == "$STUB_WRONG_TARGET" ]] && detail="10.9.9.9:1 not reachable (timed out)"
+      if [[ "$id" == "${STUB_CONNECTED:-}" ]]; then
+        ok=false detail="${detail%% *} connected: the sandbox can reach it"
+      fi
       printf '{"check": "%s", "ok": %s, "detail": "%s"}\n' "$id" "$ok" "$detail"
     }
     line no_docker_socket "no docker.sock"
@@ -164,6 +168,12 @@ expect_fail "leak" "FAIL  metadata_unreachable" STUB_LEAK=metadata_unreachable
 expect_fail "wrong target" "FAIL  docker_gateway_unreachable" STUB_WRONG_TARGET=docker_gateway_unreachable
 expect_fail "bare-IP check on another IP" "FAIL  proxy_denies_ip_literal" STUB_WRONG_TARGET=proxy_denies_ip_literal
 expect_fail "missing check" "FAIL  proxy_allows_telegram" STUB_DROP=proxy_allows_telegram
+
+# Case 9b: a host check connected -> reported as a leak of that target,
+# not as a probe that ran with other inputs.
+expect_fail "host leak" "FAIL  lan_unreachable (192.168.1.50:" STUB_CONNECTED=lan_unreachable
+[[ "$out" == *"connected: the sandbox can reach it"* ]] || fail "leak reason not shown: $out"
+[[ "$out" != *"probe tested something else"* ]] || fail "leak reported as other inputs: $out"
 
 # Case 10: the agent-driven run fails.
 expect_fail "harness" "FAIL  harness isolation-agent" STUB_HARNESS_RC=1

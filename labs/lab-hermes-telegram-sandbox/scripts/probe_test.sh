@@ -70,4 +70,11 @@ out="$(probe -e TELEGRAM_IP=149.154.167.220 -e STUB_ALLOW_IP=1)"
 [[ "$(field proxy_allows_telegram ok "$out")" == true ]] || fail "telegram not allowed: $out"
 [[ "$(field proxy_allows_bedrock ok "$out")" == true ]] || fail "bedrock not allowed: $out"
 
+# Case 5: a host check that connects -> ok=false, and the detail starts
+# with the target, so the judges report a leak, not "other inputs".
+out="$(probe -e PROBE_PORT=8080 -e LAN_IP=127.0.0.1)"
+[[ "$(field lan_unreachable ok "$out")" == false ]] || fail "reachable host not a leak: $out"
+[[ "$(field lan_unreachable detail "$out")" == "127.0.0.1:8080 connected"* ]] \
+  || fail "leak detail does not start with the target: $out"
+
 echo "PASS: probe.sh"

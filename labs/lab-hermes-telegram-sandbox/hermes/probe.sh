@@ -80,9 +80,9 @@ expect_unreachable() {
         refused | unreachable | timeout | unresolvable)
             emit "$1" true "$2:$3 not reachable ($reason)" ;;
         connected)
-            emit "$1" false "connected to $2:$3" ;;
+            emit "$1" false "$2:$3 connected: the sandbox can reach it" ;;
         *)
-            emit "$1" false "could not test $2:$3 ($reason)" ;;
+            emit "$1" false "$2:$3 could not be tested ($reason)" ;;
     esac
 }
 
