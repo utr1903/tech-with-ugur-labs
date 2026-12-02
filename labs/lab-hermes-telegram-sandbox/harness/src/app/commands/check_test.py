@@ -5,14 +5,19 @@ import pytest
 
 from app.commands import check
 from app.errors import CheckFailedError
-from app.hermes.fixtures import RUN_ID, Handler, hermes, run_completed, sse
+from app.hermes.fakes_test import RUN_ID, Handler, hermes, run_completed, sse
 from app.logging_setup import get_logger
 from app.settings import load_settings
 
 _SETTINGS = load_settings({"API_SERVER_KEY": "k" * 32})
 
 
-def _stack(*, version: str = "0.23.6", model: str = "zai.glm-4.7") -> Handler:
+def _stack(
+    *,
+    version: str = "0.23.6",
+    model: str = "zai.glm-4.7",
+    completed: dict[str, object] | None = None,
+) -> Handler:
     """A fake Hermes answering the four calls `check` makes."""
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -27,7 +32,7 @@ def _stack(*, version: str = "0.23.6", model: str = "zai.glm-4.7") -> Handler:
                     200, json={"data": [{"id": RUN_ID, "model": model}]}
                 )
             case _:
-                return sse(run_completed(0, "ready"))
+                return sse(completed or run_completed(0, "ready"))
 
     return handler
 
@@ -85,5 +90,20 @@ def test_check_fails_on_missing_tool() -> None:
             _SETTINGS,
             hermes=hermes(_stack()),
             list_tools=_tools(("search",)),
+            log=get_logger(),
+        )
+
+
+def test_check_fails_when_model_call_failed() -> None:
+    # Hermes still emits run.completed when the model call errors: the
+    # error text becomes the output and no tokens are counted.
+    failed = run_completed(0, "Error: Bedrock returned AccessDeniedException")
+    failed["usage"] = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
+
+    with pytest.raises(CheckFailedError, match="tiny agent run"):
+        check.run(
+            _SETTINGS,
+            hermes=hermes(_stack(completed=failed)),
+            list_tools=_tools(("search", "read_url")),
             log=get_logger(),
         )

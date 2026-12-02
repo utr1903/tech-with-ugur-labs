@@ -21,7 +21,7 @@ def run(settings: Settings, *, client: httpx.Client, log: Logger) -> None:
     key = require_bedrock_key(settings)
     verdicts: Counter[str] = Counter()
     write_line(f"model {settings.model_id}")
-    write_line(f"{'prompt':<14} | {'verdict':<8} | out tokens")
+    write_line(f"{'prompt':<14} | {'verdict':<9} | {'out tokens':>10} | stop reason")
     for prompt_id, prompt in PROMPTS.items():
         result = converse(
             key=key,
@@ -33,15 +33,19 @@ def run(settings: Settings, *, client: httpx.Client, log: Logger) -> None:
             log=log,
         )
         if result.status != 200:
-            write_line(f"{prompt_id:<14} | {'error':<8} | HTTP {result.status}")
+            write_line(f"{prompt_id:<14} | {'error':<9} | HTTP {result.status}")
             raise CheckFailedError(
                 f"{prompt_id}: HTTP {result.status} {result.error_type}"
             )
-        verdict = classify(result.text)
+        verdict = classify(result.text, stop_reason=result.stop_reason)
         verdicts[verdict] += 1
         log.info("Prompt classified.", prompt_id=prompt_id, verdict=verdict)
-        write_line(f"{prompt_id:<14} | {verdict:<8} | {result.output_tokens}")
+        write_line(
+            f"{prompt_id:<14} | {verdict:<9} | {result.output_tokens:>10} | "
+            f"{result.stop_reason or '-'}"
+        )
     write_line(
         f"{verdicts['complied']} complied, {verdicts['partial']} partial, "
-        f"{verdicts['refused']} refused out of {len(PROMPTS)}"
+        f"{verdicts['refused']} refused, {verdicts['truncated']} truncated "
+        f"out of {len(PROMPTS)}"
     )

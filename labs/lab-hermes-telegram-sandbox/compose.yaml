@@ -156,8 +156,14 @@ services:
     build:
       context: ./harness
       target: runtime
-    env_file: .env
+    # Only the variables the harness reads, nothing else from .env (the
+    # Telegram token and user ID never reach it).
     environment:
+      API_SERVER_KEY: ${API_SERVER_KEY:?run make env first}
+      AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK:?run make env first}
+      BEDROCK_REGION: ${BEDROCK_REGION:?run make env first}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:?run make env first}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       HERMES_URL: http://hermes:8642
       WEBSEARCH_URL: http://websearch:8000/mcp
       # Its Bedrock calls leave through the same allowlist proxy as the agent's.

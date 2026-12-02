@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import time
+from collections.abc import Iterator
+
 import httpx
 import pytest
 from structlog.testing import capture_logs
 
 from app.errors import HermesError
-from app.hermes.client import RunResult, ToolCall, ToolResult
-from app.hermes.fixtures import (
+from app.hermes.client import HermesClient, RunResult, ToolCall, ToolResult
+from app.hermes.fakes_test import (
     RUN_ID,
     hermes,
     run_completed,
@@ -14,6 +17,7 @@ from app.hermes.fixtures import (
     tool_completed,
     tool_started,
 )
+from app.logging_setup import configure_logging
 
 _SEARCH = "mcp__websearch__search"
 _READ = "mcp__websearch__read_url"
@@ -169,3 +173,51 @@ def test_tool_results_from_messages() -> None:
     assert hermes(handler).tool_results(RUN_ID) == (
         ToolResult(name=_SEARCH, content='<untrusted_tool_result>{"ok": true}'),
     )
+
+
+def test_wait_run_times_out_inside_a_keepalive_stream() -> None:
+    def keepalives() -> Iterator[bytes]:
+        while True:
+            time.sleep(0.01)
+            yield b": keepalive\n\n"
+
+    client = hermes(lambda _r: httpx.Response(200, content=keepalives()))
+
+    started = time.monotonic()
+    with pytest.raises(HermesError, match="timed out"):
+        client.wait_run(RUN_ID, timeout_s=0.1)
+    assert time.monotonic() - started < 2
+
+
+def test_wait_run_keeps_completed_only_tool_calls() -> None:
+    # The stream resumed after tool.started was missed: only the completion is seen.
+    client = hermes(
+        lambda _r: sse(
+            tool_completed(4, _READ, "c9", error=True), run_completed(5, "x")
+        )
+    )
+
+    assert client.wait_run(RUN_ID).tool_calls == (
+        ToolCall(name=_READ, preview="", error=True),
+    )
+
+
+def test_transport_error_logs_never_contain_api_key(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def broken(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    log = configure_logging(app_name="test")
+    client = HermesClient(
+        "http://hermes:8642",
+        "api-server-key-0123456789",
+        client=httpx.Client(transport=httpx.MockTransport(broken)),
+        log=log,
+    )
+    with pytest.raises(HermesError):
+        client.start_run("hi")
+
+    out = capsys.readouterr().out
+    assert "Calling Hermes failed." in out
+    assert "api-server-key-0123456789" not in out

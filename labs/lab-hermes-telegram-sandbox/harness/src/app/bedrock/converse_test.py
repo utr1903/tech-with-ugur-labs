@@ -9,7 +9,7 @@ from structlog.testing import capture_logs
 
 from app.bedrock.converse import ConverseResult, converse
 from app.errors import BedrockError
-from app.logging_setup import get_logger
+from app.logging_setup import configure_logging, get_logger
 
 _KEY = "ABSKsecret-bedrock-key-value"
 
@@ -57,7 +57,12 @@ def test_converse_request_shape() -> None:
     result = _call(handler, model_id="us.vendor/model:1")
 
     assert result == ConverseResult(
-        status=200, error_type=None, text="Hi there!", input_tokens=7, output_tokens=11
+        status=200,
+        error_type=None,
+        text="Hi there!",
+        input_tokens=7,
+        output_tokens=11,
+        stop_reason="end_turn",
     )
     request = seen[0]
     assert str(request.url) == (
@@ -103,6 +108,7 @@ def test_converse_error_type_from_body() -> None:
         text="bad model",
         input_tokens=0,
         output_tokens=0,
+        stop_reason=None,
     )
 
 
@@ -134,3 +140,41 @@ def test_converse_never_logs_key() -> None:
 
     assert logs
     assert _KEY not in repr(logs)
+
+
+def test_converse_malformed_usage_is_zero() -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        body = {
+            "output": {"message": {"content": [{"text": "hi"}]}},
+            "usage": {"inputTokens": "many", "outputTokens": None},
+        }
+        return httpx.Response(200, json=body)
+
+    result = _call(handler)
+
+    assert (result.input_tokens, result.output_tokens) == (0, 0)
+    assert result.stop_reason is None
+
+
+def test_transport_error_rendered_logs_never_contain_key(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def broken(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    log = configure_logging(app_name="test")
+    with pytest.raises(BedrockError):
+        converse(
+            key=_KEY,
+            region="us-east-1",
+            model_id="zai.glm-4.7",
+            prompt="Say hi",
+            max_tokens=50,
+            client=httpx.Client(transport=httpx.MockTransport(broken)),
+            log=log,
+        )
+
+    out = capsys.readouterr().out
+    assert "Calling Bedrock Converse failed." in out
+    assert "ConnectError" in out
+    assert _KEY not in out

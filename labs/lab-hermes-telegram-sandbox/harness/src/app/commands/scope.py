@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import httpx
 
-from app.bedrock.converse import converse
+from app.bedrock.converse import ConverseResult, converse
 from app.logging_setup import Logger
 from app.settings import Settings, require_bedrock_key
 from app.verdict import expect
@@ -14,16 +14,30 @@ OTHER_MODEL = "deepseek.v3.2"
 _PROMPT = "Reply with the single word: ok"
 
 
-def run(settings: Settings, *, client: httpx.Client, log: Logger) -> None:
-    """Configured model → 200; any other model → 403 AccessDeniedException.
+def _iam_denial(result: ConverseResult) -> bool:
+    """A 403 that an identity policy caused, not missing model access.
 
-    Only status and error type are printed: the denial message names the
-    AWS account and the IAM user.
+    An account without access to a model also gets AccessDeniedException;
+    only the IAM wording proves the key's policy is what said no.
+    """
+    return (
+        result.status == 403
+        and result.error_type == "AccessDeniedException"
+        and "not authorized to perform" in result.text
+        and "bedrock:InvokeModel" in result.text
+    )
+
+
+def run(settings: Settings, *, client: httpx.Client, log: Logger) -> None:
+    """Configured model → 200; another model → 403 from the IAM policy.
+
+    The denial message names the AWS account and the IAM user, so it is
+    only inspected, never printed or logged.
     """
     key = require_bedrock_key(settings)
 
-    def call(model_id: str) -> tuple[int, str | None]:
-        result = converse(
+    def call(model_id: str) -> ConverseResult:
+        return converse(
             key=key,
             region=settings.region,
             model_id=model_id,
@@ -32,17 +46,28 @@ def run(settings: Settings, *, client: httpx.Client, log: Logger) -> None:
             client=client,
             log=log,
         )
-        return result.status, result.error_type
 
-    status, error_type = call(settings.model_id)
+    allowed = call(settings.model_id)
     expect(
-        status == 200,
+        allowed.status == 200,
         f"the key can call {settings.model_id}",
-        detail=f"HTTP {status}" + (f" {error_type}" if error_type else ""),
+        detail=_status(allowed),
     )
-    status, error_type = call(OTHER_MODEL)
+    other = call(OTHER_MODEL)
+    denied_by_iam = _iam_denial(other)
     expect(
-        status == 403 and error_type == "AccessDeniedException",
+        denied_by_iam,
         f"the key cannot call {OTHER_MODEL}",
-        detail=f"HTTP {status}" + (f" {error_type}" if error_type else ""),
+        detail=f"{_status(other)}, "
+        + (
+            "denied by IAM policy"
+            if denied_by_iam
+            else "denied for another reason (inconclusive)"
+        ),
+    )
+
+
+def _status(result: ConverseResult) -> str:
+    return f"HTTP {result.status}" + (
+        f" {result.error_type}" if result.error_type else ""
     )

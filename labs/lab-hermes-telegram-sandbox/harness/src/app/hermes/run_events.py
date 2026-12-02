@@ -68,9 +68,15 @@ class RunEvents:
         self.log.info("Agent tool call completed.", tool=name, error=error)
 
     def _finish(self, event: dict[str, object]) -> RunResult:
+        # Started calls in start order, then any whose start was never seen
+        # (for example, emitted before a resumed stream's last_seq).
         calls = tuple(
             self._completed.get(call_id, started)
             for call_id, started in self._started.items()
+        ) + tuple(
+            call
+            for call_id, call in self._completed.items()
+            if call_id not in self._started
         )
         usage = event.get("usage")
         return RunResult(

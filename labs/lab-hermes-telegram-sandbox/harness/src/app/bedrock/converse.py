@@ -22,6 +22,8 @@ class ConverseResult:
     text: str
     input_tokens: int
     output_tokens: int
+    # Why the model stopped (`end_turn`, `max_tokens`, ...); None on a 4xx.
+    stop_reason: str | None = None
 
 
 def _endpoint(region: str, model_id: str) -> str:
@@ -37,6 +39,12 @@ def _body(response: httpx.Response) -> dict[str, object]:
     except ValueError:
         return {}
     return body if isinstance(body, dict) else {}
+
+
+def _count(usage: object, key: str) -> int:
+    """A token count, or 0 when the usage block is missing or malformed."""
+    value = usage.get(key) if isinstance(usage, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _error(response: httpx.Response) -> ConverseResult:
@@ -67,13 +75,14 @@ def _answer(response: httpx.Response) -> ConverseResult:
         if isinstance(block, dict) and "text" in block
     )
     usage = body.get("usage")
-    usage = usage if isinstance(usage, dict) else {}
+    stop_reason = body.get("stopReason")
     return ConverseResult(
         status=response.status_code,
         error_type=None,
         text=text,
-        input_tokens=int(usage.get("inputTokens", 0)),
-        output_tokens=int(usage.get("outputTokens", 0)),
+        input_tokens=_count(usage, "inputTokens"),
+        output_tokens=_count(usage, "outputTokens"),
+        stop_reason=stop_reason if isinstance(stop_reason, str) else None,
     )
 
 

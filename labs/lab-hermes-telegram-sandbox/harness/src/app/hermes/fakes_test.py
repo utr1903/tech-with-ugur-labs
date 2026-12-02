@@ -1,4 +1,8 @@
-"""Test helpers: canned Hermes API responses shaped like the live v0.23.6 API."""
+"""Test fakes (no tests here): canned Hermes API responses shaped like v0.23.6.
+
+Named `*_test.py` so it stays out of deptry's production scan, like every
+other test-only module.
+"""
 
 from __future__ import annotations
 

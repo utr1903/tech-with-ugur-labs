@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from app.errors import ConfigError
 from app.logging_setup import configure_logging
 
 
@@ -36,3 +37,10 @@ def test_exception_logs_do_not_include_local_variables(
     out = capsys.readouterr().out
     assert "ValueError" in out
     assert "s3cret-value" not in out
+
+
+def test_invalid_log_level_is_config_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LOG_LEVEL", "loud")
+
+    with pytest.raises(ConfigError, match="LOG_LEVEL"):
+        configure_logging(app_name="test")

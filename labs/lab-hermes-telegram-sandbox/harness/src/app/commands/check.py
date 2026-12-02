@@ -31,7 +31,9 @@ def run(
 
     result = hermes.wait_run(hermes.start_run(_PROMPT), timeout_s=180)
     expect(
-        result.status == "completed" and bool(result.output.strip()),
+        # Hermes reports run.completed even when the model call failed: the
+        # error text becomes the output and no tokens are counted.
+        "ready" in result.output.lower() and result.output_tokens > 0,
         "a tiny agent run completes",
         detail=f"answer {result.output.strip()[:40]!r}, "
         f"{result.input_tokens} in / {result.output_tokens} out tokens",

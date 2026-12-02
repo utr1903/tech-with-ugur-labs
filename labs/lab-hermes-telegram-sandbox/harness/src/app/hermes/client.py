@@ -79,27 +79,36 @@ class HermesClient:
         """Follows the run's event stream until it completes, reconnecting as needed.
 
         A dropped stream is resumed with `last_seq`, so every event is
-        applied once even if the server replays some of them.
+        applied once even if the server replays some of them. The deadline
+        is checked on every line read, because keepalive comments would
+        otherwise keep a stuck stream open forever.
         """
         deadline = time.monotonic() + timeout_s
         events = RunEvents(run_id=run_id, log=self._log)
-        self._log.info("Waiting for run...", run_id=run_id, timeout_s=timeout_s)
+        try:
+            self._log.info("Waiting for run...", run_id=run_id, timeout_s=timeout_s)
+            result = self._wait(events, deadline, timeout_s)
+        except HermesError:
+            self._log.exception("Waiting for run failed.", run_id=run_id)
+            raise
+        else:
+            self._log.info(
+                "Waiting for run succeeded.",
+                run_id=run_id,
+                tool_calls=len(result.tool_calls),
+                output_tokens=result.output_tokens,
+            )
+            return result
+
+    def _wait(self, events: RunEvents, deadline: float, timeout_s: float) -> RunResult:
         while events.result is None:
-            if time.monotonic() >= deadline:
-                self._log.error("Waiting for run failed.", run_id=run_id)
-                raise HermesError(f"run {run_id} timed out after {timeout_s}s")
-            self._follow(events)
+            _check_deadline(events.run_id, deadline, timeout_s)
+            self._follow(events, deadline, timeout_s)
             if events.result is None:
                 time.sleep(self._reconnect_delay_s)
-        self._log.info(
-            "Waiting for run succeeded.",
-            run_id=run_id,
-            tool_calls=len(events.result.tool_calls),
-            output_tokens=events.result.output_tokens,
-        )
         return events.result
 
-    def _follow(self, events: RunEvents) -> None:
+    def _follow(self, events: RunEvents, deadline: float, timeout_s: float) -> None:
         """Reads one connection's worth of events; a dropped stream just returns."""
         params = {} if events.last_seq is None else {"last_seq": events.last_seq}
         url = f"{self._base}/v1/runs/{events.run_id}/events"
@@ -108,8 +117,10 @@ class HermesClient:
                 "GET", url, params=params, headers=self._headers
             ) as response:
                 response.raise_for_status()
-                for event in parse_events(response.iter_lines()):
-                    events.add(event)
+                for line in response.iter_lines():
+                    _check_deadline(events.run_id, deadline, timeout_s)
+                    for event in parse_events((line,)):
+                        events.add(event)
                     if events.result is not None:
                         return
         except httpx.TransportError:
@@ -139,6 +150,11 @@ class HermesClient:
             for row in _rows(rows)
             if row.get("role") == "tool" and isinstance(row.get("content"), str)
         )
+
+
+def _check_deadline(run_id: str, deadline: float, timeout_s: float) -> None:
+    if time.monotonic() >= deadline:
+        raise HermesError(f"run {run_id} timed out after {timeout_s}s")
 
 
 def _rows(body: dict[str, object]) -> list[dict[str, object]]:

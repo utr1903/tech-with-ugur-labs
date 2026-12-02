@@ -11,6 +11,8 @@ from typing import cast
 
 import structlog
 
+from app.errors import ConfigError
+
 type Logger = structlog.typing.FilteringBoundLogger
 
 _DEFAULT_LEVEL = "info"
@@ -30,9 +32,10 @@ def get_logger(**initial_values: object) -> Logger:
 
 def configure_logging(*, app_name: str) -> Logger:
     """Installs the JSON pipeline and returns the app's root logger."""
-    level = logging.getLevelNamesMapping()[
-        os.environ.get("LOG_LEVEL", _DEFAULT_LEVEL).upper()
-    ]
+    name = os.environ.get("LOG_LEVEL", _DEFAULT_LEVEL)
+    level = logging.getLevelNamesMapping().get(name.upper())
+    if level is None:
+        raise ConfigError(f"LOG_LEVEL must be a log level name, got {name!r}")
     structlog.configure(
         processors=[
             structlog.processors.add_log_level,
