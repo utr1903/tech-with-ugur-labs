@@ -148,6 +148,37 @@ services:
       retries: 6
     restart: unless-stopped
 
+  # The test harness: drives Hermes over its API, the MCP server directly,
+  # and Bedrock with the same key. Not started by `up`; run it with
+  # `docker compose run --rm --build harness <command>`.
+  harness:
+    profiles: [tools]
+    build:
+      context: ./harness
+      target: runtime
+    env_file: .env
+    environment:
+      HERMES_URL: http://hermes:8642
+      WEBSEARCH_URL: http://websearch:8000/mcp
+      # Its Bedrock calls leave through the same allowlist proxy as the agent's.
+      HTTPS_PROXY: http://egress:3128
+      NO_PROXY: hermes,websearch
+      EGRESS_LOG: /egress-logs/access.log
+    volumes:
+      # Squid's access log, read-only: proof of what left the box.
+      - egress_logs:/egress-logs:ro
+    networks: [agent]
+    user: "10001:10001"
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    depends_on:
+      hermes:
+        condition: service_healthy
+      websearch:
+        condition: service_healthy
+
 networks:
   # No route out: not to the host, not to the LAN, not to the internet.
   agent:
