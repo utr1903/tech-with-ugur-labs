@@ -145,7 +145,8 @@ def test_tool_list_names_and_descriptions() -> None:
         assert "Do NOT use for" in tool.description
         properties = tool.inputSchema["properties"]
         assert all(field.get("description") for field in properties.values())
-    assert "untrusted" in (by_name["read_url"].description or "")
+    for name in ("search", "read_url"):
+        assert "untrusted" in (by_name[name].description or "")
     search_limit = by_name["search"].inputSchema["properties"]["max_results"]
     assert (search_limit["minimum"], search_limit["maximum"]) == (1, 10)
     chars = by_name["read_url"].inputSchema["properties"]["max_chars"]

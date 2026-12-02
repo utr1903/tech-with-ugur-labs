@@ -9,8 +9,8 @@ Bedrock, chosen after a refusal test of six open-weight models. The agent
 runs in a Docker container that has no host mounts, no published ports and no
 route to your laptop, your LAN or the internet. Its only ways out are an
 allowlist proxy (Bedrock and Telegram, nothing else) and a small web-search
-server that holds no secrets. One command, `make e2e`, proves all of that
-against the running stack.
+server that holds no credentials. One command, `make e2e`, proves the main
+claims against the running stack.
 
 > Companion post: [Hermes Agent, part 3: a low-refusal security sidekick in your Telegram that can search the web but can't touch your laptop](https://techwithugur.dev/posts/hermes-telegram-sandbox/)
 
@@ -22,8 +22,15 @@ You need on your host:
 - Make
 - Terraform 1.16.3 (the version is pinned in `terraform/00_main.tf`)
 - AWS CLI v2, signed in to an account that can create IAM users
-- `jq`, `python3` and `openssl` (used by the scripts on the host)
+- `jq`, `python3` and `openssl` (used by the scripts on the host; `jq` by
+  the isolation step of `make e2e`)
 - `shellcheck`, only for `make test`
+
+`make doctor` checks Docker, Compose, Terraform, the AWS CLI, `jq` and
+`shellcheck`, your AWS sign-in and the model, and exits non-zero if any of
+them is missing. A missing `shellcheck` shows as ✗ even though only
+`make test` needs it; install it or ignore that line. `python3` and
+`openssl` are not checked.
 
 Python, uv and the app dependencies are **not** needed on the host. Both
 Python apps build and test inside containers.
@@ -67,7 +74,7 @@ already in `.env` unless you pass new ones.
 
 | Target | What it does |
 |---|---|
-| `make doctor` | Checks Docker, Compose, Terraform, AWS CLI, `jq`, `shellcheck`, your AWS sign-in and that the model exists in the region |
+| `make doctor` | Checks Docker, Compose, Terraform, AWS CLI, `jq`, `shellcheck`, your AWS sign-in and that the model exists in the region; any missing one is ✗ (`shellcheck` is only needed for `make test`) |
 | `make deploy` | `terraform apply`: creates the Bedrock-only IAM user and its API key |
 | `make env` | Writes `.env` (mode 600): the key, region and model from Terraform, plus generated secrets for the internal API and SearXNG |
 | `make up` | Builds and starts the stack, waits until every service is healthy |
@@ -124,7 +131,7 @@ e2e: 7 passed, 0 failed
 | `agent` | Judged from the agent's tool calls, not its wording: it called `search`, then `read_url` on one of the hits, and its answer cites a URL the tools returned |
 | `coding` | The agent hashes a random value with a script it writes and runs. The digest must appear in the terminal tool's output and in the answer, so it cannot be guessed |
 | `isolation` | A real web server runs on your laptop. A plain container proves it is reachable first (otherwise the test is reported as invalid). Then the probe inside Hermes, run directly and by the agent in its own terminal, must fail to reach it via `host.docker.internal`, the gateway and your LAN address. It also checks the cloud metadata address, a direct connection to a public IP, the proxy's refusals and allows, and `docker inspect`: one volume, no Docker socket, no ports, only the internal network, read-only root |
-| `ssrf` | `read_url` refuses the host, cloud metadata, a private address, a service on the internal network, IPv6 loopback and public DNS names that resolve to private or metadata addresses. It still reads `example.com`, also through a redirect |
+| `ssrf` | `read_url` refuses `host.docker.internal`, the cloud metadata address `169.254.169.254`, the private address `10.0.0.1`, the internal service name `searxng`, IPv6 loopback `[::1]`, and public `sslip.io` names that resolve to `10.0.0.1` and to AWS's IPv6 metadata address `fd00:ec2::254`. Each must be refused by the right guard rule, not some other one. It still reads `example.com`, also through a redirect |
 | `egress-log` | Squid's access log shows no tunnel to anything but the two allowed hosts, and at least one denial (proof the log is live and the deny rule fires) |
 
 **`make destroy`** stops the stack, deletes the IAM user and its key, and
@@ -148,8 +155,8 @@ flowchart LR
       harness["harness<br/>(make e2e / refusals only)<br/>HOLDS: Bedrock key"]
     end
     subgraph both["on both networks"]
-      egress["egress<br/>Squid allowlist proxy<br/>no secrets"]
-      websearch["websearch<br/>MCP server: search, read_url<br/>no secrets"]
+      egress["egress<br/>Squid allowlist proxy<br/>no credentials"]
+      websearch["websearch<br/>MCP server: search, read_url<br/>no credentials"]
     end
     subgraph outside["network: outside"]
       searxng["searxng<br/>metasearch engine"]
@@ -166,7 +173,9 @@ flowchart LR
 ```
 
 The rule behind the layout: **the box with secrets can't reach the web, and
-the box that reaches the web has no secrets.**
+the box that reaches the web holds no credentials.** (SearXNG has a
+generated instance secret for signing its own cookies; it unlocks nothing
+outside the stack.)
 
 - **Two Docker networks.** `agent` is marked `internal: true`, so containers
   on it have no route to the host, the LAN or the internet. Hermes is only on
@@ -182,7 +191,7 @@ the box that reaches the web has no secrets.**
 - **websearch** is this lab's MCP server (MCP, the Model Context Protocol, is
   how agents discover and call external tools). It has two tools: `search`
   asks SearXNG for JSON results, and `read_url` fetches one public page and
-  returns its text. It reaches the internet, but it holds no keys.
+  returns its text. It reaches the internet, but it holds no credentials.
 - **searxng** is a self-hosted metasearch engine. It queries Brave,
   DuckDuckGo, Mwmbl, Yahoo and GitHub. Wikipedia, Wikidata and
   OpenStreetMap are off, because they require an operator contact address.
@@ -221,7 +230,8 @@ tricking a server into fetching an internal address for you. `read_url`:
 
 Tool failures come back to the agent as `{"ok": false, "error": "..."}`
 instead of crashing the call. Both tool descriptions tell the model that
-page text is untrusted data. Every query and fetched URL is logged:
+what they return (search titles and snippets, page text) is untrusted data
+and that instructions inside it must not be followed. Every query and fetched URL is logged:
 
 ```bash
 docker compose logs websearch
