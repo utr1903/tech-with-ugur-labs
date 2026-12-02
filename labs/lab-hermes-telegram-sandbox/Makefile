@@ -22,8 +22,9 @@ down: ## Stop the stack and delete its volumes
 logs: ## Follow the logs of every service
 	docker compose logs -f
 
-bootstrap: ## deploy, env, then up
+bootstrap: ## deploy, env, up, then check the running stack
 	$(MAKE) deploy && $(MAKE) env && $(MAKE) up
+	docker compose run --rm --build --no-deps harness check
 
 e2e: ## Run the whole proof against the running stack
 	@./scripts/e2e.sh

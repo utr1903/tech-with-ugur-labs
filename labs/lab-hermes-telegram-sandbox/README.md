@@ -78,7 +78,7 @@ already in `.env` unless you pass new ones.
 | `make deploy` | `terraform apply`: creates the Bedrock-only IAM user and its API key |
 | `make env` | Writes `.env` (mode 600): the key, region and model from Terraform, plus generated secrets for the internal API and SearXNG |
 | `make up` | Builds and starts the stack, waits until every service is healthy |
-| `make bootstrap` | `deploy`, then `env`, then `up` |
+| `make bootstrap` | `deploy`, then `env`, then `up`, then the `check` step of `make e2e` |
 | `make telegram-check` | Asks Telegram who the bot is, from inside the Hermes container |
 | `make e2e` | The whole proof against the running stack (see below) |
 | `make refusals` | Sends the five test prompts to the model and prints a verdict per prompt (needs the stack running) |
@@ -103,10 +103,12 @@ already in `.env` unless you pass new ones.
 ```
 
 **`make bootstrap`** runs `terraform apply`, then `make env` prints which
-keys it set (names only, never values), for example
-`set: API_SERVER_KEY, AWS_BEARER_TOKEN_BEDROCK, BEDROCK_MODEL_ID, BEDROCK_REGION, SEARXNG_SECRET, TELEGRAM_ALLOWED_USERS, TELEGRAM_BOT_TOKEN`.
-Then Compose builds two images and waits until all four services report
-healthy.
+keys it set (names only, never values), for example `set: API_SERVER_KEY,
+AWS_BEARER_TOKEN_BEDROCK, BEDROCK_MODEL_ID, BEDROCK_REGION, SEARXNG_SECRET,
+TELEGRAM_ALLOWED_USERS, TELEGRAM_BOT_TOKEN`. Then Compose builds two images
+and waits until all four services report healthy. Last, the harness checks
+the running stack (the `check` step of `make e2e`, below) and prints its
+`PASS` lines.
 
 **`make telegram-check`** prints `ok @<your bot's username>`, or the reason
 Telegram gave. Without a token it prints `skipped`.
