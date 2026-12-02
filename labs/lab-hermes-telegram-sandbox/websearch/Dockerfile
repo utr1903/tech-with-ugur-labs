@@ -24,4 +24,5 @@ RUN uv sync --locked --no-dev \
 
 ENV PATH="/app/.venv/bin:$PATH"
 USER websearch
-ENTRYPOINT ["app"]
+EXPOSE 8000
+CMD ["app", "serve"]
