@@ -9,12 +9,12 @@ from app.cells.record import write_record
 from app.conftest import make_record, write_matrix
 from app.errors import ReportError
 from app.metrics.aggregate import latest, load_records, summarise
-from app.metrics.cost import GEMMA_PRICE_PER_M, cost_usd
+from app.metrics.cost import MODEL_PRICE_PER_M, cost_usd
 
 
 def test_cost_usd() -> None:
-    assert GEMMA_PRICE_PER_M == (0.15, 0.60)
-    assert cost_usd(1_000_000, 1_000_000) == pytest.approx(0.75)
+    assert MODEL_PRICE_PER_M == (0.75, 3.75)
+    assert cost_usd(1_000_000, 1_000_000) == pytest.approx(4.5)
     assert cost_usd(0, 0) == 0.0
 
 

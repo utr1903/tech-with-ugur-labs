@@ -9,7 +9,7 @@ from app.cells.names import CELLS
 from app.cells.record import CellRecord, write_record
 from app.envvars import Settings
 
-MODEL = "google/gemma-4-26b-a4b-it-maas"
+MODEL = "google/gemini-3.8-flash"
 
 
 def make_record(cell: str, /, **over: object) -> CellRecord:

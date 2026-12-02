@@ -41,7 +41,7 @@ def test_load_settings_rejects_missing_or_short_key(env: dict[str, str]) -> None
 
 def test_hermes_model_defaults_and_overrides() -> None:
     assert load_settings({"API_SERVER_KEY": KEY}).hermes_model == (
-        "google/gemma-4-26b-a4b-it-maas"
+        "google/gemini-3.8-flash"
     )
     env = {"API_SERVER_KEY": KEY, "HERMES_MODEL": "m/x"}
     assert load_settings(env).hermes_model == "m/x"

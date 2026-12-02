@@ -5,7 +5,7 @@ ideas: a closed learning loop (the agent writes its own skills from experience
 and reuses them), subagents (`delegate_task`) and programmatic tool calling
 (`execute_code`, where the model writes a script instead of calling tools one
 at a time). This lab measures all three on one synthetic job, a weekly
-security triage of a small fleet, running Gemma 4 26B through Vertex AI.
+security triage of a small fleet, running Gemini 3.8 Flash through Vertex AI.
 
 The claim under test: after it has done the job once, an agent that keeps what
 it learned (and has subagents plus a Python sandbox) finishes next week's
@@ -96,7 +96,7 @@ cannot keep writing into the next one.
 |  data/ (fixtures, answer keys)                |                       |
 +-----------------------------------------------|-----------------------+
                                                 v
-                              Vertex AI: Gemma 4 26B (OpenAI-style API)
+                              Vertex AI: Gemini 3.8 Flash (OpenAI-style API)
 ```
 
 The harness talks only to Hermes' API server. It starts a run, streams the
@@ -116,26 +116,25 @@ speech, cron and connection toolsets are disabled.
   the Hermes container (see [Security](#security)).
 - The Vertex AI API enabled in that project. `make vertex` enables it, which
   is free; you pay per token.
-- Access to `google/gemma-4-26b-a4b-it-maas` in the `global` region.
+- Access to `google/gemini-3.8-flash` in the `global` region.
 
 The lab creates no cloud resources, so there is nothing to destroy afterwards.
 
 ### Cost and time
 
-Gemma 4 26B on Vertex AI is billed per token (USD 0.15 per 1M input tokens,
-USD 0.60 per 1M output tokens when this was written; check the current
-price). Measured so far: a cold `full` cell takes 17 to 26 minutes and uses
-1.4 to 2.3 M input tokens and 0.05 to 0.08 M output tokens, which is USD 0.24
-to 0.39 per cell. Assuming the other five cells are about as expensive, one
-pass over all six (`make run`, or `make e2e`) comes to roughly USD 1.4 to 2.3
-and, because the cells run one after another, about 2 to 3 hours of wall time.
+Gemini 3.8 Flash on Vertex AI is billed per token (USD 0.75 per 1M input
+tokens and USD 3.75 per 1M output tokens when this was written, an
+introductory rate through 2026-12-31, then USD 1.50 and USD 7.50; check the
+current price). A cell takes 3 to 6 minutes and uses 0.7 to 0.9 M input
+tokens and under 0.03 M output tokens, which is roughly USD 0.55 to 0.75. One
+pass over all six cells (`make run`, or `make e2e`) comes to about USD 4 and,
+because the cells run one after another, 30 to 45 minutes of wall time.
 `REPEATS=3` triples both. The `est. USD` column in `results/metrics.md` is an
 upper bound: it prices every input token at the full input rate and does not
-split out cached input, which can be billed lower. The six-cell figures are
-estimates and will be replaced by the measured totals of the committed run (see
-[Results](#results)). Vertex streams occasionally stall for up to about
-180 seconds with no data; Hermes detects that and retries, which shows up as
-a slower cell, not a failed one.
+split out cached input, which is billed lower. The measured totals of the
+committed run are in [Results](#results). Vertex streams occasionally stall
+for up to about 180 seconds with no data; Hermes detects that and retries,
+which shows up as a slower cell, not a failed one.
 
 ## Run it
 
@@ -265,7 +264,7 @@ mounted read-only over Hermes' `config.yaml`:
   instead.
 - **`/v1/models` lists only `hermes-agent`,** never the model behind it. The
   harness reads the `model` field of the session row (`/api/sessions`) to
-  confirm Gemma is what answered.
+  confirm the configured model is what answered.
 - **Turn title generation off.** It routes to a different model and costs a
   call per session.
 - **Writes are limited to `/opt/data`.** The image only lets the agent write
@@ -289,16 +288,12 @@ mounted read-only over Hermes' `config.yaml`:
   config migration on the read-only file. Hermes runs with the file as given.
 - **Stalled streams.** Vertex streams can go quiet for up to about 180 seconds.
   Hermes kills and retries them; do not abort a run that looks stuck.
-
-- **Spell out `delegate_task`'s arguments.** With only "give each service to
-  its own subagent", Gemma 4 sometimes passed each task as a plain string
-  ("Task 1 must be an object, got str.") or asked for 101 subagents at once
-  (the cap is 10 at a time and 50 per turn). Hermes rejects the call, the
-  model retries the same call until Hermes' loop guard ends the turn, and no
-  report is written. That broke 3 of 9 `full` runs in a first `REPEATS=3`
-  pass. The prompt's tool line now says to call `delegate_task` once with a
-  list of objects, each with a `goal` and a `context`. The line is the same in
-  every cell, and `flat` cells don't have the tool.
+- **Spell out `delegate_task`'s arguments for small models.** The prompt's
+  tool line says to call `delegate_task` once with a list of objects, each
+  with a `goal` and a `context`. Gemini 3.8 Flash does not need that much
+  help, but a smaller model did: see
+  [Why not a smaller model](#why-not-a-smaller-model). The line is the same
+  in every cell, and `flat` cells don't have the tool.
 
 ## Security
 
@@ -320,6 +315,32 @@ This setup is for learning, not for running on anything that matters.
   project id (`VERTEX_PROJECT_ID`), the ADC refresh token and client secret,
   and `ya29.` access tokens before you commit or share anything. It reports
   the file and the kind of hit, never the value.
+
+## Why not a smaller model
+
+The lab was first built on Gemma 4 26B (`google/gemma-4-26b-a4b-it-maas`), an
+open-weight model small enough for a 64 GB desktop. Two `REPEATS=3` passes
+showed that the job is too much for it to do reliably:
+
+- With only "give each service to its own subagent" in the prompt, it
+  sometimes passed each task as a plain string ("Task 1 must be an object,
+  got str.") or asked for 101 subagents at once (Hermes allows 10 at a time
+  and 50 per turn). Hermes rejects the call, the model repeats it until
+  Hermes' loop guard ends the turn, and no report is written. That broke 3 of
+  9 `full` runs in the first pass.
+- With the argument shape spelled out, delegation worked, but the `full`
+  cells then used 2.8 to 4.1 M tokens each at a mean F1 of 0.77 to 0.83, and
+  5 of 9 `flat` runs looped rewriting helper scripts until the 30-minute
+  deadline (one ended on a Vertex AI `429`).
+- The learning loop did not hold steady. In the first pass the warm `full`
+  cell used about an eighth of the cold cell's tokens at a higher F1 (0.94
+  against 0.80). In the second it loaded its skill in 0 of 3 runs and cost
+  more than the cold cell.
+
+A cold `full` cell took 17 to 26 minutes. Nothing in the harness is specific
+to Gemini, so you can repeat this with any model (set it in both config files
+and `HERMES_MODEL`); expect the assertions on F1 and skill use to fail often
+with a model of that size.
 
 ## Pointing it at your own model server
 

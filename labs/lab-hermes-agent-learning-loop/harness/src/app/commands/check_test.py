@@ -16,7 +16,7 @@ from app.hermes.models import RunEvent, SessionRow
 from app.logging_setup import get_logger
 
 LOG = get_logger()
-MODEL = "google/gemma-4-26b-a4b-it-maas"
+MODEL = "google/gemini-3.8-flash"
 
 
 class FakeHermes(HermesApi):

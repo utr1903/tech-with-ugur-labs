@@ -9,7 +9,7 @@ from pathlib import Path
 from app.errors import ConfigError
 
 MIN_KEY_LENGTH = 16
-DEFAULT_MODEL = "google/gemma-4-26b-a4b-it-maas"
+DEFAULT_MODEL = "google/gemini-3.8-flash"
 _SWITCH = {"on": True, "off": False}
 
 

@@ -1,4 +1,4 @@
-# Reader entrypoint. Hermes runs in Docker on Gemma 4 through Vertex AI;
+# Reader entrypoint. Hermes runs in Docker on Gemini 3.8 Flash through Vertex AI;
 # the harness container drives it. Make never reads .env itself: Compose
 # does, so the API server key stays out of your shell.
 

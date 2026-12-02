@@ -1,5 +1,5 @@
 # Hermes Agent (the system under test) and the harness that drives it.
-# Hermes talks to Gemma 4 on Vertex AI with your gcloud Application Default
+# Hermes talks to Gemini 3.8 Flash on Vertex AI with your gcloud Application Default
 # Credentials; the harness only talks to Hermes' API server and reads the
 # Hermes home read-only to see which skills the agent wrote.
 

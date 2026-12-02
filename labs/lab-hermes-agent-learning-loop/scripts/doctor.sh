@@ -6,7 +6,7 @@
 set -euo pipefail
 
 adc_file="${ADC_FILE:-${HOME}/.config/gcloud/application_default_credentials.json}"
-model="${HERMES_MODEL:-google/gemma-4-26b-a4b-it-maas}"
+model="${HERMES_MODEL:-google/gemini-3.8-flash}"
 failed=0
 
 ok() { printf '  ok    %s\n' "$1"; }

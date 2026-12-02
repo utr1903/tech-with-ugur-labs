@@ -5,7 +5,7 @@
 # Self-hosted model instead of Vertex AI (vLLM, llama.cpp server): change
 # the model line to
 #   model: {provider: custom, base_url: "http://host.docker.internal:8000/v1", default: <served model name>}
-model: {provider: vertex, default: google/gemma-4-26b-a4b-it-maas}
+model: {provider: vertex, default: google/gemini-3.8-flash}
 vertex: {region: global}
 # Quoted: an unquoted off is the boolean false in YAML 1.1.
 approvals: {mode: "off"}
