@@ -6,7 +6,7 @@
 #   egress     Squid, allowing HTTPS tunnels to Bedrock and Telegram only
 #   websearch  the lab's MCP server: web search (via SearXNG) and page reads
 # Hermes has no bind mounts and no published ports.
-name: twu-hermes-tg
+name: hermes-tg-sandbox
 
 services:
   hermes:

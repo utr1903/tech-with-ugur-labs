@@ -109,7 +109,7 @@ def test_requests_pinned_ip_with_host_header() -> None:
     assert request.url.scheme == "http"
     assert request.url.raw_path == b"/a/b?q=1"
     assert request.headers["Host"] == "example.com"
-    assert request.headers["User-Agent"] == USER_AGENT
+    assert request.headers["User-Agent"] == USER_AGENT == "lab-websearch/1.0"
     assert all(str(r.url) != url for r in recorder.requests)
     assert "sni_hostname" not in request.extensions
     assert result.url == url

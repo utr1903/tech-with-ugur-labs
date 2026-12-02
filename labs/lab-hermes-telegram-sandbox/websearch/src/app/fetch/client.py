@@ -21,7 +21,7 @@ from app.guard.urls import Resolver, Target, parse_target, resolve_and_check
 from app.logging_setup import Logger
 from app.settings import Settings
 
-USER_AGENT = "twu-lab-websearch/1.0"
+USER_AGENT = "lab-websearch/1.0"
 
 
 @dataclass(frozen=True)

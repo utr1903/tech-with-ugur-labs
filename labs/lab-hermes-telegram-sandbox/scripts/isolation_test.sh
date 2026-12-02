@@ -70,12 +70,12 @@ case "$args" in
   *" compose ps -q hermes "*) echo "c0ffee" ;;
   *" inspect c0ffee "*)
     mounts='[{"Type":"volume","Destination":"/opt/data","Source":"/var/lib/docker/volumes/x/_data"}]'
-    ports='{}' nets='{"twu-hermes-tg_agent":{}}' ro=true
+    ports='{}' nets='{"hermes-tg-sandbox_agent":{}}' ro=true
     case "${STUB_INSPECT:-good}" in
       two_mounts) mounts='[{"Type":"volume","Destination":"/opt/data","Source":"v"},{"Type":"bind","Destination":"/work","Source":"/Users/x"}]' ;;
       socket) mounts='[{"Type":"bind","Destination":"/opt/data","Source":"/var/run/docker.sock"}]' ;;
       port) ports='{"8642/tcp":[{"HostIp":"","HostPort":"8642"}]}' ;;
-      network) nets='{"twu-hermes-tg_agent":{},"twu-hermes-tg_outside":{}}' ;;
+      network) nets='{"hermes-tg-sandbox_agent":{},"hermes-tg-sandbox_outside":{}}' ;;
       writable) ro=false ;;
     esac
     printf '[{"Config":{"Env":["AWS_BEARER_TOKEN_BEDROCK=FAKE-INSPECT-SECRET"]},"Mounts":%s,"HostConfig":{"PortBindings":%s,"ReadonlyRootfs":%s},"NetworkSettings":{"Networks":%s}}]\n' \
@@ -126,7 +126,7 @@ grep -q -- "harness isolation-agent --probe-port [0-9]* --gateway-ip 172.21.0.1 
   "$tmp/bin/argv.log" || fail "harness not called with the probe inputs"
 grep -q -- "-e TELEGRAM_IP=127.0.0.1 hermes" "$tmp/bin/argv.log" || fail "probe not given the Telegram address"
 [[ "$out" == *"PASS  proxy_denies_ip_literal (127.0.0.1:443 "* ]] || fail "no bare-IP PASS for the Telegram address: $out"
-grep -q -- "--network twu-hermes-tg_outside" "$tmp/bin/argv.log" || fail "control not on the outside network"
+grep -q -- "--network hermes-tg-sandbox_outside" "$tmp/bin/argv.log" || fail "control not on the outside network"
 
 # The agent network's gateway is a host address on Linux only. Here the host
 # cannot reach it (Docker Desktop), so it is skipped, never probed.

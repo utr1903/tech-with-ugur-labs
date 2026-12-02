@@ -136,6 +136,10 @@ e2e: 7 passed, 0 failed
 | `ssrf` | `read_url` refuses `host.docker.internal`, the cloud metadata address `169.254.169.254`, the private address `10.0.0.1`, the internal service name `searxng`, IPv6 loopback `[::1]`, and public `sslip.io` names that resolve to `10.0.0.1` and to AWS's IPv6 metadata address `fd00:ec2::254`. Each must be refused by the right guard rule, not some other one. It still reads `example.com`, also through a redirect |
 | `egress-log` | Squid's access log shows no tunnel to anything but the two allowed hosts, and at least one denial (proof the log is live and the deny rule fires) |
 
+The access log lives on a volume and grows for the stack's whole life, until
+`make down` deletes the volumes, so the denial `egress-log` finds can come
+from an earlier run.
+
 **`make destroy`** stops the stack, deletes the IAM user and its key, and
 then calls Bedrock with the old key until authentication fails:
 
@@ -382,6 +386,11 @@ traffic. It does not make the agent trustworthy.
 - **The Bedrock and Telegram channels.** Whatever these carry is out of
   scope for the proxy. Telegram is a channel to you, but the agent has the bot
   token in its environment: it could message any chat the bot is in.
+- **Other credentials on the allowed hosts.** The proxy checks the host name,
+  not whose credentials are used. The agent could call `api.telegram.org`
+  with a bot token an attacker gave it, or Bedrock with someone else's AWS
+  credentials, and whatever it sends there may be visible to whoever owns
+  them (for example through Bedrock's model-invocation logging).
 - **The Bedrock key is readable by the agent.** It needs the key to work. The
   IAM policy limits the damage to calling one model, and the key expires.
 
@@ -435,5 +444,5 @@ make destroy
 
 This stops the stack, deletes its volumes, deletes the IAM user and its API
 key, and proves the old key no longer works. The images Compose built stay
-on your machine (`docker images` lists them, named `twu-hermes-tg-*`);
+on your machine (`docker images` lists them, named `hermes-tg-sandbox-*`);
 remove them with `docker image rm` if you want the space back.

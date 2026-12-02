@@ -13,7 +13,7 @@ variable "model_id" {
 variable "name" {
   description = "Name of the IAM user and prefix for related resources."
   type        = string
-  default     = "twu-hermes-sidekick"
+  default     = "hermes-sidekick"
 }
 
 variable "key_age_days" {

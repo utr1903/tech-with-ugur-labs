@@ -14,7 +14,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-project=twu-hermes-tg
+project=hermes-tg-sandbox
 outside_net="${project}_outside"
 agent_net="${project}_agent"
 curl_image="curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
