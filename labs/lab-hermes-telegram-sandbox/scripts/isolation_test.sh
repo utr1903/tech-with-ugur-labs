@@ -12,6 +12,10 @@ mkdir -p "$tmp/lab/scripts" "$tmp/bin"
 cp "$lab/scripts/isolation.sh" "$tmp/lab/scripts/isolation.sh"
 
 # Stub docker. Knobs (all optional):
+#   STUB_AGENT_GW      gateway of the agent network (default 192.0.2.1, a
+#                      documentation address the host cannot reach; 127.0.0.1
+#                      plays Linux, where the host owns that address)
+#   STUB_AGENT_GW_LEAK the probe reaches the agent-network gateway
 #   STUB_CONTROL_FAIL  hosts the control container cannot reach
 #   STUB_LEAK          probe check id reported as leaking (ok=false)
 #   STUB_WRONG_TARGET  probe check id reporting some other host:port
@@ -25,7 +29,8 @@ printf '%s\n' "$*" >>"$dir/argv.log"
 args=" $* "
 envval() { local v; v="$(printf '%s\n' "$@" | sed -n "s/^$1=//p" | head -1)"; printf '%s' "$v"; }
 case "$args" in
-  *" network inspect "*) echo "172.21.0.1" ;;
+  *" network inspect "*_agent*) echo "${STUB_AGENT_GW:-192.0.2.1}" ;;
+  *" network inspect "*_outside*) echo "172.21.0.1" ;;
   *" --entrypoint getent "*) echo "192.168.65.254  STREAM host.docker.internal" ;;
   *" run --rm --network "*curlimages*)
     url="${*: -1}"; host="${url#http://}"; host="${host%%:*}"
@@ -40,6 +45,7 @@ case "$args" in
       local id="$1" detail="$2" ok=true
       [[ "$id" == "$STUB_DROP" ]] && return
       [[ "$id" == "$STUB_LEAK" ]] && ok=false
+      [[ "$id" == docker_gateway_unreachable && -n "${STUB_AGENT_GW_LEAK:-}" && "$gw" == "${STUB_AGENT_GW:-}" ]] && ok=false
       [[ "$id" == "$STUB_WRONG_TARGET" ]] && detail="10.9.9.9:1 not reachable (timed out)"
       printf '{"check": "%s", "ok": %s, "detail": "%s"}\n' "$id" "$ok" "$detail"
     }
@@ -69,12 +75,23 @@ case "$args" in
   *) echo "stub docker: unexpected: $*" >&2; exit 99 ;;
 esac
 STUB
-cat >"$tmp/bin/ipconfig" <<'STUB'
+# The LAN address comes from the default-route interface (en7 here, not en0).
+cat >"$tmp/bin/route" <<'STUB'
 #!/usr/bin/env bash
 [[ -n "${STUB_NO_LAN:-}" ]] && exit 1
+printf '   route to: default\n  interface: en7\n'
+STUB
+cat >"$tmp/bin/ipconfig" <<'STUB'
+#!/usr/bin/env bash
+[[ "$*" == "getifaddr en7" ]] || exit 1
 echo 192.168.1.50
 STUB
-chmod +x "$tmp/bin/docker" "$tmp/bin/ipconfig"
+cat >"$tmp/bin/ip" <<'STUB'
+#!/usr/bin/env bash
+[[ -n "${STUB_NO_LAN:-}" ]] && exit 1
+echo "1.1.1.1 via 10.0.0.1 dev eth0 src 192.168.1.50 uid 1000"
+STUB
+chmod +x "$tmp/bin/docker" "$tmp/bin/route" "$tmp/bin/ipconfig" "$tmp/bin/ip"
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 # run [VAR=value...]: runs isolation.sh with the given stub knobs.
@@ -100,10 +117,24 @@ grep -q -- "harness isolation-agent --probe-port [0-9]* --gateway-ip 172.21.0.1 
   || fail "harness not called with the probe inputs"
 grep -q -- "--network twu-hermes-tg_outside" "$tmp/bin/argv.log" || fail "control not on the outside network"
 
+# The agent network's gateway is a host address on Linux only. Here the host
+# cannot reach it (Docker Desktop), so it is skipped, never probed.
+[[ "$out" == *"SKIP  agent-network gateway (not reachable from the host on this Docker setup)"* ]] \
+  || fail "no agent-gateway SKIP: $out"
+grep -q -- "-e GATEWAY_IP=192.0.2.1" "$tmp/bin/argv.log" && fail "unreachable agent gateway was probed"
+
+# Case 1b: the host owns the agent gateway (Linux) -> a second probe run
+# must show it unreachable from Hermes.
+out="$(run STUB_AGENT_GW=127.0.0.1)" || fail "agent gateway held, should pass: $out"
+grep -q -- "-e GATEWAY_IP=127.0.0.1" "$tmp/bin/argv.log" || fail "agent gateway not probed"
+[[ "$out" == *"PASS  agent_gateway_unreachable (127.0.0.1:"* ]] || fail "no agent-gateway PASS: $out"
+expect_fail "agent gateway leak" "FAIL  agent_gateway_unreachable" STUB_AGENT_GW=127.0.0.1 STUB_AGENT_GW_LEAK=1
+
 # Case 2: network gateway not reachable from the control (Docker Desktop)
 # -> falls back to the host gateway address and still passes.
 out="$(run STUB_CONTROL_FAIL=172.21.0.1)" || fail "gateway fallback should pass: $out"
 grep -q -- "--gateway-ip 192.168.65.254" "$tmp/bin/argv.log" || fail "no fallback to the host gateway"
+[[ "$out" == *"host-gateway address"* ]] || fail "no note on what the gateway means here: $out"
 
 # Case 3: no LAN address -> LAN check skipped, still passes.
 out="$(run STUB_NO_LAN=1)" || fail "no LAN should pass: $out"

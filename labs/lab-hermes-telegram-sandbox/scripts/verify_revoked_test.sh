@@ -10,17 +10,27 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/lab/scripts" "$tmp/bin"
 cp "$lab/scripts/verify_revoked.sh" "$tmp/lab/scripts/verify_revoked.sh"
 
-# Stub curl: records its argv and stdin, then prints the next code from
-# STUB_CODES (space separated; the last one repeats) like `-w %{http_code}`.
+# Stub curl: records its argv and stdin, then answers with the next entry of
+# STUB_CODES (space separated; the last one repeats). An entry is
+# `<status>[:<x-amzn-ErrorType>]`; the status goes to stdout like
+# `-w %{http_code}`, the error type into the --dump-header file.
 cat >"$tmp/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 dir="$(dirname "$0")"
 printf '%s\n' "$*" >>"$dir/argv.log"
 cat >>"$dir/stdin.log"
+headers=""
+while (($#)); do [[ "$1" == --dump-header ]] && headers="$2"; shift; done
 n="$(wc -l <"$dir/argv.log" | tr -d ' ')"
 read -r -a codes <<<"$STUB_CODES"
 i=$((n - 1)); (( i < ${#codes[@]} )) || i=$((${#codes[@]} - 1))
-printf '%s' "${codes[$i]}"
+entry="${codes[$i]}"
+{
+  printf 'HTTP/1.1 %s\r\n' "${entry%%:*}"
+  [[ "$entry" == *:* ]] && printf 'x-amzn-ErrorType: %s:http://internal.amazon.com/coral/com.amazon.bedrock/\r\n' "${entry#*:}"
+  printf '\r\n'
+} >"$headers"
+printf '%s' "${entry%%:*}"
 STUB
 chmod +x "$tmp/bin/curl"
 
@@ -37,10 +47,14 @@ val() { grep "^$1=" "$tmp/lab/.env" | cut -d= -f2-; }
 calls() { wc -l <"$tmp/bin/argv.log" | tr -d ' '; }
 mode() { stat -f %Lp "$1" 2>/dev/null || stat -c %a "$1"; }
 
-# Case 1: 403 at once -> PASS, key line blanked, mode kept, others kept.
+revoked=403:UnrecognizedClientException
+
+# Case 1: refused as an unknown credential at once -> PASS, error type shown,
+# key line blanked, mode kept, others kept.
 write_env "$key"
-out="$(run 403)" || fail "403 should pass: $out"
+out="$(run "$revoked")" || fail "revoked key should pass: $out"
 [[ "$out" == *PASS* ]] || fail "no PASS in output"
+[[ "$out" == *UnrecognizedClientException* ]] || fail "error type not shown: $out"
 [[ "$out" != *"$key"* ]] || fail "output leaks the key"
 grep -q "$key" "$tmp/bin/argv.log" && fail "key passed in curl argv"
 grep -q "Authorization: Bearer $key" "$tmp/bin/stdin.log" || fail "header not sent on stdin"
@@ -58,21 +72,41 @@ if out="$(run 200)"; then fail "200 should fail"; fi
 [[ "$(calls)" == 12 ]] || fail "expected 12 tries, got $(calls)"
 [[ "$(val AWS_BEARER_TOKEN_BEDROCK)" == "$key" ]] || fail "key blanked although still live"
 
+# Case 2b: 403 AccessDeniedException means the key still authenticates
+# (only this call is not allowed) -> not revoked: retry, then FAIL.
+write_env "$key"
+if out="$(run 403:AccessDeniedException)"; then fail "AccessDeniedException should fail"; fi
+[[ "$out" == *AccessDeniedException* ]] || fail "error type not shown: $out"
+[[ "$(calls)" == 12 ]] || fail "expected 12 tries, got $(calls)"
+[[ "$(val AWS_BEARER_TOKEN_BEDROCK)" == "$key" ]] || fail "key blanked although it authenticates"
+
 # Case 3: revocation takes a moment -> PASS on the third try.
 write_env "$key"
-out="$(run "200 200 403")" || fail "200,200,403 should pass: $out"
+out="$(run "200 200 $revoked")" || fail "200,200,revoked should pass: $out"
 [[ "$(calls)" == 3 ]] || fail "expected 3 tries, got $(calls)"
 [[ -z "$(val AWS_BEARER_TOKEN_BEDROCK)" ]] || fail "key not blanked after late 403"
 
+# Case 3b: 401 without an error type header still counts as refused.
+write_env "$key"
+out="$(run 401)" || fail "401 should pass: $out"
+[[ -z "$(val AWS_BEARER_TOKEN_BEDROCK)" ]] || fail "key not blanked after 401"
+
+# Case 3c: spaces around the key name: found by the check, so blanked too.
+write_env "$key"
+sed -i.bak "s/^AWS_BEARER_TOKEN_BEDROCK=.*/ AWS_BEARER_TOKEN_BEDROCK = $key/" "$tmp/lab/.env"
+out="$(run "$revoked")" || fail "spaced key line should pass: $out"
+grep -q "$key" "$tmp/lab/.env" && fail "spaced key line not blanked"
+[[ "$out" == *blanked* ]] || fail "no 'blanked' in output: $out"
+
 # Case 4: no key in .env -> message, exit 0, no call.
 write_env ""
-out="$(run 403)" || fail "blank key should exit 0"
+out="$(run "$revoked")" || fail "blank key should exit 0"
 [[ "$out" == *"no Bedrock key"* ]] || fail "no message for blank key: $out"
 [[ ! -f "$tmp/bin/argv.log" ]] || fail "curl called without a key"
 
 # Case 5: no .env at all -> message, exit 0.
 rm -f "$tmp/lab/.env"
-out="$(run 403)" || fail "missing .env should exit 0"
+out="$(run "$revoked")" || fail "missing .env should exit 0"
 [[ "$out" == *"no Bedrock key"* ]] || fail "no message for missing .env: $out"
 
 echo "PASS: verify_revoked.sh"

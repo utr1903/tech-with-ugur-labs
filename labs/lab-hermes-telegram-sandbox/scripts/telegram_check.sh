@@ -39,5 +39,7 @@ else:
     sys.exit(1)
 '
 
-# The python program is passed as an argument ($1 inside the container).
-hermes sh -c 'curl --silent --max-time 15 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe" | python3 -c "$1"' sh "$summarise"
+# Inside the container, printf (a shell builtin, so no process argv) writes
+# the URL into curl's config on stdin, keeping the token out of curl's argv
+# too. The python program is passed as an argument ($1 inside the container).
+hermes sh -c 'printf "url = \"https://api.telegram.org/bot%s/getMe\"\n" "$TELEGRAM_BOT_TOKEN" | curl --silent --max-time 15 --config - | python3 -c "$1"' sh "$summarise"

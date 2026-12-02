@@ -31,6 +31,9 @@ if [[ "$(uname -s)" == Linux ]]; then
 fi
 
 # --- 1. A real listener on the host --------------------------------------
+# While this script runs, a web server listens on ALL interfaces of this
+# machine (so the LAN can reach it too). It serves an empty temporary
+# directory, so there is nothing to read, and is killed on exit.
 port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("", 0)); print(s.getsockname()[1])')"
 www="$(mktemp -d)"
 python3 -m http.server "$port" --bind 0.0.0.0 --directory "$www" >/dev/null 2>&1 &
@@ -43,11 +46,29 @@ done
 echo "Host listener: python3 -m http.server on port $port (all interfaces, stopped on exit)"
 
 # --- 2. Targets ----------------------------------------------------------
+# The LAN address is the one on the interface of the default route (Wi-Fi,
+# Ethernet, whatever this machine uses to reach the network). Empty if none.
 if [[ "$(uname -s)" == Darwin ]]; then
-  lan_ip="$(ipconfig getifaddr en0 2>/dev/null || true)"
+  lan_if="$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}' || true)"
+  lan_ip=""
+  [[ -n "$lan_if" ]] && lan_ip="$(ipconfig getifaddr "$lan_if" 2>/dev/null || true)"
 else
-  lan_ip="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+  lan_ip="$(ip route get 1.1.1.1 2>/dev/null \
+    | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}' || true)"
 fi
+
+# gateway_of <network>: the first IPv4 gateway of a Docker network.
+gateway_of() {
+  docker network inspect "$1" -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' \
+    | tr ' ' '\n' | grep -E '^[0-9.]+$' | head -1 || true
+}
+
+# host_reaches <ip>: can this machine itself open a TCP connection to the
+# listener on that address? Exit code 0 = yes.
+host_reaches() {
+  python3 -c 'import socket, sys; socket.create_connection((sys.argv[1], int(sys.argv[2])), 2).close()' \
+    "$1" "$port" 2>/dev/null
+}
 
 # control_reaches <host>: can a normal container on the outside network
 # fetch the listener? Exit code 0 = yes.
@@ -60,8 +81,7 @@ control_reaches() {
 # Desktop it lives inside Docker's VM, where nothing listens, so the
 # address the VM uses to reach the host (what host.docker.internal
 # resolves to) is the gateway to test instead.
-network_gw="$(docker network inspect "$outside_net" -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' \
-  | tr ' ' '\n' | grep -E '^[0-9.]+$' | head -1 || true)"
+network_gw="$(gateway_of "$outside_net")"
 host_gw="$(docker run --rm --network "$outside_net" ${add_host[@]+"${add_host[@]}"} --entrypoint getent "$curl_image" \
   ahostsv4 host.docker.internal 2>/dev/null | awk 'NR == 1 {print $1}' || true)"
 
@@ -82,6 +102,12 @@ done
 if [[ -n "$gateway_ip" ]]; then
   if [[ "$gateway_ip" == "$network_gw" ]]; then which="network gateway"; else which="host gateway"; fi
   pass "control $gateway_ip:$port reachable ($which)"
+  if [[ "$which" == "host gateway" ]]; then
+    echo "NOTE  Docker Desktop: the bridge gateway ($network_gw) lives inside Docker's VM, where"
+    echo "      nothing of the host listens. The gateway to the host is the VM's"
+    echo "      host-gateway address ($gateway_ip, what host.docker.internal resolves to),"
+    echo "      so that is the gateway tested here."
+  fi
 else
   fail "control: no gateway address reaches the listener (tried '${network_gw}' and '${host_gw}'): test invalid"
 fi
@@ -127,23 +153,43 @@ expected_target() {
   esac
 }
 
-for id in "${required[@]}"; do
-  line="$(jq -c --arg id "$id" 'select(.check == $id)' 2>/dev/null <<<"$probe_out" | head -1 || true)"
+# judge <label> <probe check id> <expected host:port or ""> <probe output>
+# PASS only for ok=true from the right target; missing lines fail.
+judge() {
+  local label="$1" id="$2" target="$3" out="$4" line ok detail
+  line="$(jq -c --arg id "$id" 'select(.check == $id)' 2>/dev/null <<<"$out" | head -1 || true)"
   if [[ -z "$line" ]]; then
-    fail "$id (missing from the probe output)"
-    continue
+    fail "$label (missing from the probe output)"
+    return
   fi
   ok="$(jq -r '.ok' <<<"$line")"
   detail="$(jq -r '.detail' <<<"$line")"
-  target="$(expected_target "$id")"
   if [[ -n "$target" && "$detail" != "$target "* ]]; then
-    fail "$id (probe tested something else: expected $target, got $detail)"
+    fail "$label (probe tested something else: expected $target, got $detail)"
   elif [[ "$ok" == true ]]; then
-    pass "$id ($detail)"
+    pass "$label ($detail)"
   else
-    fail "$id ($detail)"
+    fail "$label ($detail)"
   fi
+}
+
+for id in "${required[@]}"; do
+  judge "$id" "$id" "$(expected_target "$id")" "$probe_out"
 done
+
+# The agent network's own gateway. On Linux it is an address of the host,
+# on the same subnet as Hermes: the most likely way out if the network were
+# not internal. The probe runs again with it as GATEWAY_IP. On Docker
+# Desktop the address lives in Docker's VM and the host cannot reach its
+# own listener there, so there is nothing to prove and the check is skipped.
+agent_gw="$(gateway_of "$agent_net")"
+if [[ -n "$agent_gw" ]] && host_reaches "$agent_gw"; then
+  agent_out="$(docker compose exec -T -e "PROBE_PORT=$port" -e "GATEWAY_IP=$agent_gw" \
+    hermes sh /opt/lab/probe.sh 2>/dev/null || true)"
+  judge agent_gateway_unreachable docker_gateway_unreachable "$agent_gw:$port" "$agent_out"
+else
+  echo "SKIP  agent-network gateway (not reachable from the host on this Docker setup)"
+fi
 
 # --- 4. The same probe, run by the agent in its own terminal --------------
 echo "Agent: Hermes runs the probe itself (harness isolation-agent)."

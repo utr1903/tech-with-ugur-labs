@@ -42,8 +42,12 @@ grep -q getMe "$tmp/bin/argv.log" && fail "getMe called without a token"
 # Case 2: token works -> ok @username, token expanded in the container only.
 out="$(run env STUB_TOKEN=set STUB_GETME="ok @fake_lab_bot")" || fail "ok should exit 0: $out"
 [[ "$out" == *"ok @fake_lab_bot"* ]] || fail "no ok line: $out"
+# The token is expanded by the container's shell into curl's config on
+# stdin (`--config -`), so it is in neither the host's nor curl's argv.
 # shellcheck disable=SC2016  # the literal, unexpanded variable is what we look for
-grep -qF 'bot${TELEGRAM_BOT_TOKEN}/getMe' "$tmp/bin/argv.log" || fail "token not left for the container to expand"
+grep -qF '"$TELEGRAM_BOT_TOKEN" | curl' "$tmp/bin/argv.log" || fail "token not piped to curl by the container"
+grep -qF -- '--config -' "$tmp/bin/argv.log" || fail "curl does not read its URL from stdin"
+grep -qE 'curl[^|]*api\.telegram\.org' "$tmp/bin/argv.log" && fail "Telegram URL (with the token) in curl argv"
 grep -q host-secret-777 "$tmp/bin/argv.log" && fail "host expanded the token into argv"
 
 # Case 3: Telegram rejects the token -> exit 1.
