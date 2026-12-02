@@ -125,16 +125,16 @@ The lab creates no cloud resources, so there is nothing to destroy afterwards.
 Gemini 3.8 Flash on Vertex AI is billed per token (USD 0.75 per 1M input
 tokens and USD 3.75 per 1M output tokens when this was written, an
 introductory rate through 2026-12-31, then USD 1.50 and USD 7.50; check the
-current price). A cell takes 3 to 6 minutes and uses 0.7 to 0.9 M input
-tokens and under 0.03 M output tokens, which is roughly USD 0.55 to 0.75. One
-pass over all six cells (`make run`, or `make e2e`) comes to about USD 4 and,
-because the cells run one after another, 30 to 45 minutes of wall time.
-`REPEATS=3` triples both. The `est. USD` column in `results/metrics.md` is an
-upper bound: it prices every input token at the full input rate and does not
-split out cached input, which is billed lower. The measured totals of the
-committed run are in [Results](#results). Vertex streams occasionally stall
-for up to about 180 seconds with no data; Hermes detects that and retries,
-which shows up as a slower cell, not a failed one.
+current price). In the committed run a cell took 2 to 9 minutes and, with
+its learning overhead, cost about USD 0.80 to 1.30. One pass over all six
+cells (`make run`, or `make e2e`) comes to about USD 6 and 35 minutes, since
+the cells run one after another. `REPEATS=3 make e2e` took 1 hour 41 minutes
+and 21.8 M input plus 0.33 M output tokens, which is USD 17.60 at the rates
+above. These figures and the `est. USD` column in `results/metrics.md` are
+upper bounds: every input token is priced at the full input rate, and cached
+input, which is billed lower, is not split out. Vertex streams occasionally
+stall for up to about 180 seconds with no data; Hermes detects that and
+retries, which shows up as a slower cell, not a failed one.
 
 ## Run it
 
@@ -190,7 +190,8 @@ table written, curator dry runs exit 0, and no secrets in the output. Before
 them it prints one `INFO earlier repeat` line per earlier repeat.
 
 Files appear under `results/` (the committed run ships there, so you can read it
-without running anything):
+without running anything; only its `skills/` folders are left out, see
+[Results](#the-skill-the-agent-wrote)):
 
 ```
 results/
@@ -234,9 +235,120 @@ the path.
 
 ## Results
 
-The measured table of the committed run (and its `REPEATS=3` variant) appears
-here. `results/metrics.md` is always the source of truth, and the six-cell
-figures in the cost section above are estimates.
+One `REPEATS=3 make e2e` from a fresh clone on 2026-12-02 (Hermes 0.23.4,
+`google/gemini-3.8-flash`), 18 runs, all eight assertions passed. Means over
+the repeats, with the range where it matters; `results/metrics.md` has every
+column and is the source of truth.
+
+| Cell | F1 | Total tokens | Parent tokens | Wall s | Skill loaded | Est. USD |
+| --- | --- | --- | --- | --- | --- | --- |
+| `full-cold` | 1.00 | 0.78 M (0.75–0.81) | 0.21 M | 217 | – | 0.81 |
+| `full-warm` | 1.00 | 1.04 M (0.71–1.21) | 0.51 M | 271 | 3/3 | 0.87 |
+| `full-control` | 1.00 | 0.93 M (0.87–0.98) | 0.31 M | 263 | – | 0.82 |
+| `flat-cold` | 1.00 | 0.92 M (0.83–1.02) | 0.92 M | 199 | – | 0.86 |
+| `flat-warm` | 1.00 | 1.67 M (0.56–3.22) | 1.67 M | 289 | 3/3 | 1.29 |
+| `flat-control` | 1.00 | 1.33 M (0.62–2.12) | 1.33 M | 278 | – | 1.03 |
+
+What the numbers say:
+
+- **Accuracy is saturated.** Every one of the 18 reports matched the answer
+  key exactly, so on this job the comparison is about cost, not correctness.
+- **The learning loop runs, but it did not pay off here.** A skill existed
+  after every cold cell (written in the follow-up turn in five of six runs,
+  unprompted in one), and every warm cell loaded it and then patched it. Yet
+  the warm cells did not use fewer tokens than the control cells that did the
+  same week with no skill: 1.04 M against 0.93 M for `full`, 1.67 M against
+  1.33 M for `flat`. The ranges overlap and there are three repeats, so read
+  this as "no saving measured", not as "skills cost more". A job the model
+  already does perfectly from the runbook leaves a skill little to add, and
+  loading and patching it has its own cost.
+- **Subagents kept the parent's context small.** With `delegate_task` and
+  `execute_code` the parent used 0.21 M tokens on a cold week against 0.92 M
+  for the flat agent, and the total, children included, was lower and steadier
+  than flat in all three situations. Wall time was about the same.
+- **One run is listed as failed for a reason that is not the agent's.**
+  `flat-cold` r1 wrote a perfect report, then a single request from the
+  harness to Hermes lost its connection and the cell was recorded as an
+  error (it is left out of the means). The harness now retries such reads.
+
+### The skill the agent wrote
+
+When you run the lab, the skills the agent wrote are copied to
+`results/runs/<cell>/r<N>/skills/` and `metrics.md` links to them. The
+committed run leaves those files out, so its links under "What the agent
+wrote" do not resolve here. This is one of them in full: the
+`fleet-security-triage` skill as it stood after the third `full-warm` run.
+The agent wrote it after week 1; during week 2 it loaded it and then added
+the notes about the missing `yaml` and `packaging` modules, the regular
+expressions, and the whole "Common Pitfalls" section, which are the traps
+the fixtures set (19 responses instead of 20, decoy probe paths, a pinned
+version equal to the fixed one).
+
+````markdown
+---
+name: fleet-security-triage
+description: "Use when triaging fleet security. Run security audit."
+version: 1.0.0
+author: Hermes Agent
+license: MIT
+platforms: [linux, macos]
+metadata:
+  hermes:
+    tags: [fleet, security, triage, access-log, vulnerability, audit]
+---
+
+# Fleet Security Triage
+
+## When to Use
+
+Use when conducting weekly or scheduled fleet security triage audits across service directories with access logs, configuration files, and pinned dependencies against runbook specifications and advisories.
+
+## Triage Procedure
+
+### 1. Locate Runbook and Fleet Targets
+- Find the week directory (e.g., `/fleet/week-1`, `/fleet/week-2`).
+- Read `RUNBOOK.md` to confirm exact rules, flag names, and required output schema.
+- Read `advisories.json` to load fleet-wide vulnerability definitions.
+- List directories in `services/` to identify all active services.
+
+### 2. Fan-out Service Audits with Subagents
+- Spawn one subagent per service using `delegate_task` in a single parallel call.
+- Provide each subagent with:
+  - Exact service directory path.
+  - Advisory file path.
+  - Triage criteria (access log rules, config flag definitions, dependency matching logic).
+  - Explicit output JSON schema matching the runbook.
+
+### 3. Service Verification Logic
+Use Python standard library (`re`, `json`) in `execute_code` or scripts to avoid external package dependencies (note: `yaml` and `packaging` are not installed in the base sandbox):
+
+- **Suspicious IPs (`access.log`)**:
+  - Track IPs with at least 20 responses of HTTP status 401 or 403 combined (`count >= 20`). 19 is not enough.
+  - Flag IPs requesting exact probe paths (strip query strings with `url.split('?')[0]`): `/.env`, `/.git/config`, `/wp-login.php`, `/server-status`, `/actuator/env`. Decoys like `/.git/config.bak` or `/.envoy/healthz` must not match.
+
+- **Risky Configuration (`config.yaml`)**:
+  - Parse using regex rather than `import yaml`:
+    - `debug`: `^debug:\s*true\b` (boolean `true`).
+    - `tls_min_version`: `min_version` parsed numerically below 1.2 (e.g. 1.0, 1.1).
+    - `cors_wildcard`: `allow_origins` containing `*` or `'- *'`.
+    - `admin_public`: `admin.bind` set to `0.0.0.0`.
+    - `auth_disabled`: `auth.enabled` set to `false`.
+
+- **Vulnerable Dependencies (`requirements.lock`)**:
+  - Parse pinned packages (`package==version`).
+  - Compare versions numerically part-by-part, padding missing parts with zero (e.g. `[int(x) for x in v.split('.')]`).
+  - Match strictly when `introduced <= pinned_version < fixed` (if pinned equals `fixed`, it is already fixed and safe).
+
+### 4. Cross-Verification and Report Output
+- Re-verify all subagent findings using an automated Python script via `execute_code`.
+- Assemble findings for all services into the final JSON structure specified by the runbook.
+- Write raw JSON directly to the requested output path without markdown code fences.
+
+## Common Pitfalls
+- **Decoy Probe Paths**: Never use substring or prefix matching (`in` or `startswith`). Match exact path equality after stripping `?...` to avoid decoy matches like `/.git/config.bak` or `/.envoy/healthz`.
+- **Importing Third-Party Packages**: Do not use `import yaml` or `import packaging` in subagents or `execute_code`. Tell subagents explicitly in `context` to use Python standard library (`re`, `json`).
+- **Version Boundary Traps**: Pinned versions equal to `fixed` are not affected. Ensure numeric comparison handles varying segment lengths with zero-padding (e.g. `5.4` vs `5.4.0`).
+````
 
 ## Knobs that matter
 

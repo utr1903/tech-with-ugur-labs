@@ -1,0 +1,104 @@
+{
+  "week": "week-2",
+  "services": [
+    {
+      "service": "billing",
+      "suspicious_ips": [],
+      "risky_config": [
+        "admin_public"
+      ],
+      "vulnerable_dependencies": [
+        {
+          "package": "pyyaml",
+          "version": "5.3",
+          "advisory_id": "TWU-2026-0001"
+        }
+      ]
+    },
+    {
+      "service": "catalog",
+      "suspicious_ips": [
+        "203.0.113.4"
+      ],
+      "risky_config": [],
+      "vulnerable_dependencies": [
+        {
+          "package": "cryptography",
+          "version": "38.0.4",
+          "advisory_id": "TWU-2026-0006"
+        },
+        {
+          "package": "requests",
+          "version": "2.25.1",
+          "advisory_id": "TWU-2026-0004"
+        }
+      ]
+    },
+    {
+      "service": "checkout",
+      "suspicious_ips": [
+        "203.0.113.130",
+        "203.0.113.49"
+      ],
+      "risky_config": [
+        "debug",
+        "auth_disabled"
+      ],
+      "vulnerable_dependencies": [
+        {
+          "package": "cryptography",
+          "version": "38.0.4",
+          "advisory_id": "TWU-2026-0006"
+        }
+      ]
+    },
+    {
+      "service": "identity",
+      "suspicious_ips": [
+        "203.0.113.177",
+        "203.0.113.2"
+      ],
+      "risky_config": [],
+      "vulnerable_dependencies": []
+    },
+    {
+      "service": "inventory",
+      "suspicious_ips": [
+        "203.0.113.195"
+      ],
+      "risky_config": [
+        "cors_wildcard",
+        "auth_disabled"
+      ],
+      "vulnerable_dependencies": [
+        {
+          "package": "pyyaml",
+          "version": "5.1.2",
+          "advisory_id": "TWU-2026-0001"
+        }
+      ]
+    },
+    {
+      "service": "notifications",
+      "suspicious_ips": [
+        "203.0.113.134"
+      ],
+      "risky_config": [
+        "tls_min_version",
+        "auth_disabled"
+      ],
+      "vulnerable_dependencies": [
+        {
+          "package": "paramiko",
+          "version": "2.7.2",
+          "advisory_id": "TWU-2026-0007"
+        },
+        {
+          "package": "requests",
+          "version": "2.19.0",
+          "advisory_id": "TWU-2026-0004"
+        }
+      ]
+    }
+  ]
+}

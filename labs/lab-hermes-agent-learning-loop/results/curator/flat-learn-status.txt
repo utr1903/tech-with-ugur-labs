@@ -1,0 +1,23 @@
+curator: ENABLED
+  runs:           0
+  last run:       never
+  last summary:   dry-run auto: no changes; llm: skipped (consolidation off)
+  last report:    /opt/data/logs/curator/20261202-231443
+  interval:       every 7d
+  stale after:    14d unused
+  archive after:  30d unused
+  consolidate:    off (prune-only; LLM merge pass opt-in)
+
+curator-managed skills: 1 total  (agent-created=1  bundled=0)
+  active     1
+  stale      0
+  archived   0
+
+least recently active (top 5):
+  fleet-security-triage                     activity= 10  use=  3  view=  3  patches=  4  last_activity=6m ago
+
+most active (top 5):
+  fleet-security-triage                     activity= 10  use=  3  view=  3  patches=  4  last_activity=6m ago
+
+least active (top 5):
+  fleet-security-triage                     activity= 10  use=  3  view=  3  patches=  4  last_activity=6m ago

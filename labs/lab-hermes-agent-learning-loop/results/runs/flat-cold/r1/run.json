@@ -1,0 +1,114 @@
+{
+  "agent_created_skills": [
+    "fleet-security-triage"
+  ],
+  "cell": "flat-cold",
+  "children": [],
+  "children_tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "children_tools": {},
+  "config": "flat",
+  "error": "GET /api/sessions/run_27d2fc62400a46588756a31e8065a508/messages failed: ConnectError",
+  "follow_up": {
+    "children": [],
+    "children_tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "children_tools": {},
+    "error": null,
+    "input_tokens": 407119,
+    "output_tokens": 854,
+    "parent_tools": {
+      "skill_manage": 2,
+      "skill_view": 2,
+      "terminal": 1
+    },
+    "run_id": "run_a6e8b39f80374d709845fb08d0bc0358",
+    "status": "run.completed",
+    "tools": {
+      "skill_manage": 2,
+      "skill_view": 2,
+      "terminal": 1
+    }
+  },
+  "follow_up_review": {
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "result": "not_started"
+  },
+  "hermes_version": "0.23.4",
+  "home": "flat-learn",
+  "learning_path": "follow-up",
+  "model": "",
+  "parent_tokens": {
+    "input": 1384180,
+    "output": 6944
+  },
+  "parent_tools": {
+    "read_file": 3,
+    "terminal": 37
+  },
+  "repeat": "r1",
+  "review": {
+    "calls": 2,
+    "input_tokens": 70982,
+    "output_tokens": 14,
+    "result": "none"
+  },
+  "review_result": "none",
+  "run_id": "run_27d2fc62400a46588756a31e8065a508",
+  "score": {
+    "by_category": {
+      "config": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      },
+      "dep": {
+        "correct": 6,
+        "f1": 1.0,
+        "found": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 6
+      },
+      "ip": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      }
+    },
+    "extra": [],
+    "f1": 1.0,
+    "format_failure": false,
+    "missed": [],
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "session_id": "run_27d2fc62400a46588756a31e8065a508",
+  "skill_loaded": false,
+  "skill_patched": false,
+  "skills_after": [
+    "fleet-security-triage"
+  ],
+  "skills_before": [],
+  "skills_deleted": [],
+  "started_at": "2026-12-02T21:50:41.671566+00:00",
+  "status": "error",
+  "tools": {
+    "read_file": 3,
+    "terminal": 37
+  },
+  "wall_seconds": 419.324,
+  "week": "week-1"
+}

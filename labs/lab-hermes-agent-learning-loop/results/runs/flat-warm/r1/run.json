@@ -1,0 +1,91 @@
+{
+  "agent_created_skills": [
+    "fleet-security-triage"
+  ],
+  "cell": "flat-warm",
+  "children": [],
+  "children_tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "children_tools": {},
+  "config": "flat",
+  "error": null,
+  "follow_up": null,
+  "follow_up_review": null,
+  "hermes_version": "0.23.4",
+  "home": "flat-learn",
+  "learning_path": "n/a",
+  "model": "google/gemini-3.8-flash",
+  "parent_tokens": {
+    "input": 3208433,
+    "output": 7436
+  },
+  "parent_tools": {
+    "read_file": 3,
+    "skill_view": 1,
+    "terminal": 55
+  },
+  "repeat": "r1",
+  "review": {
+    "calls": 3,
+    "input_tokens": 11846,
+    "output_tokens": 2117,
+    "result": "skill"
+  },
+  "review_result": "skill",
+  "run_id": "run_377ba97e7952470eb326a094dc483c89",
+  "score": {
+    "by_category": {
+      "config": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      },
+      "dep": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      },
+      "ip": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      }
+    },
+    "extra": [],
+    "f1": 1.0,
+    "format_failure": false,
+    "missed": [],
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "session_id": "run_377ba97e7952470eb326a094dc483c89",
+  "skill_loaded": true,
+  "skill_patched": true,
+  "skills_after": [
+    "fleet-security-triage"
+  ],
+  "skills_before": [
+    "fleet-security-triage"
+  ],
+  "skills_deleted": [],
+  "started_at": "2026-12-02T21:59:46.008588+00:00",
+  "status": "run.completed",
+  "tools": {
+    "read_file": 3,
+    "skill_view": 1,
+    "terminal": 55
+  },
+  "wall_seconds": 550.678,
+  "week": "week-2"
+}
