@@ -477,7 +477,9 @@ def test_request_timeout_is_remaining_budget() -> None:
     assert recorder.requests[1].extensions["timeout"]["read"] == 2.5
 
 
-@pytest.mark.parametrize("charset", ["base64", "rot13", "zlib", "no-such-codec"])
+@pytest.mark.parametrize(
+    "charset", ["base64", "rot13", "zlib", "no-such-codec", "idna", "undefined"]
+)
 def test_non_text_charset_falls_back_to_utf8(charset: str) -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(

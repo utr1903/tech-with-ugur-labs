@@ -6,7 +6,6 @@ read uncompressed, under a byte cap and a deadline shared by the whole fetch.
 
 from __future__ import annotations
 
-import codecs
 from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import quote
@@ -88,17 +87,20 @@ def _media_type(response: httpx.Response) -> str:
     return media
 
 
-def _charset(response: httpx.Response) -> str:
-    """The declared charset if it is a real text encoding, else UTF-8."""
+def _decode(body: bytes, response: httpx.Response) -> str:
+    """Decodes with the declared charset, or UTF-8 if that charset cannot.
+
+    A page picks its own charset label: base64, rot13, idna or undefined are
+    all codec names Python knows but cannot use to decode a page.
+    """
     declared: str | None = response.charset_encoding
     if declared is None:
-        return "utf-8"
+        return body.decode("utf-8", errors="replace")
     try:
-        info = codecs.lookup(declared)
-    except LookupError:
-        return "utf-8"
-    # base64, rot13, zlib and friends are codecs but not text encodings.
-    return declared if info._is_text_encoding else "utf-8"
+        text = body.decode(declared, errors="replace")
+    except (UnicodeError, LookupError):
+        return body.decode("utf-8", errors="replace")
+    return text
 
 
 def _read_reply(response: httpx.Response, max_bytes: int, deadline: Deadline) -> Reply:
@@ -120,7 +122,7 @@ def _read_reply(response: httpx.Response, max_bytes: int, deadline: Deadline) ->
         status=response.status_code,
         location=None,
         content_type=media,
-        text=body.decode(_charset(response), errors="replace"),
+        text=_decode(bytes(body), response),
         size=len(body),
         truncated=truncated,
     )
@@ -142,6 +144,9 @@ def exchange(
             pinned_url(target, ip),
             headers={**REQUEST_HEADERS, "Host": host_header(target)},
             extensions=extensions,
+            # Each blocking read is capped by the budget left when the request
+            # starts; the deadline is re-checked between chunks, so a fetch can
+            # overrun its budget by at most one read timeout.
             timeout=httpx.Timeout(deadline.remaining()),
         ) as response:
             reply = _read_reply(response, max_bytes, deadline)
