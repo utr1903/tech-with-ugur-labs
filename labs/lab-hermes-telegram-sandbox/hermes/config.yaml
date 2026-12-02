@@ -1,0 +1,56 @@
+# Hermes Agent configuration for the sandboxed sidekick.
+#
+# This file is baked into the image and copied into $HERMES_HOME on every
+# container start (see cont-init.d/00-lab-config). The agent can edit its own
+# copy at runtime, but a restart puts this version back.
+
+model:
+  # Talk to Amazon Bedrock natively (Converse API). The API key comes from
+  # AWS_BEARER_TOKEN_BEDROCK in the container environment.
+  provider: bedrock
+  # GLM-4.7: an open-weight model served in us-east-1 that answers
+  # security questions without refusing and calls tools reliably.
+  default: zai.glm-4.7
+
+bedrock:
+  # The region that serves the model above. Must match the IAM policy.
+  region: us-east-1
+
+approvals:
+  # Run tool calls without asking. The container is the safety boundary:
+  # no host mounts, no published ports, and egress only through the proxy.
+  # Quoted, because a bare `off` is a boolean in YAML.
+  mode: "off"
+
+auxiliary:
+  title_generation:
+    # Skip the extra model call that names each conversation.
+    enabled: false
+
+agent:
+  # Built-in toolsets the agent does not get. Each of these would either
+  # reach the internet on its own (web, browser, x_search), call another
+  # paid model API (vision, image_gen, tts, video, video_gen, stt), schedule
+  # work in the background (cronjob), or link outside accounts and the
+  # desktop (connections, computer_use). Web access goes through the
+  # websearch MCP server below instead.
+  disabled_toolsets:
+    - web
+    - browser
+    - vision
+    - image_gen
+    - tts
+    - cronjob
+    - connections
+    - computer_use
+    - video
+    - video_gen
+    - x_search
+    - stt
+
+mcp_servers:
+  # The lab's own search + page-reader server (streamable HTTP). It is named
+  # `websearch`, not `web`: Hermes treats the server name as a toolset name,
+  # and the built-in `web` toolset is disabled above.
+  websearch:
+    url: http://websearch:8000/mcp

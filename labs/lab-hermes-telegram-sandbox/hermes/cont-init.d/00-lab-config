@@ -1,0 +1,22 @@
+#!/command/with-contenv sh
+# shellcheck shell=sh
+# Copy the lab's config.yaml and SOUL.md into the agent's home volume.
+#
+# s6-overlay runs every script in /etc/cont-init.d as root, in name order,
+# before any service starts. The `00-` prefix puts this one before the
+# image's own setup (01-hermes-setup), which only seeds these files when
+# they are missing. Copying on every start makes the image the source of
+# truth: the agent may rewrite its own config or persona while it runs,
+# and the next restart puts the baked versions back.
+#
+# GNU install removes an existing destination before writing, so a symlink
+# the agent planted at either path is replaced rather than followed. The
+# files belong to the unprivileged hermes user (uid 10000), which runs the
+# gateway and the agent's terminal.
+set -eu
+
+for name in config.yaml SOUL.md; do
+    install -o hermes -g hermes -m 0640 "/opt/lab/$name" "$HERMES_HOME/$name"
+done
+
+echo "[lab-config] installed config.yaml and SOUL.md into $HERMES_HOME"
