@@ -36,3 +36,9 @@ def test_load_settings_rejects_non_positive_timeout(value: str) -> None:
 def test_load_settings_rejects_non_numeric_port() -> None:
     with pytest.raises(ConfigError):
         load_settings({"MCP_PORT": "abc"})
+
+
+@pytest.mark.parametrize("value", ["inf", "Infinity", "nan", "NaN"])
+def test_load_settings_rejects_non_finite_timeout(value: str) -> None:
+    with pytest.raises(ConfigError, match="FETCH_TIMEOUT_S"):
+        load_settings({"FETCH_TIMEOUT_S": value})

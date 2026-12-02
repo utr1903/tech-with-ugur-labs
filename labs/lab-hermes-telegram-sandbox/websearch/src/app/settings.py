@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -23,7 +24,7 @@ class Settings:
 def _positive_number[T: (int, float)](
     env: Mapping[str, str], name: str, default: T, parse: type[T]
 ) -> T:
-    """Reads a strictly positive number, or raises ConfigError."""
+    """Reads a finite, strictly positive number, or raises ConfigError."""
     raw = env.get(name)
     if raw is None:
         return default
@@ -31,6 +32,8 @@ def _positive_number[T: (int, float)](
         value = parse(raw)
     except ValueError as exc:
         raise ConfigError(f"{name} must be a number, got {raw!r}") from exc
+    if not math.isfinite(value):
+        raise ConfigError(f"{name} must be a finite number, got {raw!r}")
     if value <= 0:
         raise ConfigError(f"{name} must be positive, got {raw!r}")
     return value
