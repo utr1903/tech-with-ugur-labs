@@ -70,8 +70,11 @@ def wrote(records: list[CellRecord], results: Path) -> list[str]:
         if rec is None or not cell.endswith(("-cold", "-warm")):
             continue
         run_dir = runs_root(results) / cell / rec.repeat
+        # A skill the run recorded but whose file is not kept beside it is
+        # still named, without a link.
         links = [
             _link(name, results, run_dir / "skills" / name / "SKILL.md")
+            or f"`{name}` (file not in this folder)"
             for name in rec.agent_created_skills
         ]
         links.append(_link("MEMORY.md", results, run_dir / "MEMORY.md"))

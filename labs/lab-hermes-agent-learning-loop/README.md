@@ -275,8 +275,8 @@ What the numbers say:
 
 When you run the lab, the skills the agent wrote are copied to
 `results/runs/<cell>/r<N>/skills/` and `metrics.md` links to them. The
-committed run leaves those files out, so its links under "What the agent
-wrote" do not resolve here. This is one of them in full: the
+committed run leaves those files out, so its `metrics.md` names them under
+"What the agent wrote" without a link. This is one of them in full: the
 `fleet-security-triage` skill as it stood after the third `full-warm` run.
 The agent wrote it after week 1; during week 2 it loaded it and then added
 the notes about the missing `yaml` and `packaging` modules, the regular

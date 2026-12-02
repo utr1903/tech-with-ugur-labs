@@ -45,9 +45,9 @@ Runs left out of the means:
 
 ## What the agent wrote
 
-- **full-cold** (r3): [fleet-security-triage](runs/full-cold/r3/skills/fleet-security-triage/SKILL.md)
-- **full-warm** (r3): [fleet-security-triage](runs/full-warm/r3/skills/fleet-security-triage/SKILL.md)
-- **flat-cold** (r3): [fleet-security-triage](runs/flat-cold/r3/skills/fleet-security-triage/SKILL.md)
-- **flat-warm** (r3): [fleet-security-triage](runs/flat-warm/r3/skills/fleet-security-triage/SKILL.md)
+- **full-cold** (r3): `fleet-security-triage` (file not in this folder)
+- **full-warm** (r3): `fleet-security-triage` (file not in this folder)
+- **flat-cold** (r3): `fleet-security-triage` (file not in this folder)
+- **flat-warm** (r3): `fleet-security-triage` (file not in this folder)
 
 Warm versus cold is reported as measured; with few repeats a difference may be noise.
