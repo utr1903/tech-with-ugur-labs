@@ -15,6 +15,7 @@ _ALLOWED_PORTS = {"http": 80, "https": 443}
 _BLOCKED_NAMES = {"localhost", "host.docker.internal", "metadata.google.internal"}
 _BLOCKED_SUFFIXES = (".localhost", ".internal", ".local")
 # Every dot-separated part looks like a number: decimal, octal or hex.
+_HOST_CHARS = re.compile(r"[a-z0-9.:-]*")
 _NUMERIC_PART = re.compile(r"0x[0-9a-f]*|[0-9]+")
 
 type Resolver = Callable[[str, int], Sequence[str]]
@@ -33,6 +34,18 @@ class Target:
 
 def _is_numeric_host(host: str) -> bool:
     return all(_NUMERIC_PART.fullmatch(part) for part in host.split("."))
+
+
+def _normalise_host(raw: str) -> str:
+    """Fold a host to the ASCII form the resolver will see, or refuse it."""
+    try:
+        host = raw.lower().encode("idna").decode("ascii")
+    except UnicodeError:
+        raise GuardError("Host is not a valid name") from None
+    host = host.rstrip(".")
+    if not _HOST_CHARS.fullmatch(host):
+        raise GuardError(f"Host {host!r} contains forbidden characters")
+    return host
 
 
 def _check_host(host: str) -> None:
@@ -61,7 +74,7 @@ def parse_target(url: str) -> Target:
         raise GuardError(f"Scheme {parts.scheme!r} is not http or https")
     if "@" in parts.netloc:
         raise GuardError("URL must not contain credentials")
-    host = (parts.hostname or "").rstrip(".")
+    host = _normalise_host(parts.hostname or "")
     _check_host(host)
     default_port = _ALLOWED_PORTS[parts.scheme]
     if port is not None and port not in (80, 443):
@@ -82,6 +95,8 @@ def check_resolved(host: str, addrs: Sequence[str]) -> IPAddress:
         raise GuardError(f"Host {host} resolved to no addresses")
     parsed: list[IPAddress] = []
     for text in addrs:
+        if "%" in text:
+            raise GuardError(f"Host {host} resolved to a scoped address")
         try:
             parsed.append(ipaddress.ip_address(text))
         except ValueError:
@@ -93,7 +108,10 @@ def check_resolved(host: str, addrs: Sequence[str]) -> IPAddress:
 
 
 def resolve_and_check(target: Target, resolve: Resolver) -> IPAddress:
-    """Resolve the target host and return a vetted address."""
+    """Resolve the target host and return a vetted address.
+
+    Exceptions raised by `resolve` propagate unchanged.
+    """
     try:
         literal = ipaddress.ip_address(target.host)
     except ValueError:

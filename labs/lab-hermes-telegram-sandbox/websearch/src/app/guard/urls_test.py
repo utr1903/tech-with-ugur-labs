@@ -117,3 +117,35 @@ def test_literal_private_ip_refused() -> None:
 def test_name_resolved_through_resolver() -> None:
     target = parse_target("https://example.com/")
     assert resolve_and_check(target, _public) == (ipaddress.ip_address("93.184.215.14"))
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "\uff4c\uff4f\uff43\uff41\uff4c\uff48\uff4f\uff53\uff54",
+        "localhost\u3002",
+        "x.localhost\uff0e",
+        "\uff10\uff11\uff17\uff17.0.0.1",
+        "ex\x00ample.com",
+        "ex ample.com",
+    ],
+)
+def test_unicode_and_control_hosts_refused(host: str) -> None:
+    with pytest.raises(GuardError):
+        parse_target(f"http://{host}/")
+
+
+def test_unicode_host_stored_normalised() -> None:
+    assert parse_target("http://EXAMPLE\u3002com/").host == "example.com"
+
+
+def test_scoped_resolved_address_refused() -> None:
+    with pytest.raises(GuardError):
+        check_resolved("example.com", ["fe80::1%eth0"])
+
+
+def test_fullwidth_digits_normalised_then_refused_as_loopback() -> None:
+    target = parse_target("http://\uff11\uff12\uff17.0.0.1/")
+    assert target.host == "127.0.0.1"
+    with pytest.raises(GuardError):
+        resolve_and_check(target, _boom)
