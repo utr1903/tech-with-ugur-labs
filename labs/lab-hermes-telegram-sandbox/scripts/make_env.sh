@@ -20,7 +20,11 @@ fi
 
 # Values from Terraform. Captured in variables, passed to Python via
 # the environment (never argv, so they stay out of the process list).
-BEDROCK_KEY="$(terraform -chdir="$lab/terraform" output -raw bedrock_api_key)"
+# No outputs means `terraform apply` has not run yet.
+if ! BEDROCK_KEY="$(terraform -chdir="$lab/terraform" output -raw bedrock_api_key 2>/dev/null)"; then
+  echo "No Terraform outputs found: run 'make deploy' first." >&2
+  exit 1
+fi
 BEDROCK_REGION_OUT="$(terraform -chdir="$lab/terraform" output -raw bedrock_region)"
 BEDROCK_MODEL_OUT="$(terraform -chdir="$lab/terraform" output -raw bedrock_model_id)"
 GEN_API_SERVER_KEY="$(openssl rand -hex 24)"

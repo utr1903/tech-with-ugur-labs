@@ -14,6 +14,7 @@ cp "$lab/scripts/make_env.sh" "$tmp/lab/scripts/make_env.sh"
 # Stub terraform: answers `output -raw <name>` with fake values.
 cat >"$tmp/bin/terraform" <<'STUB'
 #!/usr/bin/env bash
+[[ -z "${STUB_TF_FAIL:-}" ]] || { echo "No outputs found" >&2; exit 1; }
 case "${*: -1}" in
   bedrock_api_key) printf 'FAKE-BEDROCK-SECRET-123' ;;
   bedrock_region) printf 'us-east-1' ;;
@@ -51,5 +52,10 @@ out="$(run env TELEGRAM_BOT_TOKEN=fake-tg-token-999 TELEGRAM_ALLOWED_USERS=123,4
 # Case 4: invalid ID is rejected without echoing it.
 if out="$(run env TELEGRAM_ALLOWED_USERS=12ab34 2>&1)"; then fail "bad id accepted"; fi
 [[ "$out" != *12ab34* ]] || fail "error echoes the bad id"
+
+# Case 5: no Terraform state yet -> a hint to run `make deploy`.
+rm -f "$tmp/lab/.env"
+if out="$(run env STUB_TF_FAIL=1 2>&1)"; then fail "missing outputs accepted"; fi
+[[ "$out" == *"make deploy"* ]] || fail "no 'make deploy' hint: $out"
 
 echo "PASS: make_env.sh"

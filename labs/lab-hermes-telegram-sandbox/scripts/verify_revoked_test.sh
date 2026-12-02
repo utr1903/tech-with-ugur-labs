@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Tests verify_revoked.sh in a temp copy of the lab, with a stub `curl`
+# on PATH that answers with scripted HTTP codes. No real key is involved.
+set -euo pipefail
+
+lab="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+mkdir -p "$tmp/lab/scripts" "$tmp/bin"
+cp "$lab/scripts/verify_revoked.sh" "$tmp/lab/scripts/verify_revoked.sh"
+
+# Stub curl: records its argv and stdin, then prints the next code from
+# STUB_CODES (space separated; the last one repeats) like `-w %{http_code}`.
+cat >"$tmp/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+dir="$(dirname "$0")"
+printf '%s\n' "$*" >>"$dir/argv.log"
+cat >>"$dir/stdin.log"
+n="$(wc -l <"$dir/argv.log" | tr -d ' ')"
+read -r -a codes <<<"$STUB_CODES"
+i=$((n - 1)); (( i < ${#codes[@]} )) || i=$((${#codes[@]} - 1))
+printf '%s' "${codes[$i]}"
+STUB
+chmod +x "$tmp/bin/curl"
+
+key=FAKE-BEDROCK-SECRET-123
+fail() { echo "FAIL: $1" >&2; exit 1; }
+write_env() {
+  printf '%s\n' "# comment" "AWS_BEARER_TOKEN_BEDROCK=$1" "BEDROCK_REGION=us-east-1" \
+    "BEDROCK_MODEL_ID=zai.glm-4.7" "API_SERVER_KEY=keep-me" >"$tmp/lab/.env"
+  chmod 600 "$tmp/lab/.env"
+  rm -f "$tmp/bin/argv.log" "$tmp/bin/stdin.log"
+}
+run() { (cd "$tmp/lab" && PATH="$tmp/bin:$PATH" REVOKE_WAIT_SECONDS=0 STUB_CODES="$1" ./scripts/verify_revoked.sh 2>&1); }
+val() { grep "^$1=" "$tmp/lab/.env" | cut -d= -f2-; }
+calls() { wc -l <"$tmp/bin/argv.log" | tr -d ' '; }
+mode() { stat -f %Lp "$1" 2>/dev/null || stat -c %a "$1"; }
+
+# Case 1: 403 at once -> PASS, key line blanked, mode kept, others kept.
+write_env "$key"
+out="$(run 403)" || fail "403 should pass: $out"
+[[ "$out" == *PASS* ]] || fail "no PASS in output"
+[[ "$out" != *"$key"* ]] || fail "output leaks the key"
+grep -q "$key" "$tmp/bin/argv.log" && fail "key passed in curl argv"
+grep -q "Authorization: Bearer $key" "$tmp/bin/stdin.log" || fail "header not sent on stdin"
+grep -q "bedrock-runtime.us-east-1.amazonaws.com/model/zai.glm-4.7/converse" "$tmp/bin/argv.log" || fail "wrong URL"
+[[ -z "$(val AWS_BEARER_TOKEN_BEDROCK)" ]] || fail "key line not blanked"
+grep -q '^AWS_BEARER_TOKEN_BEDROCK=$' "$tmp/lab/.env" || fail "key line removed instead of blanked"
+[[ "$(val API_SERVER_KEY)" == keep-me ]] || fail "other lines changed"
+[[ "$(mode "$tmp/lab/.env")" == 600 ]] || fail "mode is not 600"
+
+# Case 2: the key keeps working -> FAIL after 12 tries, key kept.
+write_env "$key"
+if out="$(run 200)"; then fail "200 should fail"; fi
+[[ "$out" == *FAIL* ]] || fail "no FAIL in output"
+[[ "$out" != *"$key"* ]] || fail "output leaks the key on failure"
+[[ "$(calls)" == 12 ]] || fail "expected 12 tries, got $(calls)"
+[[ "$(val AWS_BEARER_TOKEN_BEDROCK)" == "$key" ]] || fail "key blanked although still live"
+
+# Case 3: revocation takes a moment -> PASS on the third try.
+write_env "$key"
+out="$(run "200 200 403")" || fail "200,200,403 should pass: $out"
+[[ "$(calls)" == 3 ]] || fail "expected 3 tries, got $(calls)"
+[[ -z "$(val AWS_BEARER_TOKEN_BEDROCK)" ]] || fail "key not blanked after late 403"
+
+# Case 4: no key in .env -> message, exit 0, no call.
+write_env ""
+out="$(run 403)" || fail "blank key should exit 0"
+[[ "$out" == *"no Bedrock key"* ]] || fail "no message for blank key: $out"
+[[ ! -f "$tmp/bin/argv.log" ]] || fail "curl called without a key"
+
+# Case 5: no .env at all -> message, exit 0.
+rm -f "$tmp/lab/.env"
+out="$(run 403)" || fail "missing .env should exit 0"
+[[ "$out" == *"no Bedrock key"* ]] || fail "no message for missing .env: $out"
+
+echo "PASS: verify_revoked.sh"

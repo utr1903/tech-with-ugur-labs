@@ -23,6 +23,8 @@ check "docker is running" docker info
 check "docker compose is available" docker compose version
 check "terraform is installed" terraform version
 check "aws cli is installed" aws --version
+check "jq is installed (isolation proof)" jq --version
+check "shellcheck is installed (make test)" shellcheck --version
 check "aws credentials work (sts get-caller-identity)" aws sts get-caller-identity
 check "model $model is available in $region" \
   aws bedrock get-foundation-model --model-identifier "$model" --region "$region"
