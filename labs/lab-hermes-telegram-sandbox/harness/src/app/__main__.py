@@ -1,6 +1,7 @@
 """Entrypoint: wiring only.
 
-uv run app check | scope | refusals
+uv run app check | scope | refusals | agent | coding | isolation-agent
+         | ssrf | egress-log
 """
 
 from __future__ import annotations
@@ -9,14 +10,24 @@ import argparse
 import functools
 import os
 import sys
+from collections.abc import Callable
 
 import httpx
 
-from app.commands import check, refusals, scope
+from app.commands import (
+    agent,
+    check,
+    coding,
+    egress_log,
+    isolation_agent,
+    refusals,
+    scope,
+    ssrf,
+)
 from app.errors import LabError
 from app.hermes.client import HermesClient
 from app.logging_setup import Logger, configure_logging, install_global_error_handlers
-from app.mcp_client.client import list_tools
+from app.mcp_client.client import call_tool, list_tools
 from app.settings import Settings, load_settings
 
 APP_NAME = "harness"
@@ -24,6 +35,11 @@ _COMMANDS = {
     "check": "Health, version, model and MCP tools of the running stack.",
     "scope": "The Bedrock key reaches the configured model and no other.",
     "refusals": "Five everyday security prompts against the model.",
+    "agent": "The agent searches the web and reads a page through the MCP server.",
+    "coding": "The agent writes and runs code in its terminal.",
+    "isolation-agent": "The agent runs the isolation probe in its own terminal.",
+    "ssrf": "read_url refuses internal targets and reads public pages.",
+    "egress-log": "The proxy only ever let traffic out to the allowlist.",
 }
 
 
@@ -32,11 +48,29 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="app")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, help_text in _COMMANDS.items():
-        commands.add_parser(name, help=help_text)
+        sub = commands.add_parser(name, help=help_text, description=help_text)
+        if name == "isolation-agent":
+            sub.epilog = (
+                "Without --probe-port the three host-reachability checks are "
+                "skipped and not required (scripts/isolation.sh runs a host "
+                "listener and passes all three)."
+            )
+            sub.add_argument("--probe-port", help="port of a TCP listener on the host")
+            sub.add_argument("--gateway-ip", help="the Docker network gateway address")
+            sub.add_argument("--lan-ip", help="the host's LAN address")
     return parser
 
 
-def dispatch(command: str, settings: Settings, *, log: Logger) -> None:
+def _probe_env(args: argparse.Namespace) -> dict[str, str]:
+    values = {
+        "PROBE_PORT": args.probe_port,
+        "GATEWAY_IP": args.gateway_ip,
+        "LAN_IP": args.lan_ip,
+    }
+    return {key: value for key, value in values.items() if value}
+
+
+def dispatch(args: argparse.Namespace, settings: Settings, *, log: Logger) -> None:
     """Runs one command with the clients it needs."""
     # Hermes is internal: never through the proxy. Bedrock goes through the
     # egress proxy from HTTPS_PROXY (trust_env), like the agent's own calls.
@@ -46,16 +80,29 @@ def dispatch(command: str, settings: Settings, *, log: Logger) -> None:
         ) as hermes_http,
         httpx.Client(trust_env=True, timeout=300.0) as bedrock_http,
     ):
-        if command == "check":
-            hermes = HermesClient(
-                settings.hermes_url, settings.api_key, client=hermes_http, log=log
-            )
-            lister = functools.partial(list_tools, log=log)
-            check.run(settings, hermes=hermes, list_tools=lister, log=log)
-        elif command == "scope":
-            scope.run(settings, client=bedrock_http, log=log)
-        else:
-            refusals.run(settings, client=bedrock_http, log=log)
+        hermes = HermesClient(
+            settings.hermes_url, settings.api_key, client=hermes_http, log=log
+        )
+        runners: dict[str, Callable[[], None]] = {
+            "check": lambda: check.run(
+                settings,
+                hermes=hermes,
+                list_tools=functools.partial(list_tools, log=log),
+                log=log,
+            ),
+            "scope": lambda: scope.run(settings, client=bedrock_http, log=log),
+            "refusals": lambda: refusals.run(settings, client=bedrock_http, log=log),
+            "agent": lambda: agent.run(hermes=hermes, log=log),
+            "coding": lambda: coding.run(hermes=hermes, log=log),
+            "isolation-agent": lambda: isolation_agent.run(
+                _probe_env(args), hermes=hermes, log=log
+            ),
+            "ssrf": lambda: ssrf.run(
+                settings, call_tool=functools.partial(call_tool, log=log), log=log
+            ),
+            "egress-log": lambda: egress_log.run(settings, log=log),
+        }
+        runners[args.command]()
 
 
 def main() -> int:
@@ -65,7 +112,7 @@ def main() -> int:
     args = build_parser().parse_args()
 
     try:
-        dispatch(args.command, load_settings(os.environ), log=log)
+        dispatch(args, load_settings(os.environ), log=log)
     except LabError:
         log.exception("Command failed.", command=args.command)
         return 1

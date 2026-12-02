@@ -25,3 +25,7 @@ class BedrockError(LabError):
 
 class CheckFailedError(LabError):
     """An assertion an end-to-end check makes did not hold."""
+
+
+class EgressLogError(LabError):
+    """The egress proxy's access log is missing, unreadable or malformed."""

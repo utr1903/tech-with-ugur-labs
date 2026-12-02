@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -79,3 +80,49 @@ def hermes(handler: Handler) -> HermesClient:
         log=get_logger(),
         reconnect_delay_s=0,
     )
+
+
+def tool_message(tool: str, content: str) -> dict[str, object]:
+    """One `role: tool` row of /api/sessions/{id}/messages."""
+    return {"role": "tool", "content": content, "tool_call_id": "c", "tool_name": tool}
+
+
+def tool_call(
+    seq: int, tool: str, preview: str = "", *, error: bool = False
+) -> tuple[dict[str, object], dict[str, object]]:
+    """A started + completed event pair for one tool call."""
+    call_id = f"c{seq}"
+    return (
+        tool_started(seq, tool, preview, call_id),
+        tool_completed(seq + 1, tool, call_id, error=error),
+    )
+
+
+@dataclass(frozen=True)
+class ScriptedRun:
+    """What one agent run streams and what its session log holds afterwards."""
+
+    events: tuple[dict[str, object], ...]
+    messages: tuple[dict[str, object], ...] = ()
+
+
+@dataclass
+class Scripted:
+    """A fake Hermes that plays one ScriptedRun per POST /v1/runs, in order."""
+
+    runs: tuple[ScriptedRun, ...]
+    prompts: list[str] = field(default_factory=list)
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/v1/runs":
+            self.prompts.append(str(json.loads(request.read())["input"]))
+            return httpx.Response(200, json={"run_id": f"run_{len(self.prompts)}"})
+        current = self.runs[len(self.prompts) - 1]
+        if path.endswith("/events"):
+            return sse(*current.events)
+        if path.endswith("/messages"):
+            return httpx.Response(
+                200, json={"object": "list", "data": list(current.messages)}
+            )
+        return httpx.Response(404)
