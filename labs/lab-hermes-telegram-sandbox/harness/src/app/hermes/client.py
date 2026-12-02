@@ -17,6 +17,10 @@ __all__ = ["HermesClient", "RunResult", "ToolCall", "ToolResult"]
 _SESSION_PAGE = 100
 
 
+class _NotAcceptingRunsError(HermesError):
+    """Hermes answered 503: it reports healthy a few seconds before it takes runs."""
+
+
 class HermesClient:
     """A thin client for the endpoints the harness uses."""
 
@@ -28,12 +32,16 @@ class HermesClient:
         client: httpx.Client,
         log: Logger,
         reconnect_delay_s: float = 1.0,
+        ready_timeout_s: float = 60.0,
+        ready_delay_s: float = 2.0,
     ) -> None:
         self._base = base_url.rstrip("/")
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self._client = client
         self._log = log
         self._reconnect_delay_s = reconnect_delay_s
+        self._ready_timeout_s = ready_timeout_s
+        self._ready_delay_s = ready_delay_s
 
     def _json(
         self,
@@ -42,8 +50,13 @@ class HermesClient:
         *,
         body: dict[str, object] | None = None,
         params: dict[str, int] | None = None,
+        unavailable_is_retryable: bool = False,
     ) -> dict[str, object]:
-        """One request; any transport error, HTTP error or non-object body raises."""
+        """One request; any transport error, HTTP error or non-object body raises.
+
+        With `unavailable_is_retryable`, a 503 raises `_NotAcceptingRunsError`
+        without an error log, so the caller can wait and try again.
+        """
         try:
             self._log.info("Calling Hermes...", method=method, path=path)
             response = self._client.request(
@@ -53,6 +66,8 @@ class HermesClient:
                 json=body,
                 params=params,
             )
+            if unavailable_is_retryable and response.status_code == 503:
+                raise _NotAcceptingRunsError(f"{method} {path} answered 503")
             response.raise_for_status()
             answer = response.json()
         except (httpx.HTTPError, ValueError) as err:
@@ -69,8 +84,34 @@ class HermesClient:
         return self._json("GET", "/health")
 
     def start_run(self, prompt: str) -> str:
-        """Starts an agent run and returns its id (also its session id)."""
-        run_id = self._json("POST", "/v1/runs", body={"input": prompt}).get("run_id")
+        """Starts an agent run and returns its id (also its session id).
+
+        Right after start-up Hermes passes /health but answers runs with 503
+        for a few seconds, so a 503 is retried until `ready_timeout_s`.
+        """
+        deadline = time.monotonic() + self._ready_timeout_s
+        while True:
+            try:
+                answer = self._json(
+                    "POST",
+                    "/v1/runs",
+                    body={"input": prompt},
+                    unavailable_is_retryable=True,
+                )
+            except _NotAcceptingRunsError as err:
+                if time.monotonic() >= deadline:
+                    waited = f"{self._ready_timeout_s:g} s"
+                    raise HermesError(
+                        f"Hermes is not accepting runs after {waited}"
+                    ) from err
+                self._log.warning(
+                    "Hermes is not accepting runs yet; retrying...",
+                    delay_s=self._ready_delay_s,
+                )
+                time.sleep(self._ready_delay_s)
+            else:
+                break
+        run_id = answer.get("run_id")
         if not isinstance(run_id, str):
             raise HermesError("POST /v1/runs returned no run_id")
         return run_id

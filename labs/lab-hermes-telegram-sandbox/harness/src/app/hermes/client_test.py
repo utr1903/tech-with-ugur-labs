@@ -17,7 +17,7 @@ from app.hermes.fakes_test import (
     tool_completed,
     tool_started,
 )
-from app.logging_setup import configure_logging
+from app.logging_setup import configure_logging, get_logger
 
 _SEARCH = "mcp__websearch__search"
 _READ = "mcp__websearch__read_url"
@@ -43,10 +43,59 @@ def test_health_and_start_run_send_bearer_key() -> None:
 
 
 def test_start_run_http_error_raises() -> None:
-    client = hermes(lambda _r: httpx.Response(401, json={"error": "bad key"}))
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(401, json={"error": "bad key"})
+
+    client = hermes(handler)
 
     with pytest.raises(HermesError):
         client.start_run("hi")
+    assert len(calls) == 1  # only "not ready yet" (503) is retried
+
+
+def test_start_run_retries_while_hermes_warms_up() -> None:
+    answers = iter([503, 503, 200])
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        status = next(answers)
+        if status == 503:
+            return httpx.Response(503, text="Service Unavailable")
+        return httpx.Response(200, json={"run_id": RUN_ID})
+
+    client = hermes(handler)
+
+    with capture_logs() as logs:
+        assert client.start_run("hi") == RUN_ID
+    assert len(calls) == 3
+    waits = [e for e in logs if e["log_level"] == "warning"]
+    assert len(waits) == 2
+    assert not [e for e in logs if e["log_level"] == "error"]
+
+
+def test_start_run_gives_up_when_hermes_never_accepts_runs() -> None:
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(503, text="Service Unavailable")
+
+    client = HermesClient(
+        "http://hermes:8642",
+        "k" * 32,
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+        log=get_logger(),
+        ready_timeout_s=0,
+        ready_delay_s=0,
+    )
+
+    with pytest.raises(HermesError, match="not accepting runs"):
+        client.start_run("hi")
+    assert len(calls) == 1
 
 
 def test_wait_run_collects_tools_and_usage() -> None:

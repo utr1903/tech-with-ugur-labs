@@ -79,6 +79,7 @@ def hermes(handler: Handler) -> HermesClient:
         client=httpx.Client(transport=httpx.MockTransport(handler)),
         log=get_logger(),
         reconnect_delay_s=0,
+        ready_delay_s=0,
     )
 
 
