@@ -14,6 +14,8 @@ independently of the memory. The lab reports the numbers either way. Nothing
 is asserted about "warm beats cold"; only that the pipeline ran and the
 reports are valid and accurate enough to compare.
 
+> Companion post: [Does a Self-Improving Agent Improve? Measuring Hermes Agent's Skills and Subagents](https://techwithugur.dev/posts/hermes-agent-learning-loop/)
+
 ## The job
 
 Each week the agent gets a fleet directory with six services and a
