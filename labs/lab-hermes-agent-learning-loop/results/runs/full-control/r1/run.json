@@ -1,0 +1,130 @@
+{
+  "agent_created_skills": [],
+  "cell": "full-control",
+  "children": [
+    {
+      "id": "20261202_214640_55abb1",
+      "input_tokens": 129768,
+      "output_tokens": 3830,
+      "tool_call_count": 19
+    },
+    {
+      "id": "20261202_214640_9e795b",
+      "input_tokens": 79690,
+      "output_tokens": 5923,
+      "tool_call_count": 29
+    },
+    {
+      "id": "20261202_214640_5cf001",
+      "input_tokens": 136457,
+      "output_tokens": 4501,
+      "tool_call_count": 25
+    },
+    {
+      "id": "20261202_214640_ef9d60",
+      "input_tokens": 102397,
+      "output_tokens": 2741,
+      "tool_call_count": 16
+    },
+    {
+      "id": "20261202_214640_c71e02",
+      "input_tokens": 103952,
+      "output_tokens": 3499,
+      "tool_call_count": 17
+    },
+    {
+      "id": "20261202_214640_be4319",
+      "input_tokens": 53973,
+      "output_tokens": 2560,
+      "tool_call_count": 13
+    }
+  ],
+  "children_tokens": {
+    "input": 606237,
+    "output": 23054
+  },
+  "children_tools": {
+    "execute_code": 100,
+    "read_file": 9,
+    "search_files": 4,
+    "terminal": 6
+  },
+  "config": "full",
+  "error": null,
+  "follow_up": null,
+  "follow_up_review": null,
+  "hermes_version": "0.23.4",
+  "home": "full-control",
+  "learning_path": "n/a",
+  "model": "google/gemini-3.8-flash",
+  "parent_tokens": {
+    "input": 341819,
+    "output": 7323
+  },
+  "parent_tools": {
+    "delegate_task": 1,
+    "execute_code": 7,
+    "read_file": 3,
+    "terminal": 1
+  },
+  "repeat": "r1",
+  "review": {
+    "calls": 2,
+    "input_tokens": 66296,
+    "output_tokens": 14,
+    "result": "none"
+  },
+  "review_result": "none",
+  "run_id": "run_3ae9c846d74e4c7292cf568699c4ca3d",
+  "score": {
+    "by_category": {
+      "config": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      },
+      "dep": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      },
+      "ip": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      }
+    },
+    "extra": [],
+    "f1": 1.0,
+    "format_failure": false,
+    "missed": [],
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "session_id": "run_3ae9c846d74e4c7292cf568699c4ca3d",
+  "skill_loaded": false,
+  "skill_patched": false,
+  "skills_after": [],
+  "skills_before": [],
+  "skills_deleted": [],
+  "started_at": "2026-12-02T21:46:11.694684+00:00",
+  "status": "run.completed",
+  "tools": {
+    "delegate_task": 1,
+    "execute_code": 107,
+    "read_file": 12,
+    "search_files": 4,
+    "terminal": 7
+  },
+  "wall_seconds": 223.486,
+  "week": "week-2"
+}

@@ -1,0 +1,85 @@
+{
+  "agent_created_skills": [],
+  "cell": "flat-control",
+  "children": [],
+  "children_tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "children_tools": {},
+  "config": "flat",
+  "error": null,
+  "follow_up": null,
+  "follow_up_review": null,
+  "hermes_version": "0.23.4",
+  "home": "flat-control",
+  "learning_path": "n/a",
+  "model": "google/gemini-3.8-flash",
+  "parent_tokens": {
+    "input": 613212,
+    "output": 8787
+  },
+  "parent_tools": {
+    "read_file": 3,
+    "terminal": 24,
+    "write_file": 1
+  },
+  "repeat": "r3",
+  "review": {
+    "calls": 2,
+    "input_tokens": 9778,
+    "output_tokens": 14,
+    "result": "none"
+  },
+  "review_result": "none",
+  "run_id": "run_e67de85154fc4e6e9b0e9561750d9209",
+  "score": {
+    "by_category": {
+      "config": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      },
+      "dep": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      },
+      "ip": {
+        "correct": 7,
+        "f1": 1.0,
+        "found": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "truth": 7
+      }
+    },
+    "extra": [],
+    "f1": 1.0,
+    "format_failure": false,
+    "missed": [],
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "session_id": "run_e67de85154fc4e6e9b0e9561750d9209",
+  "skill_loaded": false,
+  "skill_patched": false,
+  "skills_after": [],
+  "skills_before": [],
+  "skills_deleted": [],
+  "started_at": "2026-12-02T23:09:13.573247+00:00",
+  "status": "run.completed",
+  "tools": {
+    "read_file": 3,
+    "terminal": 24,
+    "write_file": 1
+  },
+  "wall_seconds": 270.163,
+  "week": "week-2"
+}

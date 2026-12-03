@@ -1,0 +1,9 @@
+.env
+out/
+harness/.venv/
+__pycache__/
+# The generated fleet access logs are fixtures, not runtime logs.
+!data/fleet/**/access.log
+# Skills the agent wrote are copied here when you run the lab. The
+# committed run leaves them out; the README quotes one instead.
+results/runs/*/*/skills/
