@@ -43,6 +43,7 @@ the only instruction set you need.
 | [lab-aikido-code-to-cloud](labs/lab-aikido-code-to-cloud/) | cybersecurity, cloud | [post](https://techwithugur.dev/posts/aikido-code-to-cloud/) | A deliberately vulnerable AWS and GCP environment for trying out Aikido Security across every layer it scans, from code and containers to cloud posture and VM disks. |
 | [lab-tetragon-runtime-benchmark](labs/lab-tetragon-runtime-benchmark/) | cybersecurity, devops | [post](https://techwithugur.dev/posts/tetragon-runtime-benchmark/) | Tetragon v1.8.0 on a local kind cluster runs 15 MITRE ATT&CK-mapped attack scenarios and 3 benign ones under its default install, tuned monitor-mode policies and the same policies in enforce mode. |
 | [lab-ldr-vs-gemini-deep-research](labs/lab-ldr-vs-gemini-deep-research/) | ai, cloud | [post](https://techwithugur.dev/posts/ldr-vs-gemini-deep-research/) | Local Deep Research on an open-weight model on a rented GPU VM races Gemini Deep Research on two questions, and a deterministic scorer with no LLM judge grades every run against answer keys from CISA's KEV feed and SEC EDGAR. |
+| [lab-hermes-agent-learning-loop](labs/lab-hermes-agent-learning-loop/) | ai, cybersecurity | [post](https://techwithugur.dev/posts/hermes-agent-learning-loop/) | Hermes Agent on Gemini 3.8 Flash through Vertex AI does a weekly security triage of a small mock fleet, and a harness measures whether its self-written skill, subagents and Python sandbox save tokens across a six-cell matrix scored against an answer key. |
 <!-- LAB-INDEX:END -->
 
 ## Conventions
