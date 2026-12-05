@@ -1,0 +1,39 @@
+# Search backend for the websearch MCP server. Only the websearch service
+# reaches it (network `outside`, no published port), so the bot limiter is
+# off. The secret key comes from the SEARXNG_SECRET environment variable,
+# which the image reads in place of server.secret_key.
+use_default_settings: true
+
+server:
+  limiter: false
+
+search:
+  formats:
+    - html
+    - json
+
+# Out of the box only a couple of web engines are on for the "general"
+# category, and repeated searches from one home IP get them throttled
+# within the hour. Spread the load over several independent engines.
+engines:
+  - name: brave
+    disabled: false
+  - name: duckduckgo
+    disabled: false
+  - name: mwmbl
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: github
+    disabled: false
+  - name: google cse
+    disabled: true
+  # These need general.contact_url (Wikimedia and OpenStreetMap want an
+  # operator contact address), which this lab does not have, so they are
+  # not loaded at all.
+  - name: wikipedia
+    inactive: true
+  - name: wikidata
+    inactive: true
+  - name: openstreetmap
+    inactive: true

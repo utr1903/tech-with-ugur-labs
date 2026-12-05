@@ -1,0 +1,196 @@
+# A Telegram security sidekick in a box.
+#
+# Network `agent` is internal: containers on it have no route to the host,
+# the LAN or the internet. Hermes lives only there. Two services sit on
+# both networks and are its only ways out:
+#   egress     Squid, allowing HTTPS tunnels to Bedrock and Telegram only
+#   websearch  the lab's MCP server: web search (via SearXNG) and page reads
+# Hermes has no bind mounts and no published ports.
+name: hermes-tg-sandbox
+
+services:
+  hermes:
+    build: ./hermes
+    command: ["gateway", "run"]
+    environment:
+      # The OpenAI-compatible API server the test harness drives. Reachable
+      # only from the `agent` network, never published to the host.
+      API_SERVER_ENABLED: "true"
+      API_SERVER_HOST: "0.0.0.0"
+      API_SERVER_KEY: ${API_SERVER_KEY:?run make env first}
+      # Bedrock API key (bearer token) and its region.
+      AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK:?run make env first}
+      AWS_REGION: ${BEDROCK_REGION:?run make env first}
+      # boto3 otherwise probes the EC2 metadata service for credentials.
+      AWS_EC2_METADATA_DISABLED: "true"
+      # Every outbound HTTP(S) call goes through the allowlist proxy, except
+      # the internal MCP server (without this entry the MCP request would go
+      # to Squid and get a 403).
+      HTTPS_PROXY: http://egress:3128
+      HTTP_PROXY: http://egress:3128
+      NO_PROXY: localhost,127.0.0.1,websearch
+      # Both may be empty: the agent then runs API-only, without Telegram.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_ALLOWED_USERS: ${TELEGRAM_ALLOWED_USERS:-}
+    volumes:
+      # The agent's home: config, persona, sessions, memory. The only mount.
+      - hermes_home:/opt/data
+    networks: [agent]
+    read_only: true
+    tmpfs:
+      - /tmp:exec,mode=1777
+      - /run:exec,mode=755
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    # Only the init scripts (root) use these; the agent runs as uid 10000.
+    # Each one was dropped in turn to see what breaks without it.
+    cap_add:
+      - CHOWN # without it: install cannot chown config.yaml, Hermes cannot read its config
+      - SETUID # without it: s6-applyuidgid cannot setuid to the hermes user
+      - SETGID # without it: s6-applyuidgid cannot set the supplementary group list
+      - DAC_OVERRIDE # without it: root cannot stat config.yaml inside the hermes-owned 0700 home
+      - FOWNER # without it: install's chmod and the image's chmod of /run/hermes-service fail
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8642/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 6
+    depends_on:
+      egress:
+        condition: service_healthy
+      websearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  egress:
+    image: ubuntu/squid:7.2-26.04@sha256:51e524f1b8c72b5ce15c288ba0b1618771cee09dc1a317b0dd7d81dc4f441312
+    volumes:
+      - ./egress/squid.conf:/etc/squid/squid.conf:ro
+      # Access log, read by the test harness to prove what left the box.
+      - egress_logs:/var/log/squid
+    networks: [agent, outside]
+    # Run squid directly instead of through the image's pebble supervisor,
+    # which needs a writable state directory. -NYC are the flags Ubuntu's
+    # own service unit uses; -N keeps squid in the foreground.
+    entrypoint: ["/usr/sbin/squid-gnutls", "-f", "/etc/squid/squid.conf", "-NYC"]
+    # Squid runs as its own unprivileged user (_daemon_, uid 584792) and
+    # writes only its pid file and the log volume.
+    read_only: true
+    tmpfs:
+      - /run:uid=584792,gid=584792,mode=755
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    mem_limit: 256m
+    pids_limit: 128
+    healthcheck:
+      # Is the squid process alive with a valid config? (A TCP probe would
+      # add a junk line to the access log every interval.)
+      test: ["CMD", "/usr/sbin/squid-gnutls", "-k", "check"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 6
+    restart: unless-stopped
+
+  websearch:
+    build:
+      context: ./websearch
+      target: runtime
+    environment:
+      SEARXNG_URL: http://searxng:8080
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks: [agent, outside]
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    mem_limit: 512m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=2).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 6
+    depends_on:
+      searxng:
+        condition: service_healthy
+    restart: unless-stopped
+
+  searxng:
+    image: searxng/searxng:2026.12.1-21ec6283b@sha256:d33fb80abb0cfc1fcb131d2d6eb85f9de0db11c6b0c37b173f2131611cc5566e
+    environment:
+      # The image reads this and overrides server.secret_key.
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?run make env first}
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    # Not on `agent`: only websearch talks to it.
+    networks: [outside]
+    # The image starts as root by default and never drops privileges; its
+    # own searxng user owns everything it needs, so start as that user.
+    user: "977:977"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    mem_limit: 1g
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 6
+    restart: unless-stopped
+
+  # The test harness: drives Hermes over its API, the MCP server directly,
+  # and Bedrock with the same key. Not started by `up`; run it with
+  # `docker compose run --rm --build harness <command>`.
+  harness:
+    profiles: [tools]
+    build:
+      context: ./harness
+      target: runtime
+    # Only the variables the harness reads, nothing else from .env (the
+    # Telegram token and user ID never reach it).
+    environment:
+      API_SERVER_KEY: ${API_SERVER_KEY:?run make env first}
+      AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK:?run make env first}
+      BEDROCK_REGION: ${BEDROCK_REGION:?run make env first}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:?run make env first}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      HERMES_URL: http://hermes:8642
+      WEBSEARCH_URL: http://websearch:8000/mcp
+      # Its Bedrock calls leave through the same allowlist proxy as the agent's.
+      HTTPS_PROXY: http://egress:3128
+      NO_PROXY: hermes,websearch
+      EGRESS_LOG: /egress-logs/access.log
+    volumes:
+      # Squid's access log, read-only: proof of what left the box.
+      - egress_logs:/egress-logs:ro
+    networks: [agent]
+    user: "10001:10001"
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    depends_on:
+      hermes:
+        condition: service_healthy
+      websearch:
+        condition: service_healthy
+
+networks:
+  # No route out: not to the host, not to the LAN, not to the internet.
+  agent:
+    internal: true
+  outside: {}
+
+volumes:
+  hermes_home: {}
+  egress_logs: {}
