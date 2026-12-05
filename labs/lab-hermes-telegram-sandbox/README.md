@@ -1,4 +1,4 @@
-# Hermes Agent, part 3: a low-refusal security sidekick in your Telegram that can search the web but can't touch your laptop
+# Hermes Agent, part 2: a low-refusal security sidekick in your Telegram that can search the web but can't touch your laptop
 
 This lab runs [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 (v0.23.6) as a security sidekick you chat with in Telegram. It answers
@@ -12,7 +12,7 @@ allowlist proxy (Bedrock and Telegram, nothing else) and a small web-search
 server that holds no credentials. One command, `make e2e`, proves the main
 claims against the running stack.
 
-> Companion post: [Hermes Agent, part 3: a low-refusal security sidekick in your Telegram that can search the web but can't touch your laptop](https://techwithugur.dev/posts/hermes-telegram-sandbox/)
+> Companion post: [Hermes Agent, part 2: a low-refusal security sidekick in your Telegram that can search the web but can't touch your laptop](https://techwithugur.dev/posts/hermes-telegram-sandbox/)
 
 ## Prerequisites
 
