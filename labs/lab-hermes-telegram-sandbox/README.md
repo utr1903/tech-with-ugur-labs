@@ -394,9 +394,6 @@ traffic. It does not make the agent trustworthy.
 - **The Bedrock key is readable by the agent.** It needs the key to work. The
   IAM policy limits the damage to calling one model, and the key expires.
 
-The next part of the Hermes Agent series looks at memory and skill poisoning
-and scanning for injected instructions.
-
 ## Swapping the search backend for Tavily
 
 If SearXNG's engines throttle you, [Tavily](https://tavily.com) has a free
