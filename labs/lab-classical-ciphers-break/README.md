@@ -738,8 +738,9 @@ measurements, reported and not asserted; nothing fails if they move.
 
 The lecture's claim that Eve works from ciphertext alone holds only if the
 containers really keep her away from the keys, the plaintext and the seed.
-`make isolation` renders the Compose file and audits every wall of the cast
-table:
+`make isolation` renders the Compose file and audits the walls that matter for
+that claim: Eve's row of the cast table, who may write the findings, and that
+the wire holds no keys:
 
 ```bash
 make isolation
@@ -765,6 +766,9 @@ PASS  wire-no-keys-volume  no keys volume
 Eve's mounts are an allow-list: exactly the capture and the disk read-only and
 her findings writable; any other mount, any network, any environment variable
 beyond the log level and her paths, or any mention of a seed fails the audit.
+The audit reads the configuration only; `make e2e` additionally looks inside
+Eve's running container and checks that the key, message and sample-folder
+paths do not exist there.
 
 ### Everything at once: make e2e
 
@@ -785,6 +789,12 @@ The report wrote its plot and its table.
 
 e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 161s
 ```
+
+A successful run then runs `make clean`, so the lab, its volumes and images,
+and the plot and table it wrote to `output/` are all gone afterwards. To keep
+them, for example to look at the report, run it as `E2E_KEEP=1 make e2e`: the
+lab stays running with seed 5's state and `output/` keeps both files. A failed
+run always leaves everything in place; `make clean` tidies up after either.
 
 ### When a step fails
 
@@ -838,13 +848,10 @@ gate: Ruff, mypy in strict mode, deptry and pytest.
 make clean
 ```
 
-This stops the lab and deletes its containers, network and volumes (keys,
-capture, disk images, findings) and empties `output/`. To remove the image as
-well:
-
-```bash
-docker image rm classical-ciphers:local
-```
+This stops the lab, deletes its containers, network and volumes (keys,
+capture, disk images, findings), empties `output/`, and removes both images
+the lab built: the one `make up` builds and the one `make test` and `make e2e`
+build for the quality gate. The next `make up` builds the image again.
 
 The text in `corpus/` is from a public-domain novel; see
 [corpus/ATTRIBUTION.md](corpus/ATTRIBUTION.md).

@@ -109,6 +109,8 @@ test: ## Run the quality gate
 	$(COMPOSE) run --rm --build test
 
 # Why: a clean slate between walks, so one never leaks into the next.
-clean: ## Stop the lab and delete keys, captures, images and output
-	docker compose --profile steps down --volumes --remove-orphans
+# --rmi all also removes both lab images, the one `make up` builds and
+# the one `make test` builds; an image that is already gone is skipped.
+clean: ## Stop the lab; delete its volumes, output and both lab images
+	docker compose --profile steps down --volumes --remove-orphans --rmi all
 	find output -mindepth 1 ! -name .gitkeep -delete
