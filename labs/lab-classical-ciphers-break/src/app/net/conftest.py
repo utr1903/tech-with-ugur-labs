@@ -22,7 +22,7 @@ from app.keys.store import save_keys, save_sent
 from app.logging_setup import Logger
 from app.net import bob, connect, wire
 from app.net.channel_types import Channel, Serve, Store
-from app.net.listener import accept_loop, open_listener
+from app.net.listener import accept_loop, open_listener, stop_listener
 from app.tuning import MESSAGE_LETTERS
 
 _SEED = 11
@@ -89,7 +89,7 @@ def serve(log: Logger) -> Iterator[Serve]:
 
     yield start
     for listener in listeners:
-        listener.close()
+        stop_listener(listener)
 
 
 @pytest.fixture

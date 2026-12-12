@@ -9,7 +9,7 @@ import threading
 import structlog
 
 from app.logging_setup import Logger, get_logger
-from app.net.listener import accept_loop, open_listener
+from app.net.listener import accept_loop, open_listener, stop_listener
 
 _HOST = "127.0.0.1"
 
@@ -24,6 +24,21 @@ class _FlakyListener(socket.socket):
         if self.failures > 0:
             self.failures -= 1
             raise OSError(errno.ECONNABORTED, "connection aborted")
+        connection, peer = super().accept()
+        return connection, (str(peer[0]), int(peer[1]))
+
+
+class _WatchedListener(socket.socket):
+    """A listener that signals when the loop is about to block in accept."""
+
+    def __init__(self) -> None:
+        """Creates the socket and the event the test waits on."""
+        super().__init__(socket.AF_INET, socket.SOCK_STREAM)
+        self.entered = threading.Event()
+
+    def accept(self) -> tuple[socket.socket, tuple[str, int]]:
+        """Announces the call, then blocks in the real accept."""
+        self.entered.set()
         connection, peer = super().accept()
         return connection, (str(peer[0]), int(peer[1]))
 
@@ -59,7 +74,7 @@ def test_transient_accept_error_is_logged_and_serving_continues() -> None:
         thread.start()
         socket.create_connection((_HOST, port), timeout=5).close()
         assert served.wait(timeout=5)
-        listener.close()
+        stop_listener(listener)
         thread.join(timeout=5)
     events = [entry["event"] for entry in entries]
     assert "Accepting session failed." in events
@@ -91,6 +106,28 @@ def test_failing_handler_does_not_stop_the_loop() -> None:
         for _ in range(2):
             socket.create_connection((_HOST, port), timeout=5).close()
         assert done.wait(timeout=5)
-        listener.close()
+        stop_listener(listener)
         thread.join(timeout=5)
     assert "Session dropped, serving the next one." in [e["event"] for e in entries]
+    assert not thread.is_alive()
+
+
+def test_stop_wakes_a_loop_blocked_in_accept(log: Logger) -> None:
+    # Property: stopping ends the loop even while it waits inside accept.
+    listener = _WatchedListener()
+    listener.bind((_HOST, 0))
+    listener.listen()
+    thread = threading.Thread(
+        target=accept_loop,
+        args=(listener, lambda _connection: None),
+        kwargs={"log": log},
+    )
+    thread.daemon = True
+    thread.start()
+    assert listener.entered.wait(timeout=5)
+    with structlog.testing.capture_logs() as entries:
+        stop_listener(listener)
+        thread.join(timeout=5)
+    assert not thread.is_alive()
+    # A stop is not a fault, so nothing is logged as a failed accept.
+    assert "Accepting session failed." not in [e["event"] for e in entries]

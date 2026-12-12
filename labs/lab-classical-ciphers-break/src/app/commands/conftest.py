@@ -18,7 +18,7 @@ from app import __main__ as entry
 from app.commands.invoke import Invoke
 from app.logging_setup import Logger
 from app.net import bob, wire
-from app.net.listener import accept_loop, open_listener
+from app.net.listener import accept_loop, open_listener, stop_listener
 from app.settings import Settings, load_settings
 
 
@@ -73,8 +73,8 @@ def live(settings: Settings, log: Logger) -> Iterator[Settings]:
         log,
     )
     yield dataclasses.replace(settings, bob_port=bob_port, wire_port=wire_port)
-    bob_listener.close()
-    wire_listener.close()
+    stop_listener(bob_listener)
+    stop_listener(wire_listener)
 
 
 @pytest.fixture

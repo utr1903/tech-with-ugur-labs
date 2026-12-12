@@ -6,6 +6,8 @@ failed session, so the loop lives here once.
 
 from __future__ import annotations
 
+import contextlib
+import errno
 import socket
 import time
 from collections.abc import Callable
@@ -32,13 +34,25 @@ def open_listener(port: int) -> socket.socket:
     return listener
 
 
+def stop_listener(listener: socket.socket) -> None:
+    """Stops a server, waking its accept loop even if it is blocked in accept."""
+    # On Linux, closing a socket does not wake a thread already blocked
+    # in accept() on it; shutting it down first does, and that accept
+    # then fails with EINVAL, which the loop reads as "stop".
+    # Some systems refuse to shut down a listening socket (ENOTCONN);
+    # closing it is then all that can be done.
+    with contextlib.suppress(OSError):
+        listener.shutdown(socket.SHUT_RDWR)
+    listener.close()
+
+
 def accept_loop(
     listener: socket.socket,
     handle: Callable[[socket.socket], None],
     *,
     log: Logger,
 ) -> None:
-    """Serves sessions one at a time until the listener is closed."""
+    """Serves sessions one at a time until the listener is stopped or closed."""
     # A listener closed before the loop starts has no address to report,
     # and is simply a server that was already asked to stop.
     if listener.fileno() == _CLOSED:
@@ -47,12 +61,13 @@ def accept_loop(
     while True:
         try:
             connection, peer = listener.accept()
-        except OSError:
-            # A closed listener is how a server is asked to stop; any
-            # other accept failure (a connection reset before accept,
+        except OSError as err:
+            # A closed or shut-down listener is how a server is asked to
+            # stop (accept on a socket no longer listening is EINVAL);
+            # any other accept failure (a connection reset before accept,
             # no free file descriptors) is transient and must not
             # silently end a server that is meant to run forever.
-            if listener.fileno() == _CLOSED:
+            if listener.fileno() == _CLOSED or err.errno == errno.EINVAL:
                 return
             log.exception("Accepting session failed.")
             # Back off so a persistent fault cannot spin the CPU.
