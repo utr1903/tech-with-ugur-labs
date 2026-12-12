@@ -4,12 +4,17 @@ A tar archive ends in at least two blocks of zero bytes and begins with
 a header holding the magic `ustar` plus a zero byte at offset 257.
 Both are known plaintext, so no frequency guess and no key is ever
 needed.
+
+The attacks use the vault's public `unseal` and `SECTOR`: the image
+format (512-byte sectors, one cipher per sector) is public knowledge,
+not a secret (Kerckhoffs's principle); only the key is secret.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.ciphers.periodicity import smallest_period
 from app.errors import AttackError
 from app.vault.sectors import SECTOR, unseal
 
@@ -24,17 +29,6 @@ class DiskResult:
 
     key: tuple[int, ...]
     confirmed: bool
-
-
-def smallest_period(block: bytes) -> int:
-    """Returns the smallest p >= 1 with block[i] == block[i - p] for i >= p."""
-    # A period of an empty block is meaningless.
-    if len(block) == 0:
-        raise AttackError("an empty block has no period")
-    # Shifting the block by p must line it up with itself; a trailing
-    # partial repetition is allowed. p = len(block) always works, so the
-    # search ends.
-    return next(p for p in range(1, len(block) + 1) if block[p:] == block[:-p])
 
 
 def _check_image(image: bytes) -> None:

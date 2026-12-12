@@ -34,6 +34,11 @@ def _write(path: Path, payload: dict[str, object]) -> None:
     path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n")
 
 
+def _rerun(step: str) -> str:
+    """Names the step that writes the file, for every error message."""
+    return f"run `make {step}` again"
+
+
 def _read(path: Path, step: str) -> dict[str, object]:
     """Reads a JSON object, naming the step to run if it is missing."""
     # A missing file means the step that writes it has not run yet.
@@ -42,27 +47,33 @@ def _read(path: Path, step: str) -> dict[str, object]:
     try:
         payload = json.loads(path.read_text())
     except json.JSONDecodeError as err:
-        raise KeyStoreError(f"{path.name} is not valid JSON: {err}") from err
+        raise KeyStoreError(
+            f"{path.name} is not valid JSON ({err}); {_rerun(step)}"
+        ) from err
     if not isinstance(payload, dict):
-        raise KeyStoreError(f"{path.name} must hold a JSON object")
+        raise KeyStoreError(f"{path.name} must hold a JSON object; {_rerun(step)}")
     return payload
 
 
-def _ints(payload: dict[str, object], name: str, file: str) -> tuple[int, ...]:
+def _ints(
+    payload: dict[str, object], name: str, file: str, step: str
+) -> tuple[int, ...]:
     """Returns payload[name] as a tuple of ints, or raises KeyStoreError."""
     value = payload.get(name)
     if not isinstance(value, list) or not all(
         isinstance(v, int) and not isinstance(v, bool) for v in value
     ):
-        raise KeyStoreError(f"{file}: `{name}` must be a list of integers")
+        raise KeyStoreError(
+            f"{file}: `{name}` must be a list of integers; {_rerun(step)}"
+        )
     return tuple(value)
 
 
-def _int(payload: dict[str, object], name: str, file: str) -> int:
+def _int(payload: dict[str, object], name: str, file: str, step: str) -> int:
     """Returns payload[name] as an int, or raises KeyStoreError."""
     value = payload.get(name)
     if not isinstance(value, int) or isinstance(value, bool):
-        raise KeyStoreError(f"{file}: `{name}` must be an integer")
+        raise KeyStoreError(f"{file}: `{name}` must be an integer; {_rerun(step)}")
     return value
 
 
@@ -71,10 +82,12 @@ def _parse_sent(payload: dict[str, object], cipher: str, file: str) -> Sent:
     messages = payload.get("messages")
     # The file must describe the cipher it is named after, and hold text.
     if payload.get("cipher") != cipher or not isinstance(messages, list):
-        raise KeyStoreError(f"{file} does not hold {cipher} messages")
+        raise KeyStoreError(f"{file} does not hold {cipher} messages; {_rerun(cipher)}")
     if not all(isinstance(m, str) for m in messages):
-        raise KeyStoreError(f"{file}: `messages` must be a list of text")
-    return Sent(cipher, tuple(messages), _ints(payload, "key", file))
+        raise KeyStoreError(
+            f"{file}: `messages` must be a list of text; {_rerun(cipher)}"
+        )
+    return Sent(cipher, tuple(messages), _ints(payload, "key", file, cipher))
 
 
 def save_keys(keys: KeySet, directory: Path, *, log: Logger) -> None:
@@ -107,12 +120,12 @@ def load_keys(directory: Path, *, log: Logger) -> KeySet:
         log.info("Loading keys...", path=str(path))
         payload = _read(path, "keys")
         keys = KeySet(
-            seed=_int(payload, "seed", path.name),
-            shift=_int(payload, "shift", path.name),
-            substitution=_ints(payload, "substitution", path.name),
-            vigenere=_ints(payload, "vigenere", path.name),
-            disk_shift=_int(payload, "disk_shift", path.name),
-            disk_vigenere=_ints(payload, "disk_vigenere", path.name),
+            seed=_int(payload, "seed", path.name, "keys"),
+            shift=_int(payload, "shift", path.name, "keys"),
+            substitution=_ints(payload, "substitution", path.name, "keys"),
+            vigenere=_ints(payload, "vigenere", path.name, "keys"),
+            disk_shift=_int(payload, "disk_shift", path.name, "keys"),
+            disk_vigenere=_ints(payload, "disk_vigenere", path.name, "keys"),
         )
     except Exception:
         log.exception("Loading keys failed.", path=str(path))

@@ -9,8 +9,8 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-from app.attacks.disk_attack import smallest_period
 from app.ciphers.alphabet import BYTES, LETTERS
+from app.ciphers.periodicity import smallest_period
 
 
 @dataclass(frozen=True)

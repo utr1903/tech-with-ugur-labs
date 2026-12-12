@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.attacks.disk_attack import smallest_period
+from app.ciphers.periodicity import smallest_period
 from app.keys.generate import generate_control_key, generate_keys
 
 

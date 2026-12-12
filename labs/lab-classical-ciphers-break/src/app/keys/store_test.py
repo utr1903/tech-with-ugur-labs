@@ -32,10 +32,10 @@ def test_load_keys_missing_names_the_keys_step(tmp_path: Path, log: Logger) -> N
 def test_load_keys_malformed_is_rejected(tmp_path: Path, log: Logger) -> None:
     # Property: broken JSON and wrong shapes are KeyStoreErrors.
     (tmp_path / "keys.json").write_text("{not json")
-    with pytest.raises(KeyStoreError):
+    with pytest.raises(KeyStoreError, match="make keys"):
         load_keys(tmp_path, log=log)
     (tmp_path / "keys.json").write_text(json.dumps({"seed": 1}))
-    with pytest.raises(KeyStoreError):
+    with pytest.raises(KeyStoreError, match="make keys"):
         load_keys(tmp_path, log=log)
 
 
@@ -58,5 +58,17 @@ def test_load_sent_rejects_a_record_for_another_cipher(
     (tmp_path / "sent-control.json").write_text(
         (tmp_path / "sent-caesar.json").read_text()
     )
-    with pytest.raises(KeyStoreError):
+    with pytest.raises(KeyStoreError, match="make control"):
         load_sent("control", tmp_path, log=log)
+
+
+def test_load_sent_malformed_names_the_cipher_step(tmp_path: Path, log: Logger) -> None:
+    # Property: broken JSON and a wrong shape both name the step to rerun.
+    (tmp_path / "sent-caesar.json").write_text("[1")
+    with pytest.raises(KeyStoreError, match="make caesar"):
+        load_sent("caesar", tmp_path, log=log)
+    (tmp_path / "sent-caesar.json").write_text(
+        json.dumps({"cipher": "caesar", "messages": ["A"], "key": "x"})
+    )
+    with pytest.raises(KeyStoreError, match="make caesar"):
+        load_sent("caesar", tmp_path, log=log)

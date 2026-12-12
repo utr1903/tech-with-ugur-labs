@@ -6,26 +6,9 @@ import random
 
 import pytest
 
-from app.attacks.disk_attack import (
-    break_disk_shift,
-    break_disk_vigenere,
-    smallest_period,
-)
+from app.attacks.disk_attack import break_disk_shift, break_disk_vigenere
 from app.errors import AttackError
 from app.vault.sectors import seal
-
-
-def test_smallest_period() -> None:
-    # Property: the least p with block[i] == block[i - p]; partial tail allowed.
-    assert smallest_period(b"abcabcabca") == 3
-    assert smallest_period(b"aaaa") == 1
-    assert smallest_period(b"abcd") == 4
-
-
-def test_smallest_period_rejects_an_empty_block() -> None:
-    # Property: an empty block has no period.
-    with pytest.raises(AttackError):
-        smallest_period(b"")
 
 
 def test_break_disk_shift_recovers_key_for_all_255_keys(archive: bytes) -> None:
@@ -59,3 +42,18 @@ def test_wrong_format_is_reported_unconfirmed() -> None:
     image = random.Random(1).randbytes(2048)
     assert not break_disk_shift(image).confirmed
     assert not break_disk_vigenere(image).confirmed
+
+
+def test_zero_final_byte_without_a_tar_archive_is_unconfirmed() -> None:
+    # Property: key 0 is a valid shift key, so this is False, not an error.
+    image = bytes([7]) * 511 + b"\x00"
+    result = break_disk_shift(image)
+    assert result.key == (0,)
+    assert not result.confirmed
+
+
+def test_all_zero_sector_gives_unconfirmed_period_one_key() -> None:
+    # Property: a zero sector has period 1 and key (0,), without raising.
+    result = break_disk_vigenere(bytes(512))
+    assert result.key == (0,)
+    assert not result.confirmed
