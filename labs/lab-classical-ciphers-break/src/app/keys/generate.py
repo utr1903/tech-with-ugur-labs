@@ -61,5 +61,7 @@ def generate_control_key(seed: int, length: int) -> tuple[int, ...]:
     # Its own generator keeps the control key independent of the other
     # keys: it does not change when their drawing order changes.
     rng = random.Random(f"{seed}:control")
-    # k_i uniform in Z_26, drawn independently for every position i.
+    # k_i in Z_26, drawn independently for every position i. Seeded so a
+    # run repeats: pseudo-random, not truly random, so this is not a real
+    # one-time pad (its key space is the seed space).
     return tuple(rng.randrange(LETTERS) for _ in range(length))

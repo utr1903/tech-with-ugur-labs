@@ -33,7 +33,7 @@ def break_shift(c: Sequence[int], model: LetterModel) -> ShiftResult:
     candidates = [shift.decrypt(c, k, LETTERS) for k in range(LETTERS)]
     # chi2(k) = sum_i (O_i - E_i)^2 / E_i for the counts O under key k
     scores = [chi_squared(counts(text, LETTERS), model) for text in candidates]
-    # k = argmin_k chi2(D_k(c)): the smallest distance to English marks
+    # k_hat = argmin_k chi2(D_k(c)): the smallest distance to English marks
     # the most likely key.
     best = scores.index(min(scores))
     return ShiftResult(key=best, plaintext=candidates[best])

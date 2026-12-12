@@ -65,16 +65,19 @@ def estimate_key_length(
         raise AttackError("estimating a key length needs at least two letters")
     for message in messages:
         check_symbols(message, LETTERS)
-    # Mean column index per candidate length L (the loop names it n, a
-    # local name, not the alphabet size); a length without a usable column
-    # scores 0.0 and so can never reach the threshold.
-    means = [_mean_column_index(messages, n) for n in range(1, max_length + 1)]
+    # Mean column index per candidate length L; a length without a usable
+    # column scores 0.0 and so can never reach the threshold.
+    means = [
+        _mean_column_index(messages, length) for length in range(1, max_length + 1)
+    ]
     scores = [0.0 if m is None else m for m in means]
     # Shown to the reader beside the index; it does not decide the length.
     votes = divisor_votes(repeat_distances(messages), max_length)
     # The smallest length that reaches kappa >= threshold wins: its
     # multiples reach it too, but they only repeat the same key.
-    reached = [n for n, s in enumerate(scores, start=1) if s >= COLUMN_IC_THRESHOLD]
+    reached = [
+        length for length, s in enumerate(scores, start=1) if s >= COLUMN_IC_THRESHOLD
+    ]
     if reached:
         length, confident = reached[0], True
     else:

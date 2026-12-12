@@ -29,4 +29,8 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     keys = generate_keys(args.seed)
     save_keys(keys, settings.keys_dir, log=log)
     write_line(f"Keys drawn from seed {args.seed}")
-    labelled("stored", "in the key store, readable by alice, bob and the vault only")
+    labelled(
+        "stored",
+        "in the key store, readable by alice, bob, the vault and the verifier, "
+        "never by eve or the wire",
+    )
