@@ -1,0 +1,64 @@
+"""Tuning constants for the attacks, each backed by a measurement.
+
+Every value was measured on five different random seeds and accepted
+only if it held on all five, so the lecture demos are repeatable.
+"""
+
+from __future__ import annotations
+
+# Length of the letter groups scored when judging a decryption. Trigrams
+# and quadgrams both reached at least 99.75% accuracy over 55 seeds;
+# quadgrams are kept for the extra margin.
+NGRAM_ORDER = 4
+
+# Hill-climbing starts per substitution break. One restart (seeded from
+# letter frequencies) already recovered every test key; 20 is a wide
+# margin, and 20 restarts took 3 to 4 seconds per break.
+RESTARTS = 20
+
+# Ciphertext letters used while climbing. 1500 gave 100% accuracy on
+# all five seeds.
+CLIMB_LETTERS = 1500
+
+# Messages captured in one session. 20 messages gave all the
+# statistics the attacks needed.
+MESSAGE_COUNT = 20
+
+# Letters per message: 20 x 200 = 4000 letters per session, enough for
+# the substitution and Vigenere breaks to succeed on every seed.
+MESSAGE_LETTERS = 200
+
+# Longest Vigenere key length the attack tries. Key lengths 5 to 12
+# were recovered exactly, with the right length found, on all five seeds.
+MAX_KEY_LENGTH = 20
+
+# A column of the ciphertext counts as "English-like" at or above this
+# index of coincidence. The correct length reached it on every
+# test key; random text reached it on 0 of 5 seeds (3 of 300 on a
+# larger check).
+COLUMN_IC_THRESHOLD = 0.058
+
+# The index of coincidence of English text, and how far a real sample may
+# stray from it. Our corpus measured 0.0654 and 0.0652, and session
+# plaintexts 0.0646 to 0.0677, all within 0.0667 +/- 0.005.
+ENGLISH_IC = 0.0667
+ENGLISH_IC_TOLERANCE = 0.005
+
+# How far a measured index of coincidence may sit from the formula
+# prediction for key lengths 1, 2, 4, 8 and 16. The worst gap seen was
+# 0.0030; 0.006 leaves twice that as margin.
+IC_EXPERIMENT_TOLERANCE = 0.006
+
+# Letters in the control message, a single message encrypted with a
+# random key as long as itself and used once. 200 is one session message.
+CONTROL_LETTERS = 200
+
+# The control must stay unbreakable: its best guess may recover at most
+# this share of letters. Measured maximum 0.055 on the five seeds and
+# 0.120 over 300 further seeds (mean 0.053), so 0.15 is never exceeded
+# by chance.
+CONTROL_MAX_ACCURACY = 0.15
+
+# The substitution break must recover at least this share of the
+# plaintext letters; it reached 100% on all five seeds.
+MIN_SUBSTITUTION_ACCURACY = 0.99

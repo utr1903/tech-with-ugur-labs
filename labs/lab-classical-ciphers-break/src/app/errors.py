@@ -1,0 +1,31 @@
+"""Named failures raised by the lab, one subclass per part of the lecture."""
+
+from __future__ import annotations
+
+
+class LabError(Exception):
+    """Base class for every failure the lab raises on purpose."""
+
+
+class CipherError(LabError):
+    """A key or symbol is outside what the cipher is defined over."""
+
+
+class FrameError(LabError):
+    """A message on the network channel is malformed or truncated."""
+
+
+class VaultError(LabError):
+    """The disk vault is missing, damaged or cannot be unlocked."""
+
+
+class AttackError(LabError):
+    """An attack was given input it cannot work with."""
+
+
+class KeyStoreError(LabError):
+    """A key file is missing or does not hold a valid key."""
+
+
+class VerificationError(LabError):
+    """A recovered result did not match what it claims to recover."""

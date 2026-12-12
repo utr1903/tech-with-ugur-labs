@@ -1,0 +1,12 @@
+.venv/
+output/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.git/
+.env
+.env.*
+# The books Alice and Bob encrypt never enter an image: only the
+# statistics text is copied by the Dockerfile, and Eve runs from it.
+corpus/messages.txt

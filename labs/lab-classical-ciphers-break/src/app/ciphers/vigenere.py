@@ -1,0 +1,38 @@
+"""Lecture part 4: the Vigenere cipher, a shift whose key repeats.
+
+A key of L symbols is applied in turn, so the shift changes from
+position to position and flat letter frequencies emerge.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from app.ciphers.alphabet import check_symbols
+from app.errors import CipherError
+
+
+def _check_inputs(text: Sequence[int], k: Sequence[int], n: int) -> None:
+    """Raises `CipherError` for an empty key or any symbol outside Z_n."""
+    # With L = 0 the index i mod L is undefined, so there is no cipher.
+    if len(k) == 0:
+        raise CipherError("a Vigenere key needs at least one symbol")
+    # Both the text and every key symbol must be elements of Z_n.
+    check_symbols(text, n)
+    check_symbols(k, n)
+
+
+def encrypt(m: Sequence[int], k: Sequence[int], n: int) -> tuple[int, ...]:
+    """Encrypts `m` with the repeating key `k` over Z_n."""
+    _check_inputs(m, k, n)
+    length = len(k)
+    # c_i = (m_i + k_{i mod L}) mod n
+    return tuple((s + k[i % length]) % n for i, s in enumerate(m))
+
+
+def decrypt(c: Sequence[int], k: Sequence[int], n: int) -> tuple[int, ...]:
+    """Decrypts `c` with the repeating key `k` over Z_n."""
+    _check_inputs(c, k, n)
+    length = len(k)
+    # m_i = (c_i - k_{i mod L}) mod n
+    return tuple((s - k[i % length]) % n for i, s in enumerate(c))
