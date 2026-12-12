@@ -72,6 +72,7 @@ def test_failing_handler_does_not_stop_the_loop() -> None:
     done = threading.Event()
 
     def handle(connection: socket.socket) -> None:
+        """Fails on the first session and succeeds on the second."""
         seen.append(1)
         if len(seen) == 1:
             raise ValueError("boom")

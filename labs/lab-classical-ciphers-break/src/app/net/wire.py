@@ -1,4 +1,4 @@
-"""The relay ("wire"): the part of the network Eve can listen to.
+"""Steps 1, 2, 3 and 5 of the lecture: the wire, the relay Eve taps.
 
 It forwards every frame between sender and receiver and records the
 message frames. It never holds a key and never sees plaintext.
@@ -44,6 +44,7 @@ def handle_session(
     """Relays one session from `connection` to the receiver and back."""
     try:
         log.info("Relaying session...", upstream_port=upstream_port)
+        # The hello is forwarded unchanged; its cipher name picks the capture.
         sender, replies = open_streams(connection)
         hello = read_required(sender, "hello")
         cipher = parse_hello(hello)

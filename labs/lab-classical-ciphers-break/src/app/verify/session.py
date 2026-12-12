@@ -1,4 +1,4 @@
-"""Running every check of one session, in the lecture's order.
+"""`make verify`: running every check of one session, in lecture order.
 
 A step that has not run yet makes only its own checks fail, each with
 the message of the step to run, so the table is always complete.
@@ -92,6 +92,7 @@ def _works_vault_check(ev: Evidence, disk: str, log: Logger) -> Check:
     """Shows the true key opens the sealed image of `disk`."""
 
     def make() -> Check:
+        """Unseals the image with its true key and compares the archive."""
         key = (ev.keys.disk_shift,) if disk == "shift" else ev.keys.disk_vigenere
         return check_works_vault(disk, ev.image(disk), key, ev.archive)
 

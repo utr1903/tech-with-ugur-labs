@@ -1,4 +1,4 @@
-"""Breaking Vigenere by finding the key length.
+"""Steps 3 and 5 of the lecture: finding the Vigenere key length.
 
 With the right length L, every column of letters shares one shift and
 looks like English, so its index of coincidence is high.
@@ -50,7 +50,7 @@ def _mean_column_index(messages: Sequence[Sequence[int]], length: int) -> float 
     usable = [c for c in pool_columns(messages, length) if len(c) >= 2]
     if not usable:
         return None
-    # mean = (1/U) sum_j kappa(column_j), U = number of usable columns
+    # mean = (sum over usable columns j of kappa(column_j)) / their number
     return sum(index_of_coincidence(c, LETTERS) for c in usable) / len(usable)
 
 
@@ -65,8 +65,9 @@ def estimate_key_length(
         raise AttackError("estimating a key length needs at least two letters")
     for message in messages:
         check_symbols(message, LETTERS)
-    # Mean column index per candidate length; a length without a usable
-    # column scores 0.0 and so can never reach the threshold.
+    # Mean column index per candidate length L (the loop names it n, a
+    # local name, not the alphabet size); a length without a usable column
+    # scores 0.0 and so can never reach the threshold.
     means = [_mean_column_index(messages, n) for n in range(1, max_length + 1)]
     scores = [0.0 if m is None else m for m in means]
     # Shown to the reader beside the index; it does not decide the length.

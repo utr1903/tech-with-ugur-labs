@@ -1,4 +1,4 @@
-"""Breaking Caesar and substitution: what English looks like.
+"""Steps 1 to 3 of the lecture, the attacker's side: what English looks like.
 
 Bundles the letter frequencies, the n-gram scores and the index of
 coincidence of one reference text, the knowledge every attack shares.

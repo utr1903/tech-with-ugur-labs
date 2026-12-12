@@ -1,4 +1,4 @@
-"""Breaking Vigenere: one shift cipher per key position.
+"""Steps 3 and 5 of the lecture: breaking Vigenere, one shift per column.
 
 Once the key length L is known, every column of letters at the same
 key position is a plain Caesar cipher and falls to chi-squared.

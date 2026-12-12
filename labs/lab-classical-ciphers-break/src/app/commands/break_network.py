@@ -1,4 +1,4 @@
-"""Eve's side of the lecture: `app break <target>` picks the attack.
+"""Eve's side of steps 1 to 5: `app break <target>` picks the attack.
 
 Each target reads what Eve may see, the capture or the disk images, and
 leaves a finding. This module only chooses which attack to run.

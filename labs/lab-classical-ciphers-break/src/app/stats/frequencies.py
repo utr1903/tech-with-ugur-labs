@@ -1,4 +1,4 @@
-"""Breaking Caesar with letter statistics: counting letters.
+"""Step 1 of the lecture, breaking Caesar: counting letters.
 
 Every attack starts from how often each symbol occurs. This module
 tallies symbols and turns a text into a model of relative frequencies.

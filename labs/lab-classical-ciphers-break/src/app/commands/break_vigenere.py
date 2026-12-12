@@ -1,4 +1,5 @@
-"""Step five of the lecture: Eve breaks Vigenere, and fails on the control.
+"""Steps 3 and 5 of the lecture, `make break-vigenere` and
+`make break-control`: Eve breaks Vigenere, and fails on the control.
 
 The key length shows in the index of coincidence of the columns. For
 the one-time pad nothing stands out, and the lab says so plainly.
@@ -35,12 +36,15 @@ def _show_evidence(estimate: KeyLengthEstimate) -> None:
 
 def break_vigenere_target(target: str, settings: Settings, log: Logger) -> None:
     """Breaks captured `vigenere` or `control` traffic; records the finding."""
+    # Eve's only inputs: the capture and the public English statistics.
     captured = read_capture(settings.capture_dir, target)
     english = load_english(settings.statistics_file, log=log)
+    # Each message stays separate: the key restarts at every message.
     messages = tuple(to_symbols(c) for c in captured)
     result = break_vigenere(messages, english.letters, log=log)
     plaintexts = tuple(to_letters(p) for p in result.plaintexts)
     estimate = result.estimate
+    # Record the finding before showing it, as the other breaks do.
     write_finding(
         Finding(target, result.key, plaintexts, estimate.confident),
         settings.findings_dir,

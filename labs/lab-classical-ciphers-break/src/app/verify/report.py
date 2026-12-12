@@ -1,4 +1,4 @@
-"""Showing the verdicts: one line per check and a summary.
+"""`make verify` and `make isolation`: one line per check and a summary.
 
 Used by `app verify` and `app check-isolation`, so both read alike.
 """

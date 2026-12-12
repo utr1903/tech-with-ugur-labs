@@ -1,6 +1,7 @@
 """Named failures raised by the lab, one subclass per part of the lecture.
 
-Used by every step of the lecture, so a failure always has a plain name.
+Used by every step of the lecture, so a failure always has a plain name
+and the one line a failed step prints says what went wrong.
 """
 
 from __future__ import annotations

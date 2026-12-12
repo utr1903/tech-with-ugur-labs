@@ -1,4 +1,4 @@
-"""Checking the lecture's theory against what the lab measured.
+"""`make verify`, the "theory matches measurement" group.
 
 Three claims are tested: English has an index of coincidence near
 0.0667, a cipher that only relabels letters leaves that index exactly

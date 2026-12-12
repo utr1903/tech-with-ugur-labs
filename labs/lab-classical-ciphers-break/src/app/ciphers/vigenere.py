@@ -1,7 +1,9 @@
 """The Vigenere cipher, a shift whose key repeats.
 
-A key of L symbols is applied in turn, so the shift changes from
-position to position and flat letter frequencies emerge.
+Lecture: step 3, the disk image of step 4 and the one-time key of
+step 5 (the same cipher with L as long as the message). A key of L
+symbols is applied in turn, so the shift changes from position to
+position and the letter frequencies flatten.
 """
 
 from __future__ import annotations

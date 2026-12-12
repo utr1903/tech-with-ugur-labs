@@ -1,4 +1,4 @@
-"""Breaking substitution with n-gram fitness.
+"""Step 2 of the lecture, breaking substitution: n-gram fitness.
 
 Scoring a decryption by how English its letter groups look lets a hill
 climber tell a better substitution key from a worse one.
@@ -65,7 +65,7 @@ def build_ngram_model(symbols: Sequence[int], order: int) -> NgramModel:
     # An unseen n-gram scores log(0.01 / total), below any seen one
     # because every seen n-gram scores at least log(1 / total).
     floor = math.log(_UNSEEN_SHARE / total)
-    # log P(g) = log(count_g / total); log P = floor when count_g = 0
+    # log p(g) = log(count of g / total); log p(g) = floor when g is unseen
     logs = tuple(math.log(c / total) if c else floor for c in tally)
     return NgramModel(order, logs, floor)
 
@@ -90,7 +90,7 @@ def fitness(symbols: Sequence[int], model: NgramModel) -> float:
     # The sum of an empty set of windows is zero, so the total starts there.
     score = 0.0
     # Hot loop: no strings, one multiply and one lookup per letter.
-    # fitness = sum over windows g of log P(g)
+    # F(m) = sum_j log p(g_j), over the windows g_j of the text
     for s in symbols[order - 1 :]:
         index = (index % top) * LETTERS + s
         score += logs[index]

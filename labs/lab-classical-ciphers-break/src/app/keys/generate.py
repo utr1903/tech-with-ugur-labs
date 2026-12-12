@@ -1,4 +1,4 @@
-"""The secret keys of the lecture, all derived from one seed.
+"""Before step 1 of the lecture: the secret keys, all from one seed.
 
 Sender and receiver need keys for every cipher; drawing them from a
 seeded generator makes a whole run repeatable while looking random.
@@ -48,7 +48,9 @@ def generate_keys(seed: int) -> KeySet:
     # A uniform random permutation of 0..25 is a substitution key.
     table = list(range(LETTERS))
     rng.shuffle(table)
+    # A Vigenere key of L = 5..12 letters, long enough to need the attack.
     vigenere = _draw_key(rng, range(5, 13), LETTERS)
+    # The disk keys are bytes, k in 1..255 and L = 8..16.
     disk_shift = rng.randrange(1, BYTES)
     disk_vigenere = _draw_key(rng, range(8, 17), BYTES)
     return KeySet(seed, shift, tuple(table), vigenere, disk_shift, disk_vigenere)

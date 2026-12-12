@@ -1,4 +1,4 @@
-"""Listening sockets and the accept loop shared by relay and receiver.
+"""The network of steps 1, 2, 3 and 5: the accept loop of wire and bob.
 
 Both servers handle one session at a time and must outlive any single
 failed session, so the loop lives here once.

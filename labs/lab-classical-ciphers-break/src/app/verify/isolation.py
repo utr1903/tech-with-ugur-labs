@@ -1,4 +1,4 @@
-"""Auditing the lab's own walls: what Eve and the wire can reach.
+"""`make isolation`: auditing the cast table, what Eve and the wire reach.
 
 The lecture's claim is that Eve works from ciphertext alone. That holds
 only if the Compose file really keeps keys, plaintext and the seed away

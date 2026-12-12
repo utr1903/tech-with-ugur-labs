@@ -1,6 +1,8 @@
 """The shift (Caesar) cipher over Z_n.
 
-Every symbol moves the same distance k around a circle of n symbols.
+Lecture: step 1 (Caesar over letters, n = 26) and step 4 (the disk
+shift over bytes, n = 256). Every symbol moves the same distance k
+around a circle of n symbols.
 """
 
 from __future__ import annotations

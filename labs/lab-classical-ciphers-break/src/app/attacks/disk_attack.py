@@ -1,4 +1,4 @@
-"""Breaking the encrypted disk with what the archive format guarantees.
+"""Step 4 of the lecture: breaking the disk with known plaintext.
 
 A tar archive ends in at least two blocks of zero bytes and begins with
 a header holding the magic `ustar` plus a zero byte at offset 257.
@@ -52,8 +52,9 @@ def _confirm(image: bytes, cipher: str, key: tuple[int, ...]) -> bool:
 def break_disk_shift(image: bytes) -> DiskResult:
     """Recovers the disk shift key from the last byte of the image."""
     _check_image(image)
-    # The archive ends in zeros, so the last plaintext byte is 0 and
-    # c = (0 + k) mod 256 = k: the last ciphertext byte is the key.
+    # k = (c_i - m_i) mod 256, and the archive ends in zeros, so the
+    # last plaintext byte is m_i = 0 and k = c_i: the last ciphertext
+    # byte is the key.
     key = (image[-1],)
     return DiskResult(key, _confirm(image, "shift", key))
 
@@ -62,7 +63,8 @@ def break_disk_vigenere(image: bytes) -> DiskResult:
     """Recovers the disk Vigenere key from the last sector of the image."""
     _check_image(image)
     # The last sector is all zeros and the key restarts in every sector,
-    # so c_i = (0 + k_{i mod L}) mod 256: the sector is the key repeated.
+    # so k_{i mod L} = (c_i - 0) mod 256 = c_i: the sector is the key
+    # repeated.
     last = image[-SECTOR:]
     # The repetition's smallest period is the key length L, so the first
     # L bytes are the key.

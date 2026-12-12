@@ -1,4 +1,4 @@
-"""Breaking substitution by hill climbing on n-gram fitness.
+"""Step 2 of the lecture: breaking substitution by hill climbing.
 
 Too many keys exist to try, but a key can be improved one swap at a
 time: keep a swap of two letters whenever the decryption looks more
@@ -39,8 +39,8 @@ def _frequency_start(c: Sequence[int], english: English) -> list[int]:
     cipher_rank = sorted(range(LETTERS), key=lambda s: (-seen[s], s))
     p = english.letters.probabilities
     plain_rank = sorted(range(LETTERS), key=lambda s: (-p[s], s))
-    # decrypt[c_rank_i] = p_rank_i: the i-th commonest ciphertext letter
-    # is guessed to be the i-th commonest English letter.
+    # The i-th commonest ciphertext letter is guessed to decrypt to the
+    # i-th commonest English letter.
     table = [0] * LETTERS
     for cipher_letter, plain_letter in zip(cipher_rank, plain_rank, strict=True):
         table[cipher_letter] = plain_letter
@@ -49,7 +49,7 @@ def _frequency_start(c: Sequence[int], english: English) -> list[int]:
 
 def _score(table: Sequence[int], text: Sequence[int], model: NgramModel) -> float:
     """Scores the decryption of `text` under the decryption `table`."""
-    # m_i = table(c_i), then fitness = sum over windows g of log P(g)
+    # m_i = pi^-1(c_i) via the table, then F(m) = sum_j log p(g_j)
     return fitness([table[s] for s in text], model)
 
 

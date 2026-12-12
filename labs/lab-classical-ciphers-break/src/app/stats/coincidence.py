@@ -1,4 +1,4 @@
-"""Breaking Vigenere with the index of coincidence.
+"""Step 3 of the lecture, breaking Vigenere: the index of coincidence.
 
 The chance that two random positions hold the same symbol is high for
 English and falls towards 1/n as a longer Vigenere key flattens it.

@@ -1,4 +1,4 @@
-"""The session protocol: what the sender, relay and receiver say.
+"""The network of steps 1, 2, 3 and 5: what alice, the wire and bob say.
 
 A session is one hello frame naming the cipher, one frame per message
 (upper-case letters), a half-close from the sender, and one receipt

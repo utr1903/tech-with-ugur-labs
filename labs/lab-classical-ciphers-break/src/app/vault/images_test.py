@@ -47,6 +47,7 @@ def test_unreadable_image_is_a_vault_error(
     write_image(tmp_path, "shift", b"abc", log=log)
 
     def refuse(_self: Path) -> bytes:
+        """Stands in for a read the operating system refuses."""
         raise PermissionError(13, "Permission denied")
 
     monkeypatch.setattr(Path, "read_bytes", refuse)

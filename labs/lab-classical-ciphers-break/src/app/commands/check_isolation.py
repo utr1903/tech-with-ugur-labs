@@ -1,4 +1,4 @@
-"""The wall audit: does the Compose file keep Eve in the dark?
+"""`make isolation`, the cast table checked: does Compose keep Eve in the dark?
 
 Reads `docker compose config --format json` on standard input and
 prints one PASS/FAIL line per wall, failing if any wall has a hole.

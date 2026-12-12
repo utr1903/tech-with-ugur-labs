@@ -1,4 +1,4 @@
-"""Step one of the lecture: draw every secret key from one seed.
+"""Before step 1 of the lecture, `make keys`: draw every key from one seed.
 
 Run as alice. The keys are written to the key store, which only the
 sender, the receiver and the vault can read. They are never printed.

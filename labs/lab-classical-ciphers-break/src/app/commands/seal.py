@@ -1,4 +1,4 @@
-"""Step four of the lecture: seal a folder into two encrypted disk images.
+"""Step 4 of the lecture, `make disk` (first half): seal two disk images.
 
 Run as the vault. The folder is packed into one archive, then each
 sector is encrypted, once with a shift and once with a Vigenere key.
@@ -27,6 +27,8 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     """Packs the sample folder and writes both sealed images."""
     log.info("Sealing...", command=args.command)
     keys = load_keys(settings.keys_dir, log=log)
+    # The archive is the plaintext m; its tar format is what step 4's
+    # known-plaintext attack later relies on.
     archive = pack_folder(settings.sample_dir, log=log)
     # One image per disk cipher, both sealed from the same archive.
     sealed = {

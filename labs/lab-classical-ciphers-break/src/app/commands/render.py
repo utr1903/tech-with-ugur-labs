@@ -1,4 +1,4 @@
-"""Shared formatting for what each lecture step shows the reader.
+"""Shared formatting for the "what you should see" output of every step.
 
 Every step prints short, aligned, plain text; the helpers here keep that
 shape the same everywhere: shortened letters, labelled lines, tables.

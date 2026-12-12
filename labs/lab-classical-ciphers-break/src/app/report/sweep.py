@@ -1,4 +1,4 @@
-"""How much traffic must Eve capture? The lecture's closing measurement.
+"""`make report`: how much traffic must Eve capture?
 
 Each network attack is run on sessions of growing size, always against
 the session's real keys, and scored by the share of letters it recovers.
@@ -64,7 +64,8 @@ def session_messages(source: str, seed: int, size: int) -> tuple[str, ...]:
 def _encrypt(attack: str, messages: Sequence[str], keys: KeySet) -> tuple[str, ...]:
     """Encrypts each message under the session's real key for `attack`."""
     symbols = (to_symbols(m) for m in messages)
-    # c_i = (m_i + k_{i mod L}) mod n, restarting the key per message as alice does.
+    # E_k applied per message, restarting the key as alice does; for
+    # Vigenere c_i = (m_i + k_{i mod L}) mod n.
     if attack == "caesar":
         return tuple(to_letters(shift.encrypt(m, keys.shift, LETTERS)) for m in symbols)
     if attack == "substitution":

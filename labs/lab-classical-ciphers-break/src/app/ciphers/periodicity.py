@@ -1,7 +1,8 @@
 """Periods of a byte sequence: when a key or a block repeats itself.
 
-Used by key generation (a key must not repeat itself) and by the
-disk attack on Vigenere (a repeated key shows its length as a period).
+Lecture: step 3 (a Vigenere key length L is well defined only if the
+key does not repeat itself) and step 4 (the disk attack reads L off a
+sector that is the key repeated).
 """
 
 from __future__ import annotations

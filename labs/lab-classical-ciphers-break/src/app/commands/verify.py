@@ -1,4 +1,4 @@
-"""The verifier's side of the lecture: did each break really succeed?
+"""`make verify`: did each break of steps 1 to 5 really succeed?
 
 Run as the verifier, the one role that sees the keys and Eve's
 findings together. Prints one line per check and fails if any failed.

@@ -1,4 +1,4 @@
-"""The sender ("alice"): puts encrypted messages on the channel.
+"""Steps 1, 2, 3 and 5 of the lecture: alice puts ciphertext on the wire.
 
 The command that owns the keys encrypts; this module only frames the
 ciphertext, sends it and reads the receiver's receipt.
@@ -38,6 +38,7 @@ def _exchange(
     try:
         with connect_with_retry(host, port, timeout=SESSION_TIMEOUT) as sock:
             incoming, outgoing = open_streams(sock)
+            # Hello first, so the wire and bob know which cipher follows.
             write_frame(outgoing, encode_hello(cipher))
             for frame in frames:
                 write_frame(outgoing, frame.encode("ascii"))

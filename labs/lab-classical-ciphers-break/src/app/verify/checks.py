@@ -1,4 +1,4 @@
-"""Judging Eve: did each break really recover what was sent or sealed?
+"""`make verify`, the "it breaks" group: did each break recover the truth?
 
 The verifier is the one role that holds both the truth and Eve's
 findings. Each function here compares one finding with the truth and
@@ -108,6 +108,7 @@ def check_disk(
     target: str, finding: Finding, keys: KeySet, image: bytes, archive: bytes
 ) -> Check:
     """Checks a disk break: equal key, confirmed, and the archive comes back."""
+    # The found key must be the vault's key, byte for byte.
     key_equal = finding.key == _true_key(target, keys)
     # The decisive test: the FOUND key, not the true one, must open the disk.
     opens = unseals_to(image, target, finding.key, archive)

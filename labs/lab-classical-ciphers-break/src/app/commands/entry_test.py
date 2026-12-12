@@ -20,6 +20,7 @@ def test_lab_error_becomes_reader_line_and_exit_code(
 ) -> None:
     # Property: a LabError yields exit code 1 and one line, no traceback.
     def failing(_args: argparse.Namespace, **_kwargs: object) -> None:
+        """Stands in for a command that fails with a LabError."""
         raise CipherError("bad key")
 
     monkeypatch.setattr(keys, "run", failing)

@@ -1,4 +1,4 @@
-"""The wire's side of the lecture: the relay Eve can listen to.
+"""The wire's side of steps 1, 2, 3 and 5: the relay Eve can listen to.
 
 Runs for as long as the lab is up, forwarding every session from alice
 to bob and recording the ciphertext it carries. It holds no keys.

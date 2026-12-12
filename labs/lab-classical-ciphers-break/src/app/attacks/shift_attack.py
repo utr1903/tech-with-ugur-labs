@@ -1,4 +1,4 @@
-"""Breaking Caesar with letter statistics: trying all 26 keys.
+"""Step 1 of the lecture, breaking Caesar: trying all 26 keys.
 
 Only 26 keys exist, so the attack decrypts under each one and keeps the
 key whose result looks most like English by chi-squared.
@@ -33,6 +33,7 @@ def break_shift(c: Sequence[int], model: LetterModel) -> ShiftResult:
     candidates = [shift.decrypt(c, k, LETTERS) for k in range(LETTERS)]
     # chi2(k) = sum_i (O_i - E_i)^2 / E_i for the counts O under key k
     scores = [chi_squared(counts(text, LETTERS), model) for text in candidates]
-    # The smallest distance to English marks the most likely key.
+    # k = argmin_k chi2(D_k(c)): the smallest distance to English marks
+    # the most likely key.
     best = scores.index(min(scores))
     return ShiftResult(key=best, plaintext=candidates[best])

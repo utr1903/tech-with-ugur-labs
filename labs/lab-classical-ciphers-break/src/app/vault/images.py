@@ -1,4 +1,4 @@
-"""Disk images on disk, and the fingerprints that prove a folder survived.
+"""Step 4 of the lecture: image files, and fingerprints of the folder.
 
 The vault writes two sealed images; Eve reads them back and the reader
 checks that unsealing gives the original files, byte for byte.

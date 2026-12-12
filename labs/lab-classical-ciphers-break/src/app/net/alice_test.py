@@ -21,6 +21,7 @@ def _reply_with(serve: Serve, reply: bytes | None) -> int:
     """Starts a server that reads a whole session and answers `reply`."""
 
     def handle(connection: socket.socket) -> None:
+        """Reads every frame of the session, then sends the reply."""
         stream, replies = open_streams(connection)
         while read_frame(stream) is not None:
             pass
@@ -44,6 +45,7 @@ def test_sender_half_closes_and_sends_one_frame_per_message(
     seen: list[bytes] = []
 
     def handle(connection: socket.socket) -> None:
+        """Records every frame it reads, then sends a receipt."""
         stream, replies = open_streams(connection)
         while (frame := read_frame(stream)) is not None:
             seen.append(frame)
@@ -83,6 +85,7 @@ def test_sender_refuses_non_letter_ciphertext(log: Logger) -> None:
 def test_connection_reset_before_the_receipt_raises(serve: Serve, log: Logger) -> None:
     # Property: a TCP reset (not a clean close) is still a FrameError.
     def handle(connection: socket.socket) -> None:
+        """Reads the hello, then resets the connection."""
         read_frame(connection.makefile("rb"))
         # SO_LINGER with a zero timeout makes close() send RST, not FIN.
         connection.setsockopt(

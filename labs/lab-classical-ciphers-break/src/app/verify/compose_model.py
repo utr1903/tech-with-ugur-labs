@@ -1,4 +1,4 @@
-"""Reading the rendered Compose configuration into plain values.
+"""`make isolation`: reading the rendered Compose file into plain values.
 
 `docker compose config --format json` renders volumes as objects,
 environment as a mapping and the command as a list or null. This

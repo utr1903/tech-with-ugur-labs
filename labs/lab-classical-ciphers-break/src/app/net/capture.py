@@ -1,4 +1,4 @@
-"""The capture: everything the relay carried, kept for the attacker.
+"""The capture of the cast table: everything the wire carried, for Eve.
 
 The wire writes one line per ciphertext it forwards and the attack
 steps read them back; nothing but ciphertext is ever recorded.

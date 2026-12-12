@@ -62,9 +62,11 @@ def install_global_error_handlers(log: Logger) -> None:
         exc: BaseException,
         tb: TracebackType | None,
     ) -> None:
+        """Logs an uncaught exception as one JSON line."""
         log.error("Uncaught exception.", exc_info=(exc_type, exc, tb))
 
     def handle_thread(args: threading.ExceptHookArgs) -> None:
+        """Logs an exception that ended a thread, as `handle` does."""
         if args.exc_value is not None:
             handle(args.exc_type, args.exc_value, args.exc_traceback)
 

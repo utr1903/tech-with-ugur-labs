@@ -76,6 +76,7 @@ def serve(log: Logger) -> Iterator[Serve]:
     listeners: list[socket.socket] = []
 
     def start(handle: Callable[[socket.socket], None]) -> int:
+        """Serves `handle` in a daemon thread and returns its port."""
         listener = open_listener(0)
         listeners.append(listener)
         thread = threading.Thread(

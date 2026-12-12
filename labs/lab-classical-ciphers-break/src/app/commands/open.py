@@ -1,4 +1,4 @@
-"""Step four of the lecture, continued: open the images and check them.
+"""Step 4 of the lecture, `make disk` (second half): open the images.
 
 Run as the vault. With the right key every file comes back exactly as
 it went in, which a SHA-256 fingerprint per file proves.
@@ -43,6 +43,7 @@ def _unsealed_digests(
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     """Opens both images and raises `VaultError` unless every file matches."""
     log.info("Opening...", command=args.command)
+    # The vault holds the keys, so it can open what it sealed.
     keys = load_keys(settings.keys_dir, log=log)
     # The original folder is the truth each opened file is compared with.
     expected = file_digests(settings.sample_dir)

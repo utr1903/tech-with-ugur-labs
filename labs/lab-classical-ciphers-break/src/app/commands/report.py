@@ -1,4 +1,4 @@
-"""The lecture's closing step: plots and a table to read, not to assert.
+"""`make report`, the lecture's closing step: a plot and a table to read.
 
 Run as the verifier, which sees the keys and the message source and
 has no network. It writes the index-of-coincidence plot and the table
@@ -64,6 +64,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     )
     plot = settings.output_dir / PLOT_FILE
     write_index_plot(points, english.index, plot, log=log)
+    # The sweep reruns each network attack on sessions of growing size.
     rows = run_sweep(source, english, keys, sizes=SIZES, log=log)
     table = settings.output_dir / TABLE_FILE
     write_sweep_table(

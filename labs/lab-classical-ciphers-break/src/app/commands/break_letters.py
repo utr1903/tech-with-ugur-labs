@@ -1,4 +1,5 @@
-"""Step three of the lecture: Eve breaks Caesar and substitution.
+"""Steps 1 and 2 of the lecture, `make break-caesar` and
+`make break-substitution`: Eve breaks Caesar and substitution.
 
 Eve reads only the capture and the public statistics of English. She
 needs no key: letter frequencies alone give the secret away.
@@ -46,11 +47,14 @@ def _shift_scores(joined: tuple[int, ...], english: English) -> list[float]:
 
 def break_caesar(settings: Settings, log: Logger) -> None:
     """Breaks the captured Caesar traffic and records the finding."""
+    # Eve's only inputs: the capture and the public English statistics.
     captured = read_capture(settings.capture_dir, "caesar")
     english = load_english(settings.statistics_file, log=log)
     # One long ciphertext gives the letter counts the most signal.
     joined = to_symbols("".join(captured))
     result = break_shift(joined, english.letters)
+    # The runner-up shows the reader how far ahead the winner is: one
+    # small chi-squared and 25 large ones.
     scores = _shift_scores(joined, english)
     runner_up = min(
         (k for k in range(LETTERS) if k != result.key), key=scores.__getitem__
@@ -79,6 +83,7 @@ def break_caesar(settings: Settings, log: Logger) -> None:
 
 def break_substitution_target(settings: Settings, log: Logger) -> None:
     """Breaks the captured substitution traffic and records the finding."""
+    # Eve's only inputs: the capture and the public English statistics.
     captured = read_capture(settings.capture_dir, "substitution")
     english = load_english(settings.statistics_file, log=log)
     text = "".join(captured)

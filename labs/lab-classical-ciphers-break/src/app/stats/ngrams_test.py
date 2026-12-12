@@ -14,7 +14,7 @@ from app.stats.ngrams import NgramModel, build_ngram_model, fitness
 
 
 def test_model_is_indexed_by_base_26_number() -> None:
-    # "ABAB", order 2: bigrams AB, BA, AB -> total 3, P(AB) = 2/3.
+    # Property: "ABAB", order 2, has bigrams AB, BA, AB, so p(AB) = 2/3.
     # AB reads as 0*26 + 1 = 1; BA reads as 1*26 + 0 = 26.
     model = build_ngram_model(to_symbols("ABAB"), 2)
     assert len(model.log_probabilities) == 26**2
@@ -23,7 +23,7 @@ def test_model_is_indexed_by_base_26_number() -> None:
 
 
 def test_fitness_is_the_sum_of_window_log_probabilities() -> None:
-    # "ABA" has windows AB and BA: log(2/3) + log(1/3).
+    # Property: "ABA" has windows AB and BA, so F = log(2/3) + log(1/3).
     model = build_ngram_model(to_symbols("ABAB"), 2)
     expected = math.log(2 / 3) + math.log(1 / 3)
     assert fitness(to_symbols("ABA"), model) == pytest.approx(expected)

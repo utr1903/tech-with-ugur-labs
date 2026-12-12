@@ -1,4 +1,4 @@
-"""The receiver's side of the lecture: bob listens for sessions.
+"""Bob's side of steps 1, 2, 3 and 5: the receiver listens for sessions.
 
 Runs for as long as the lab is up, decrypting what arrives and sending
 back a receipt.

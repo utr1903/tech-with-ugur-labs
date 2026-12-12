@@ -1,4 +1,4 @@
-"""Writing the report's two files: the index plot and the sweep table.
+"""`make report`: writing the index plot and the sweep table.
 
 The plot shows the lecture's claim that a longer Vigenere key flattens
 the index of coincidence towards 1/26; the table shows how much traffic
@@ -105,6 +105,7 @@ def write_index_plot(
 
 def _table(rows: Sequence[SweepRow], seed: int, key_length: int) -> str:
     """Formats the sweep as Markdown: a caption, one row per size, a footer."""
+    # One table row per session size, one column per attack.
     sizes = sorted({r.letters for r in rows})
     found = {(r.attack, r.letters): r.accuracy for r in rows}
     lines = [

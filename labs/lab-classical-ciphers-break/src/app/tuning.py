@@ -2,8 +2,8 @@
 
 Every value was measured on five different random seeds and accepted
 only if it held on all five, so the lecture demos are repeatable.
-Used by the attack steps: breaking substitution, breaking Vigenere and
-the one-time-pad control.
+Used by the attack steps of the lecture: step 2 (substitution), step 3
+(Vigenere), step 5 (the control) and the checks of `make verify`.
 """
 
 from __future__ import annotations

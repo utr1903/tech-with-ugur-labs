@@ -15,7 +15,8 @@ from app.tuning import ENGLISH_IC, ENGLISH_IC_TOLERANCE
 
 
 def test_index_of_coincidence_hand_example() -> None:
-    # "AABBC": counts 2,2,1 -> (2*1 + 2*1 + 0) / (5*4) = 0.2
+    # Property: "AABBC" has counts 2, 2, 1, so
+    # kappa = (2*1 + 2*1 + 1*0) / (5*4) = 4/20 = 0.2.
     assert index_of_coincidence(to_symbols("AABBC"), 26) == 0.2
 
 

@@ -1,4 +1,4 @@
-"""Choosing the messages the sender encrypts.
+"""Steps 1, 2, 3 and 5 of the lecture: the messages alice encrypts.
 
 The sender's plaintexts are windows cut from a book, so they are real
 English; a seeded generator keeps every run repeatable.

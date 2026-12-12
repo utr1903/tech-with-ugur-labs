@@ -1,4 +1,4 @@
-"""Frames: how messages are delimited on a TCP byte stream.
+"""The network of steps 1, 2, 3 and 5: frames on a TCP byte stream.
 
 TCP delivers a stream of bytes with no message boundaries, so every
 message is sent as a 4-byte big-endian length followed by that many

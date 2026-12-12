@@ -100,7 +100,7 @@ isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
 
 # Why: one command that walks the whole lecture on five seeds and
 # fails loudly if any break, check or wall does not hold.
-e2e: ## Run every step on five seeds and verify them (about ten minutes)
+e2e: ## Run every step on five seeds and verify them (about three minutes)
 	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)

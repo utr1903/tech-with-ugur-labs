@@ -1,4 +1,4 @@
-"""The receiver ("bob"): decrypts with the shared keys and checks.
+"""Steps 1, 2, 3 and 5 of the lecture: bob decrypts with the shared keys.
 
 Only the sender and the receiver hold the key store; the receiver
 proves the channel worked by matching what it decrypts against what
@@ -63,6 +63,7 @@ def handle_session(connection: socket.socket, *, keys_dir: Path, log: Logger) ->
     """Receives one session on `connection` and answers with a receipt."""
     try:
         log.info("Receiving session...", keys_dir=str(keys_dir))
+        # The hello names the cipher; it is public, only the key is secret.
         stream, replies = open_streams(connection)
         cipher = parse_hello(read_required(stream, "hello"))
         # Keys and record are read per session, so a new run of the

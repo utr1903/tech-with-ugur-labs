@@ -1,4 +1,4 @@
-"""Packing a folder into a tar archive and unpacking it again.
+"""Step 4 of the lecture: packing a folder into a tar archive and back.
 
 The archive is the "disk image" of the lecture. Its format fixes the
 bytes at both ends, which is what the disk attacks rely on.

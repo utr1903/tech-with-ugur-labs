@@ -1,4 +1,4 @@
-"""The "it works" checks: the true key opens what really went out.
+"""`make verify`, the "it works" group: the true key opens what went out.
 
 Eve's findings are one half of the verdict. The other half shows the
 system itself is sound: decrypting the capture (what crossed the wire)

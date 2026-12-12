@@ -1,6 +1,7 @@
 """Symbols as numbers in Z_n, the foundation of every cipher in the lecture.
 
-A cipher works on numbers, not characters. This module converts text
+Lecture: the notation table (letters are Z_26, bytes are Z_256). A
+cipher works on numbers, not characters. This module converts text
 to symbols 0..n-1 and back, and checks that symbols fit the alphabet.
 """
 

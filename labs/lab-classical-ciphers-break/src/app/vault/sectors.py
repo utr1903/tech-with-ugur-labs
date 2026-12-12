@@ -1,4 +1,4 @@
-"""Encrypting a disk image sector by sector, as a disk does.
+"""Step 4 of the lecture: encrypting an image sector by sector.
 
 A disk is read and written in fixed-size sectors, so each sector is
 encrypted on its own and no sector depends on another.
@@ -36,6 +36,7 @@ def _check(data: bytes, cipher: str, key: Sequence[int]) -> None:
 
 def _apply(data: bytes, cipher: str, key: Sequence[int], *, forward: bool) -> bytes:
     """Runs the cipher over every sector, each from key position 0."""
+    # Validate first so a bad key never yields a wrong image.
     _check(data, cipher, key)
     out = bytearray()
     for start in range(0, len(data), SECTOR):

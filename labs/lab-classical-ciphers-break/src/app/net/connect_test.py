@@ -31,6 +31,7 @@ def test_connect_waits_for_a_listener_that_starts_late() -> None:
     holder: list[socket.socket] = []
 
     def start_late() -> None:
+        """Opens the listener only once the first attempt was refused."""
         started.wait()
         holder.append(open_listener(port))
 

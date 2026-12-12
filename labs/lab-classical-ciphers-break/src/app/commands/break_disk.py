@@ -1,4 +1,4 @@
-"""Step four of the lecture, continued: Eve breaks the sealed disk images.
+"""Step 4 of the lecture, `make break-disk`: Eve breaks the sealed images.
 
 A tar archive ends in zeros and starts with the magic `ustar`, so the
 last bytes of the image are the key itself. No guessing, no statistics.

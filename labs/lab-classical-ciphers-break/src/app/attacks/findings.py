@@ -1,7 +1,7 @@
 """What Eve found: the recovered key and plaintext of each break.
 
-Used by the attack steps to leave a result behind, and by the checks
-that compare it with the truth. A finding holds no timings, so the same
+Lecture: every break command of steps 1 to 5 writes one, and
+`make verify` compares it with the truth. A finding holds no timings, so the same
 traffic always yields the same file.
 """
 

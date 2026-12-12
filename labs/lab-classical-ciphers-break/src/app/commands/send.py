@@ -1,4 +1,5 @@
-"""Step two of the lecture: alice encrypts messages and sends them.
+"""Steps 1, 2, 3 and 5 of the lecture, `make caesar` and its siblings:
+alice encrypts messages and sends them.
 
 The ciphertext travels through the wire, which records it for Eve, to
 bob, who decrypts it and reports how many messages came out right.
@@ -45,6 +46,7 @@ def _key_for(cipher: str, keys: KeySet) -> tuple[int, ...]:
 def _encrypt(cipher: str, key: tuple[int, ...], plaintext: str) -> str:
     """Encrypts one message; every message restarts its key at position 0."""
     m = to_symbols(plaintext)
+    # c_i = (m_i + k) mod 26 for Caesar, c_i = pi(m_i) for substitution.
     if cipher == "caesar":
         return to_letters(shift.encrypt(m, key[0], LETTERS))
     if cipher == "substitution":
@@ -76,6 +78,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
         letters=CONTROL_LETTERS if one_time else MESSAGE_LETTERS,
     )
     key = _key_for(cipher, keys)
+    # Each message is encrypted on its own, from key position 0.
     ciphertexts = tuple(_encrypt(cipher, key, m) for m in plaintexts)
     # Bob reads this record to judge what he decrypts, so it must exist
     # before the first message leaves.

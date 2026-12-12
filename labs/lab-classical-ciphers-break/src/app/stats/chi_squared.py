@@ -1,4 +1,4 @@
-"""Breaking Caesar with letter statistics: the chi-squared distance.
+"""Step 1 of the lecture, breaking Caesar: the chi-squared distance.
 
 The shift whose decryption has the smallest chi-squared distance to
 English is the most likely key.

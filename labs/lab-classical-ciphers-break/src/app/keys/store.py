@@ -1,4 +1,4 @@
-"""Saving and loading the keys and the messages the sender sent.
+"""The key store of the cast table: keys and the messages alice sent.
 
 The sender writes `keys.json` and `sent-<cipher>.json`; the receiver
 and the checks read them. Eve never sees this folder.
@@ -60,6 +60,7 @@ def _ints(
 ) -> tuple[int, ...]:
     """Returns payload[name] as a tuple of ints, or raises KeyStoreError."""
     value = payload.get(name)
+    # A key is a list of integers; bool is an int subclass, so refuse it.
     if not isinstance(value, list) or not all(
         isinstance(v, int) and not isinstance(v, bool) for v in value
     ):
@@ -72,6 +73,7 @@ def _ints(
 def _int(payload: dict[str, object], name: str, file: str, step: str) -> int:
     """Returns payload[name] as an int, or raises KeyStoreError."""
     value = payload.get(name)
+    # Same rule for a single number: an int, never a bool.
     if not isinstance(value, int) or isinstance(value, bool):
         raise KeyStoreError(f"{file}: `{name}` must be an integer; {_rerun(step)}")
     return value

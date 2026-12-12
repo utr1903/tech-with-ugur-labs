@@ -82,6 +82,7 @@ def invoke(monkeypatch: pytest.MonkeyPatch) -> Invoke:
     """Runs `main()` as `app <args>` against the given settings."""
 
     def run(settings: Settings, *argv: str) -> int:
+        """Points `main` at `settings`, then runs it as `app <argv>`."""
         # `main` reads its settings from the environment, as in a container.
         env = {
             "KEYS_DIR": settings.keys_dir,

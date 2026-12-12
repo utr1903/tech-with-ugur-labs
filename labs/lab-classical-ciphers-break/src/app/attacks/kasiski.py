@@ -1,4 +1,4 @@
-"""Breaking Vigenere with repeated sequences (Kasiski).
+"""Step 3 of the lecture: the Kasiski column, repeated sequences.
 
 A sequence that repeats at distance d was probably encrypted under the
 same key letters, so the key length tends to divide d.

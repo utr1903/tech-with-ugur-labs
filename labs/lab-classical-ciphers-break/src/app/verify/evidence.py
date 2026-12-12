@@ -1,4 +1,4 @@
-"""Everything the verifier may look at, loaded when first asked for.
+"""`make verify`: everything the verifier may look at, loaded on demand.
 
 The verifier is the one role that sees both the truth (keys, sent
 messages, the sample folder) and Eve's side (the capture, the images,

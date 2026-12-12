@@ -1,6 +1,6 @@
 """Monoalphabetic substitution, a permutation pi of Z_n.
 
-The key is a table pi: symbol x is replaced by pi(x). There are n!
+Lecture: step 2. The key is a table pi: symbol x is replaced by pi(x). There are n!
 keys, far too many to try, yet the statistics of the language leak.
 """
 
