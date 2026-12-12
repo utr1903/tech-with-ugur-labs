@@ -2,7 +2,9 @@
 # The whole lecture, unattended, on five seeds: every step runs, every
 # break is judged by the verifier, and a second run of the breaks must
 # give byte-identical findings. Exits non-zero at the first failure and
-# says which seed and step it was. `E2E_KEEP=1` leaves the lab running.
+# says which seed and step it was, and then leaves the lab and its
+# volumes in place so the failing seed can be inspected (run `make clean`
+# afterwards). On success the lab is cleaned up; `E2E_KEEP=1` keeps it.
 set -euo pipefail
 
 # Why: every `make` below must run in the lab folder, wherever the
@@ -42,7 +44,11 @@ finish() {
   fi
   echo "e2e summary: ${PASSED_SEEDS} of ${#SEEDS[@]} seeds passed," \
     "repeatable findings: ${REPEATABLE}, ${SECONDS}s"
-  if [ "${E2E_KEEP:-0}" = "1" ]; then
+  # Why: a failure is only useful if its state survives, so the lab is
+  # cleaned up on success alone.
+  if [ "$status" -ne 0 ]; then
+    echo "The lab is left running for inspection; run \`make clean\` when done."
+  elif [ "${E2E_KEEP:-0}" = "1" ]; then
     echo "E2E_KEEP=1: leaving the lab running."
   else
     make clean >/dev/null 2>&1 || true
@@ -76,8 +82,14 @@ run_step up
 CURRENT_STEP="make isolation"
 make isolation
 
-# Why: the audit reads the configuration; this looks at Eve's real
-# filesystem, where the plaintext source and the keys must be absent.
+# Why: the audit reads the configuration; this looks at the real
+# filesystems. Each path must first EXIST for the role that is meant to
+# have it, so a mistyped path cannot make the absence test pass vacuously.
+CURRENT_STEP="alice must see the messages and the keys"
+docker compose --profile steps run --rm alice \
+  sh -c 'test -e /app/corpus/messages.txt && test -e /app/keys'
+CURRENT_STEP="the verifier must see the sample folder"
+docker compose --profile steps run --rm verifier sh -c 'test -e /app/sample-folder'
 CURRENT_STEP="eve must not see the plaintext or the keys"
 docker compose --profile steps run --rm eve sh -c \
   'test ! -e /app/corpus/messages.txt && test ! -e /app/keys && test ! -e /app/sample-folder'
@@ -102,6 +114,14 @@ echo
 echo "=================== repeat the breaks on seed ${SEEDS[${#SEEDS[@]} - 1]} ==================="
 CURRENT_STEP="checksum the findings"
 before=$(findings_sums)
+# Why: identical bytes only prove repeatability if the second run wrote
+# them. Eve is the one role that can write the findings, so she deletes
+# them, and the verifier confirms they are gone before the breaks rerun.
+CURRENT_STEP="delete the findings"
+docker compose --profile steps run --rm -T eve sh -c 'rm -f /app/findings/*.json'
+CURRENT_STEP="confirm the findings are gone"
+docker compose --profile steps run --rm -T verifier \
+  sh -c 'test -z "$(ls -A /app/findings)"'
 for step in "${BREAKS[@]}"; do
   CURRENT_STEP="make ${step} (second run)"
   make "$step" >/dev/null
