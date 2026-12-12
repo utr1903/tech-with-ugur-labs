@@ -394,10 +394,13 @@ different key letters. At $L = 5$ the index jumps to 0.0670, English. Lengths
 columns further; the attack takes the smallest length that reaches 0.058.
 Length 1 is the ciphertext as a whole, and its 0.0447 is close to what the
 formula for a period-$L$ cipher predicts: 0.0441 for $L = 5$ and $N = 4000$
-(the figure at the top plots that formula). The small gap is this key's own:
-`AURAM` repeats the letter A, so two of its five columns share a shift, and
-the formula, which assumes independent key letters, does not cover that. The
-key matches what we saw: A leaves the first `E` alone, U turns `A` into `U`.
+(the figure at the top plots that formula). The formula is an average over
+all keys of length 5, and any one key sits a little off it. `AURAM` repeats
+A, so two of its columns share a shift and pairs across them match at the
+English rate, which pushes the index up; the other column pairs and this
+particular plaintext move it a little too. The gap, 0.0006, is a tenth of the
+0.006 the verifier allows. The key matches what we saw: A leaves the first `E`
+alone, U turns `A` into `U`.
 
 The `Kasiski` column is the older method, shown as a second opinion: a run of
 three or more letters that repeats in a message was probably encrypted under
@@ -581,7 +584,9 @@ The output below should not be trusted.
 
 **Why it failed.** Every length scatters around $1/26 \approx 0.038$; nothing
 comes near 0.058. There is no length at which the columns become English,
-because no two positions share a key letter. The attack still has to print
+because no key position is ever reused: no two message positions are
+encrypted under the same position of the key, so there is no period, and
+each key position covers a single letter. The attack still has to print
 something, so it takes the length with the highest index (15, by chance) and
 the chi-squared shift of each column, and says plainly that the result is not
 to be trusted. The recovered text is noise.

@@ -247,11 +247,17 @@ $L = 2$ does not divide $N = 5$, so the pair count is not exact here.
 
 A realistic one: $N = 4000$, $L = 5$, $\kappa_{\mathrm{plain}} = 0.0667$,
 $n = 26$ gives $0.19980 \cdot 0.0667 + 0.80020 \cdot 0.03846 \approx 0.0441$.
-The seed-1 Vigenère session had exactly these values, and `make break-vigenere`
-measured 0.0447 for the ciphertext as a whole (its row for length 1). The
-small gap is this key's own: AURAM is (0 20 17 0 12) and repeats A, so two of
-its five columns share a shift, which the formula's assumption of independent
-key letters does not cover.
+These are the seed-1 Vigenère session's values: 4000 letters, a key of length
+5, and 0.0667 is the index of that session's own plaintext (the
+`theory-index-period-1` line of `make verify`). The whole corpus measures
+0.0654; a 4000-letter excerpt of it differs a little.
+`make break-vigenere` measured 0.0447 for the ciphertext as a whole (its row
+for length 1). The formula is an average over all keys of length 5, and any
+one key sits a little off it. AURAM, $(0, 20, 17, 0, 12)$, repeats A, so two
+of its columns share a shift and pairs across them match at the English rate,
+which pushes the index up; the other column pairs and this particular
+plaintext move it a little too. The gap, 0.0006, is a tenth of the 0.006 the
+verifier allows.
 
 ## 8. Kasiski examination
 
@@ -383,8 +389,8 @@ Shannon proved (in the paper cited above) that perfect secrecy needs at least
 as many keys as messages, and that the one-time pad, which is the Vigenère
 construction under three conditions, achieves it:
 
-- **the key is as long as the message**, $L = N$, so no key letter is reused
-  within it;
+- **the key is as long as the message**, $L = N$, so no key position is
+  reused within it;
 - **the key is uniformly random**, every $k_i$ independent and uniform in
   $\mathbb{Z}_{26}$;
 - **the key is used once**, for one message only.
