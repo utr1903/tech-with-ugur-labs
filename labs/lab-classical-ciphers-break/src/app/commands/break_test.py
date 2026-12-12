@@ -71,6 +71,21 @@ def test_break_control_reports_no_confident_key_length(
     assert "should not be trusted" in out
 
 
+def test_break_control_explains_a_chance_crossing_on_thin_columns(
+    live: Settings, invoke: Invoke, log: Logger, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: a length that looks English only on thin columns is not trusted.
+    # Seed 26's control crosses the threshold at L = 16, on 12-letter columns.
+    assert invoke(live, "keys", "--seed", "26") == 0
+    assert invoke(live, "send", "control") == 0
+    capsys.readouterr()
+    assert invoke(live, "break", "control") == 0
+    assert not read_finding("control", live.findings_dir, log=log).confident
+    out = capsys.readouterr().out
+    assert "columns of 12 letters, too few to trust" in out
+    assert "should not be trusted" in out
+
+
 def test_break_substitution_recovers_the_true_key(
     live: Settings, invoke: Invoke, log: Logger
 ) -> None:

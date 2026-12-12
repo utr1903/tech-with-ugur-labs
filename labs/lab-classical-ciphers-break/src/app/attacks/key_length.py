@@ -13,13 +13,15 @@ from app.attacks.kasiski import divisor_votes, repeat_distances
 from app.ciphers.alphabet import LETTERS, check_symbols
 from app.errors import AttackError
 from app.stats.coincidence import index_of_coincidence
-from app.tuning import COLUMN_IC_THRESHOLD
+from app.tuning import COLUMN_IC_THRESHOLD, MIN_COLUMN_LETTERS
 
 
 @dataclass(frozen=True)
 class KeyLengthEstimate:
     """The chosen key length and the evidence per candidate length.
 
+    `confident` is true only if the chosen length reached the threshold
+    and its columns hold enough letters for their index to mean anything.
     Both tuples are indexed by candidate length; slot 0 is unused. A
     length with no usable column (every column under two letters) is
     recorded as 0.0 in `column_index`.
@@ -61,7 +63,8 @@ def estimate_key_length(
     # Both the candidates and the data must exist to estimate anything.
     if max_length < 1:
         raise AttackError(f"max_length must be at least 1, got {max_length}")
-    if sum(len(m) for m in messages) < 2:
+    total = sum(len(m) for m in messages)
+    if total < 2:
         raise AttackError("estimating a key length needs at least two letters")
     for message in messages:
         check_symbols(message, LETTERS)
@@ -79,7 +82,10 @@ def estimate_key_length(
         length for length, s in enumerate(scores, start=1) if s >= COLUMN_IC_THRESHOLD
     ]
     if reached:
-        length, confident = reached[0], True
+        length = reached[0]
+        # A column of a dozen letters can look English by chance, so the
+        # length is trusted only if total / L >= MIN_COLUMN_LETTERS.
+        confident = total >= MIN_COLUMN_LETTERS * length
     else:
         # No length is convincing: report the best guess, flagged weak.
         length, confident = scores.index(max(scores)) + 1, False

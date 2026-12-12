@@ -35,10 +35,18 @@ MESSAGE_LETTERS = 200
 MAX_KEY_LENGTH = 20
 
 # A column of the ciphertext counts as "English-like" at or above this
-# index of coincidence. The correct length reached it on every
-# test key; random text reached it on 0 of 5 seeds (3 of 300 on a
-# larger check).
+# index of coincidence. The correct length reached it on every test key.
+# On the 200-letter control it was crossed by chance on 18 of seeds
+# 1 to 1000, always at a length of 9 or more, whose columns hold 22
+# letters or fewer; the rule below leaves 0 of 1000 confident.
 COLUMN_IC_THRESHOLD = 0.058
+
+# A key length is trusted only if each of its columns holds at least
+# this many letters on average (total letters / L). An index measured on
+# a dozen letters is noise: a few repeated letters push it over the
+# threshold. Every Vigenere session has 4000 / 20 = 200 letters or more
+# per column, so this only ever bites on short text such as the control.
+MIN_COLUMN_LETTERS = 25
 
 # The index of coincidence of English text, and how far a real sample may
 # stray from it. Our corpus measured 0.0654 and 0.0652, and session

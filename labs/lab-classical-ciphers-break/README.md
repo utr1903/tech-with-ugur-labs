@@ -591,6 +591,12 @@ something, so it takes the length with the highest index (15, by chance) and
 the chi-squared shift of each column, and says plainly that the result is not
 to be trusted. The recovered text is noise.
 
+On short text a column can look English by chance: at $L = 16$ each column
+holds only 12 or 13 of the 200 letters, and a few chance repeats can push its
+index over 0.058. So the attack only trusts a key length whose columns hold at
+least 25 letters each; on a seed where a length crosses by chance (26 is one),
+it names that length and its column size and still says not to trust it.
+
 How much noise? `make verify` below measures it: this guess agrees with the
 true plaintext on 6.5% of the letters (13 of 200). That is more than the
 $1/26 \approx 3.8\%$ of a blind guess, and the difference is not a leak. The

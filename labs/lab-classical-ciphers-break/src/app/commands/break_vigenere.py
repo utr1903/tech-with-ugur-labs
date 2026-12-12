@@ -17,7 +17,7 @@ from app.net.capture import read_capture
 from app.output import write_line
 from app.settings import Settings
 from app.stats.english import load_english
-from app.tuning import COLUMN_IC_THRESHOLD
+from app.tuning import COLUMN_IC_THRESHOLD, MIN_COLUMN_LETTERS
 
 
 def _show_evidence(estimate: KeyLengthEstimate) -> None:
@@ -32,6 +32,21 @@ def _show_evidence(estimate: KeyLengthEstimate) -> None:
         for length in range(1, len(estimate.column_index))
     ]
     table(("length", "column IC", "Kasiski", ""), rows)
+
+
+def _distrust_reason(estimate: KeyLengthEstimate, letters: int) -> str:
+    """Says in one line why no key length can be trusted."""
+    length = estimate.length
+    # The chosen length crossed the threshold, so the reason is not the
+    # index but how few letters each of its columns held: total / L.
+    if estimate.column_index[length] >= COLUMN_IC_THRESHOLD:
+        return (
+            f"No key length stands out: length {length} crosses "
+            f"{COLUMN_IC_THRESHOLD} only on columns of {letters // length} letters, "
+            f"too few to trust ({MIN_COLUMN_LETTERS} needed)."
+        )
+    # Otherwise no length reached the threshold at all.
+    return "No key length stands out: no column looks like English."
 
 
 def break_vigenere_target(target: str, settings: Settings, log: Logger) -> None:
@@ -64,7 +79,7 @@ def break_vigenere_target(target: str, settings: Settings, log: Logger) -> None:
         labelled("key length", str(estimate.length))
         labelled("key", letters_key(result.key))
     else:
-        write_line("No key length stands out: no column looks like English.")
+        write_line(_distrust_reason(estimate, letters))
         write_line("The output below should not be trusted.")
         labelled("best guess", letters_key(result.key))
     labelled("recovered", preview(plaintexts[0]))
