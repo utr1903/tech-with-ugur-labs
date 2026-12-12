@@ -13,6 +13,7 @@ from typing import BinaryIO
 
 from app.logging_setup import Logger
 from app.net.capture import append_capture, start_capture
+from app.net.connect import connect_with_retry
 from app.net.frames import open_streams, read_frame, read_required, write_frame
 from app.net.listener import accept_loop, open_listener
 from app.net.protocol import SESSION_TIMEOUT, check_ciphertext, parse_hello
@@ -48,8 +49,8 @@ def handle_session(
         cipher = parse_hello(hello)
         # A new session replaces the old capture of that cipher.
         start_capture(capture_dir, cipher)
-        with socket.create_connection(
-            (upstream_host, upstream_port), timeout=SESSION_TIMEOUT
+        with connect_with_retry(
+            upstream_host, upstream_port, timeout=SESSION_TIMEOUT
         ) as upstream_socket:
             upstream_in, upstream_out = open_streams(upstream_socket)
             write_frame(upstream_out, hello)

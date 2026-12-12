@@ -1,6 +1,6 @@
 # Each target is one step of the lecture, run in a container; nothing
 # needs a local Python install. Run the steps in the order `make help`
-# lists them. Bring the lab up first: docker compose up -d --build
+# lists them, starting with `make up`.
 
 # Why: the one number every key is drawn from, so a walk can be repeated.
 SEED ?= 1
@@ -10,57 +10,72 @@ SEED ?= 1
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help keys caesar break-caesar substitution break-substitution \
+.PHONY: help up check-up keys caesar break-caesar substitution break-substitution \
 	vigenere break-vigenere disk break-disk control break-control test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | grep -v '^help' | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
-# Why: every later step needs the keys, and one seed makes them repeatable.
-keys: ## Draw all keys from SEED (default 1)
+# Why: builds the one shared image and starts bob and the wire, which
+# every later step talks to. Run it once, before anything else.
+up: ## Build the lab image and start bob and the wire
+	docker compose up -d --build --wait
+
+# Why: without the image a step would die with a Docker message that
+# does not say what to do; this names the step instead.
+check-up:
+	@docker image inspect classical-ciphers:local >/dev/null 2>&1 || \
+		{ echo "The lab is not built: run \`make up\` first."; exit 1; }
+
+# Why: new keys mean a new session. Every volume (keys, captures, disk
+# images, findings) is removed first, so nothing from an earlier seed
+# can be mistaken for this one; bob and the wire then start fresh.
+keys: check-up ## Start a clean slate and draw all keys from SEED (default 1)
+	docker compose --profile steps down --volumes --remove-orphans
+	docker compose up -d --wait
 	$(COMPOSE) run --rm alice app keys --seed $(SEED)
 
 # Why: the first cipher, a shift, sent through the tapped wire.
-caesar: ## Send 20 messages under Caesar
+caesar: check-up ## Send 20 messages under Caesar
 	$(COMPOSE) run --rm alice app send caesar
 
 # Why: Eve needs only the capture to break a shift.
-break-caesar: ## Break Caesar from the capture
+break-caesar: check-up ## Break Caesar from the capture
 	$(COMPOSE) run --rm eve app break caesar
 
 # Why: 26! keys, yet letter statistics still give the key away.
-substitution: ## Send 20 messages under substitution
+substitution: check-up ## Send 20 messages under substitution
 	$(COMPOSE) run --rm alice app send substitution
 
 # Why: hill climbing on the captured ciphertext, no key needed.
-break-substitution: ## Break substitution from the capture
+break-substitution: check-up ## Break substitution from the capture
 	$(COMPOSE) run --rm eve app break substitution
 
 # Why: a repeating key flattens letter frequencies, but not its period.
-vigenere: ## Send 20 messages under Vigenere
+vigenere: check-up ## Send 20 messages under Vigenere
 	$(COMPOSE) run --rm alice app send vigenere
 
 # Why: the key length shows in the columns' index of coincidence.
-break-vigenere: ## Break Vigenere from the capture
+break-vigenere: check-up ## Break Vigenere from the capture
 	$(COMPOSE) run --rm eve app break vigenere
 
 # Why: a disk holds bytes, not letters; sealing then opening proves the
 # vault is lossless before Eve attacks it.
-disk: ## Seal the sample folder into two images, then open them
+disk: check-up ## Seal the sample folder into two images, then open them
 	$(COMPOSE) run --rm vault app seal
 	$(COMPOSE) run --rm vault app open
 
 # Why: known plaintext at both ends of an archive gives the key away.
-break-disk: ## Break both disk images
+break-disk: check-up ## Break both disk images
 	$(COMPOSE) run --rm eve app break disk
 
 # Why: the control case, a one-time key as long as its message.
-control: ## Send one message under a one-time key
+control: check-up ## Send one message under a one-time key
 	$(COMPOSE) run --rm alice app send control
 
 # Why: the attacks that work above must fail here.
-break-control: ## Try to break the one-time key (fails)
+break-control: check-up ## Try to break the one-time key (fails)
 	$(COMPOSE) run --rm eve app break control
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)

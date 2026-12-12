@@ -66,7 +66,8 @@ def break_caesar(settings: Settings, log: Logger) -> None:
     write_line(f"Breaking Caesar from {len(joined)} captured letters, no key")
     labelled(
         "best key",
-        f"{result.key}   (chi-squared {scores[result.key]:.1f}; "
+        f"{to_letters((result.key,))}  (shift {result.key}; "
+        f"chi-squared {scores[result.key]:.1f}; "
         f"runner-up key {runner_up} at {scores[runner_up]:.1f})",
     )
     labelled("recovered", preview(plaintexts[0]))

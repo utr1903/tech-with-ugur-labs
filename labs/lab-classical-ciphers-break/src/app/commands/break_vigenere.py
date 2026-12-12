@@ -9,8 +9,8 @@ from __future__ import annotations
 from app.attacks.findings import Finding, write_finding
 from app.attacks.key_length import KeyLengthEstimate
 from app.attacks.vigenere_attack import break_vigenere
-from app.ciphers.alphabet import LETTERS, to_letters, to_symbols
-from app.commands.render import labelled, preview, table
+from app.ciphers.alphabet import to_letters, to_symbols
+from app.commands.render import labelled, letters_key, preview, table
 from app.logging_setup import Logger
 from app.net.capture import read_capture
 from app.output import write_line
@@ -55,9 +55,9 @@ def break_vigenere_target(target: str, settings: Settings, log: Logger) -> None:
     )
     if estimate.confident:
         labelled("key length", str(estimate.length))
-        labelled("key", " ".join(str(k) for k in result.key) + f"   (mod {LETTERS})")
+        labelled("key", letters_key(result.key))
     else:
         write_line("No key length stands out: no column looks like English.")
         write_line("The output below should not be trusted.")
-        labelled("best guess", " ".join(str(k) for k in result.key))
+        labelled("best guess", letters_key(result.key))
     labelled("recovered", preview(plaintexts[0]))

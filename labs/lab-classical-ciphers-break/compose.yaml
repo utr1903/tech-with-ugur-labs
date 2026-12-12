@@ -2,13 +2,13 @@
 # from every other lab on the same machine.
 name: classical-ciphers
 
-# Every role is built from the same Dockerfile (the builds are cached
-# after the first): what differs between alice, bob, wire, vault, eve
-# and the verifier is only what each may mount and see.
+# Every role runs the same image, built once by `bob` (see below): what
+# differs between alice, bob, wire, vault, eve and the verifier is only
+# what each may mount and see.
 x-app: &app
-  build:
-    context: .
-    target: runtime
+  image: classical-ciphers:local
+  # Never pull or rebuild: the image exists only because `make up` built it.
+  pull_policy: never
   # Quiet by default so a failed step shows the reader one line;
   # LOG_LEVEL=info in the shell shows the JSON log of a step.
   environment: &app-environment
@@ -18,6 +18,10 @@ services:
   # Bob, the receiver. Starts with `docker compose up -d`.
   bob:
     <<: *app
+    # The only service that builds the shared image, so it is built once.
+    build:
+      context: .
+      target: runtime
     command: ["app", "listen"]
     environment:
       # Long-running: its JSON log is read with `docker compose logs bob`.

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from app.errors import FrameError
 from app.logging_setup import Logger
+from app.net.connect import connect_with_retry
 from app.net.frames import open_streams, read_required, write_frame
 from app.net.protocol import (
     CIPHERS,
@@ -35,7 +36,7 @@ def _exchange(
 ) -> tuple[int, int]:
     """Runs the session on the wire; returns the receipt's two counts."""
     try:
-        with socket.create_connection((host, port), timeout=SESSION_TIMEOUT) as sock:
+        with connect_with_retry(host, port, timeout=SESSION_TIMEOUT) as sock:
             incoming, outgoing = open_streams(sock)
             write_frame(outgoing, encode_hello(cipher))
             for frame in frames:

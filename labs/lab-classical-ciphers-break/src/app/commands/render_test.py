@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.commands.render import PREVIEW_LETTERS, hex_key, preview, table
+from app.commands.render import PREVIEW_LETTERS, hex_key, letters_key, preview, table
 
 
 def test_preview_cuts_long_text_and_keeps_short_text() -> None:
@@ -22,3 +22,8 @@ def test_table_aligns_columns(capsys: pytest.CaptureFixture[str]) -> None:
     # Property: columns are right-aligned to their widest cell.
     table(("a", "bbb"), (("10", "1"),))
     assert capsys.readouterr().out == "   a  bbb\n  10    1\n"
+
+
+def test_letters_key_shows_letters_then_numbers() -> None:
+    # Property: a key over A-Z reads as letters with its numbers beside them.
+    assert letters_key((0, 20, 17)) == "AUR   (0 20 17)"

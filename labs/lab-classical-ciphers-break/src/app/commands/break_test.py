@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+
 import pytest
 
 from app.attacks.findings import read_finding
@@ -87,3 +89,15 @@ def test_break_seed_depends_only_on_ciphertext(live: Settings, invoke: Invoke) -
     (live.findings_dir / "substitution.json").unlink()
     invoke(live, "break", "substitution")
     assert (live.findings_dir / "substitution.json").read_bytes() == first
+
+
+def test_break_needs_nothing_but_the_capture(
+    live: Settings, invoke: Invoke, log: Logger
+) -> None:
+    # Property: the attack needs nothing but the capture, even with no key store.
+    _sent(live, invoke, "caesar")
+    shutil.rmtree(live.keys_dir)
+    assert invoke(live, "break", "caesar") == 0
+    assert read_finding("caesar", live.findings_dir, log=log).key == (
+        generate_keys(_SEED).shift,
+    )

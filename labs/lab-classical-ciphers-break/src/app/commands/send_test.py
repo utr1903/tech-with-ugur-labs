@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import argparse
-
 import pytest
 
 from app.commands import send
 from app.commands.conftest import Invoke
-from app.errors import VerificationError
 from app.keys.generate import generate_keys
 from app.keys.store import load_sent
 from app.logging_setup import Logger
@@ -56,11 +53,17 @@ def test_send_without_keys_names_the_keys_step(
 
 
 def test_send_fails_when_bob_matches_too_few(
-    live: Settings, invoke: Invoke, log: Logger, monkeypatch: pytest.MonkeyPatch
+    live: Settings,
+    invoke: Invoke,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # Property: a receipt with fewer matches than messages sent is a VerificationError.
+    # Property: too few matches end in exit code 1 and a reader line, after the receipt.
     invoke(live, "keys", "--seed", "3")
     monkeypatch.setattr(send, "send_session", lambda *_a, **_k: Receipt(20, 19))
-    args = argparse.Namespace(command="send", cipher="caesar")
-    with pytest.raises(VerificationError):
-        send.run(args, settings=live, log=log)
+    capsys.readouterr()
+    assert invoke(live, "send", "caesar") == 1
+    out = capsys.readouterr().out
+    assert "received 20, matched 19" in out
+    assert "The command 'send' failed: bob matched 19 of 20 messages sent" in out
+    assert "Traceback" not in out
