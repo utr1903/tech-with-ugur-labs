@@ -134,3 +134,35 @@ def test_check_disk_fails_on_an_unusable_key_without_crashing() -> None:
     keys, archive, image, finding = _disk_case()
     empty = dataclasses.replace(finding, key=())
     assert not check_disk("disk-shift", empty, keys, image, archive).passed
+
+
+def test_check_control_fails_on_an_empty_finding() -> None:
+    # Property: doing nothing is not a successful failed attack.
+    sent = Sent("control", ("A" * 100,), (0,) * 100)
+    result = check_control(sent, Finding("control", (), (), False))
+    assert not result.passed
+    assert "no guess" in result.detail
+
+
+def test_check_control_fails_on_a_guess_of_the_wrong_length() -> None:
+    # Property: a guess shorter than the message is not a full attempt.
+    sent = Sent("control", ("A" * 100,), (0,) * 100)
+    assert not check_control(sent, Finding("control", (), ("B" * 10,), False)).passed
+
+
+def test_check_network_fails_when_a_message_is_missing_or_short() -> None:
+    # Property: right letters in too few or too short messages still fail.
+    sent = Sent("caesar", ("ABCD", "EFGH"), (1,))
+    few = Finding("caesar", (1,), ("ABCD",), True)
+    short = Finding("caesar", (1,), ("ABCD", "EFG"), True)
+    assert not check_network(sent, few, minimum=1.0).passed
+    assert not check_network(sent, short, minimum=1.0).passed
+    assert not check_network(sent, few, minimum=MIN_SUBSTITUTION_ACCURACY).passed
+
+
+def test_check_network_fails_on_an_empty_session() -> None:
+    # Property: nothing sent and nothing recovered is not a pass.
+    sent = Sent("caesar", (), (1,))
+    assert not check_network(
+        sent, Finding("caesar", (1,), (), True), minimum=1.0
+    ).passed

@@ -36,8 +36,9 @@ def check_works_network(sent: Sent, captured: Sequence[str]) -> Check:
     # Each message restarts its key at position 0, so each is decrypted alone.
     opened = tuple(decrypt_message(sent.cipher, sent.key, c) for c in captured)
     right = sum(o == m for o, m in zip(opened, sent.messages, strict=False))
-    # Every sent message must come back, and nothing extra may have crossed.
-    passed = right == len(sent.messages) == len(captured)
+    # Every sent message must come back, and nothing extra may have
+    # crossed; an empty session proves nothing, so it cannot pass.
+    passed = 0 < right == len(sent.messages) == len(captured) and any(captured)
     return Check(
         name,
         passed,

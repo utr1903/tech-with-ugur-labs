@@ -191,3 +191,16 @@ def test_each_point_is_the_mean_over_independent_keys(
     first = index_experiment(plain, rng=random.Random("replay"))[0]
     assert KEYS_PER_PERIOD == 32
     assert first.measured == sum(expected) / KEYS_PER_PERIOD
+
+
+def test_theory_fails_when_the_session_or_capture_is_empty(
+    english: English, messages: tuple[tuple[int, ...], ...]
+) -> None:
+    # Property: an index of nothing equals an index of nothing, which is no evidence.
+    sents, captures, findings = _session(messages)
+    captures["caesar"] = ()
+    sents["substitution"] = Sent("substitution", (), sents["substitution"].key)
+    checks = check_theory(english, sents, captures, findings, _points(messages))
+    verdicts = {c.name: c.passed for c in checks}
+    assert not verdicts["theory-caesar-index"]
+    assert not verdicts["theory-substitution-index"]

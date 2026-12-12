@@ -88,3 +88,11 @@ def test_works_vault_fails_with_a_different_archive() -> None:
     assert not check_works_vault(
         "vigenere", image, keys.disk_vigenere, b"x" * 1024
     ).passed
+
+
+def test_works_network_fails_on_an_empty_session_or_capture() -> None:
+    # Property: nothing sent, or nothing captured, proves nothing and fails.
+    sent, ciphertext = _cipher_text("caesar")
+    assert not check_works_network(Sent("caesar", (), sent.key), ()).passed
+    assert not check_works_network(sent, ()).passed
+    assert not check_works_network(Sent("caesar", ("",), sent.key), ("",)).passed

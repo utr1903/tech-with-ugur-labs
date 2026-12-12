@@ -8,6 +8,7 @@ a detail, only whether the keys matched.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.attacks.findings import Finding
@@ -38,6 +39,16 @@ def accuracy(recovered: str, truth: str) -> float:
     return matches / max(len(recovered), len(truth))
 
 
+def same_shape(recovered: Sequence[str], truth: Sequence[str]) -> bool:
+    """Tells whether `recovered` has as many texts as `truth`, each as long."""
+    # An empty or truncated finding must not pass by having nothing to get wrong.
+    return (
+        len(truth) > 0
+        and len(recovered) == len(truth)
+        and all(len(r) == len(t) for r, t in zip(recovered, truth, strict=True))
+    )
+
+
 def check_network(sent: Sent, finding: Finding, *, minimum: float) -> Check:
     """Checks that a break of captured traffic recovered what was sent."""
     name = f"{sent.cipher}-network"
@@ -47,8 +58,14 @@ def check_network(sent: Sent, finding: Finding, *, minimum: float) -> Check:
     # letters that never occur cannot be known, so only the text counts.
     exact = minimum == 1.0
     key_equal = finding.key == sent.key
-    passed = score >= minimum and (key_equal or not exact)
+    # The recovered messages must be as many and as long as those sent.
+    shaped = same_shape(finding.plaintexts, sent.messages)
+    passed = shaped and score >= minimum and (key_equal or not exact)
     detail = f"accuracy {score:.1%} over {len(letters)} letters"
+    if not shaped:
+        detail += (
+            f", recovered {len(finding.plaintexts)} of {len(sent.messages)} messages"
+        )
     if exact:
         detail += f", key {'matches' if key_equal else 'differs'}"
     else:
@@ -59,13 +76,17 @@ def check_network(sent: Sent, finding: Finding, *, minimum: float) -> Check:
 def check_control(sent: Sent, finding: Finding) -> Check:
     """Checks that the one-time key held: a poor guess, never a confident one."""
     score = accuracy("".join(finding.plaintexts), "".join(sent.messages))
+    # An empty finding has accuracy 0 by default, which would pass for
+    # doing nothing; Eve must have made a guess as long as the message.
+    guessed = same_shape(finding.plaintexts, sent.messages)
     # The control must resist: low accuracy and no claim of success.
-    passed = score <= CONTROL_MAX_ACCURACY and not finding.confident
+    passed = guessed and score <= CONTROL_MAX_ACCURACY and not finding.confident
     verdict = "confident" if finding.confident else "not confident"
+    note = "" if guessed else ", no guess of the right length"
     return Check(
         "control",
         passed,
-        f"accuracy {score:.1%} (at most {CONTROL_MAX_ACCURACY:.0%}), {verdict}",
+        f"accuracy {score:.1%} (at most {CONTROL_MAX_ACCURACY:.0%}), {verdict}{note}",
     )
 
 

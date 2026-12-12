@@ -103,8 +103,13 @@ def _relabelling_check(
     name = f"theory-{cipher}-index"
     if sent is None or captured is None:
         return _missing(name, f"`make {cipher}`")
-    plain = index_of_coincidence(to_symbols("".join(sent.messages)), LETTERS)
-    cipher_index = index_of_coincidence(to_symbols("".join(captured)), LETTERS)
+    plain_text, cipher_text = "".join(sent.messages), "".join(captured)
+    # With under two letters there is no index, and equality of nothing
+    # is not evidence.
+    if len(plain_text) < 2 or len(cipher_text) < 2:
+        return Check(name, False, "no text to measure: the session or capture is empty")
+    plain = index_of_coincidence(to_symbols(plain_text), LETTERS)
+    cipher_index = index_of_coincidence(to_symbols(cipher_text), LETTERS)
     # The index is built from integer counts, and relabelling letters
     # only permutes the counts, so the two values are exactly equal.
     return Check(
