@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+import struct
 
 import pytest
 
@@ -11,6 +12,7 @@ from app.logging_setup import Logger
 from app.net.alice import Receipt, send_session
 from app.net.conftest import Serve
 from app.net.frames import open_streams, read_frame, write_frame
+from app.net.listener import open_listener
 
 _HOST = "127.0.0.1"
 
@@ -76,3 +78,27 @@ def test_sender_refuses_non_letter_ciphertext(log: Logger) -> None:
     # Property: only A-Z ever goes on the wire.
     with pytest.raises(FrameError):
         send_session("caesar", ("abc",), host=_HOST, port=1, log=log)
+
+
+def test_connection_reset_before_the_receipt_raises(serve: Serve, log: Logger) -> None:
+    # Property: a TCP reset (not a clean close) is still a FrameError.
+    def handle(connection: socket.socket) -> None:
+        read_frame(connection.makefile("rb"))
+        # SO_LINGER with a zero timeout makes close() send RST, not FIN.
+        connection.setsockopt(
+            socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)
+        )
+        connection.close()
+
+    port = serve(handle)
+    with pytest.raises(FrameError, match="before a receipt"):
+        send_session("caesar", ("ABC",), host=_HOST, port=port, log=log)
+
+
+def test_refused_connection_raises_a_frame_error(log: Logger) -> None:
+    # Property: nothing listening is reported as a dropped channel.
+    dead = open_listener(0)
+    port = int(dead.getsockname()[1])
+    dead.close()
+    with pytest.raises(FrameError, match="is the relay running"):
+        send_session("caesar", ("ABC",), host=_HOST, port=port, log=log)

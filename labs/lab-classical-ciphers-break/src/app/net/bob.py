@@ -86,4 +86,6 @@ def handle_session(connection: socket.socket, *, keys_dir: Path, log: Logger) ->
 def serve_receiver(*, port: int, keys_dir: Path, log: Logger) -> None:
     """Receives sessions forever, one at a time."""
     handle = partial(handle_session, keys_dir=keys_dir, log=log)
-    accept_loop(open_listener(port), handle, log=log)
+    # The with block closes the listening socket however the loop ends.
+    with open_listener(port) as listener:
+        accept_loop(listener, handle, log=log)

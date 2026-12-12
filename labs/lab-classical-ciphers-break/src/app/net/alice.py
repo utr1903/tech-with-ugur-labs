@@ -30,6 +30,29 @@ class Receipt:
     matched: int
 
 
+def _exchange(
+    cipher: str, frames: Sequence[str], *, host: str, port: int
+) -> tuple[int, int]:
+    """Runs the session on the wire; returns the receipt's two counts."""
+    try:
+        with socket.create_connection((host, port), timeout=SESSION_TIMEOUT) as sock:
+            incoming, outgoing = open_streams(sock)
+            write_frame(outgoing, encode_hello(cipher))
+            for frame in frames:
+                write_frame(outgoing, frame.encode("ascii"))
+            # Half-close says "that was everything" yet keeps the
+            # connection open for the receipt.
+            sock.shutdown(socket.SHUT_WR)
+            return parse_receipt(read_required(incoming, "receipt"))
+    except OSError as err:
+        # A refused, reset, broken or timed-out connection all mean the
+        # receipt never came; the reader needs one actionable message.
+        raise FrameError(
+            "the channel closed before a receipt arrived: is the relay "
+            "running, and did the receiver accept the session?"
+        ) from err
+
+
 def send_session(
     cipher: str,
     ciphertexts: Sequence[str],
@@ -45,15 +68,7 @@ def send_session(
     frames = [check_ciphertext(text.encode("ascii", "replace")) for text in ciphertexts]
     try:
         log.info("Sending session...", cipher=cipher, messages=len(frames), port=port)
-        with socket.create_connection((host, port), timeout=SESSION_TIMEOUT) as sock:
-            incoming, outgoing = open_streams(sock)
-            write_frame(outgoing, encode_hello(cipher))
-            for frame in frames:
-                write_frame(outgoing, frame.encode("ascii"))
-            # Half-close says "that was everything" yet keeps the
-            # connection open for the receipt.
-            sock.shutdown(socket.SHUT_WR)
-            received, matched = parse_receipt(read_required(incoming, "receipt"))
+        received, matched = _exchange(cipher, frames, host=host, port=port)
     except Exception:
         log.exception("Sending session failed.", cipher=cipher, port=port)
         raise

@@ -83,4 +83,6 @@ def serve_relay(
         capture_dir=capture_dir,
         log=log,
     )
-    accept_loop(open_listener(listen_port), handle, log=log)
+    # The with block closes the listening socket however the loop ends.
+    with open_listener(listen_port) as listener:
+        accept_loop(listener, handle, log=log)

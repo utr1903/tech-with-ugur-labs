@@ -6,12 +6,18 @@ failed session, so the loop lives here once.
 
 from __future__ import annotations
 
-import contextlib
 import socket
+import time
 from collections.abc import Callable
 
 from app.logging_setup import Logger
 from app.net.protocol import SESSION_TIMEOUT
+
+# fileno() of a closed socket.
+_CLOSED = -1
+
+# Seconds to wait after a failed accept before trying again.
+_ACCEPT_RETRY_SECONDS = 0.1
 
 
 def open_listener(port: int) -> socket.socket:
@@ -33,17 +39,42 @@ def accept_loop(
     log: Logger,
 ) -> None:
     """Serves sessions one at a time until the listener is closed."""
+    # A listener closed before the loop starts has no address to report,
+    # and is simply a server that was already asked to stop.
+    if listener.fileno() == _CLOSED:
+        return
     log.info("Serving sessions...", port=listener.getsockname()[1])
     while True:
         try:
             connection, peer = listener.accept()
         except OSError:
-            # Closing the listener is how a server is asked to stop.
-            return
+            # A closed listener is how a server is asked to stop; any
+            # other accept failure (a connection reset before accept,
+            # no free file descriptors) is transient and must not
+            # silently end a server that is meant to run forever.
+            if listener.fileno() == _CLOSED:
+                return
+            log.exception("Accepting session failed.")
+            # Back off so a persistent fault cannot spin the CPU.
+            time.sleep(_ACCEPT_RETRY_SECONDS)
+            continue
         # A silent peer must not hold the only session slot forever.
         connection.settimeout(SESSION_TIMEOUT)
-        with connection, contextlib.suppress(Exception):
-            # `handle` logs its own failure, so the loop only has to
-            # survive it and take the next connection.
-            log.info("Session accepted.", peer=f"{peer[0]}:{peer[1]}")
-            handle(connection)
+        with connection:
+            _serve_one(connection, peer, handle, log)
+
+
+def _serve_one(
+    connection: socket.socket,
+    peer: tuple[str, int],
+    handle: Callable[[socket.socket], None],
+    log: Logger,
+) -> None:
+    """Runs one session, so that its failure cannot stop the loop."""
+    try:
+        log.info("Session accepted.", peer=f"{peer[0]}:{peer[1]}")
+        handle(connection)
+    except Exception:
+        # The handler's own operation boundary has already logged the
+        # traceback once; this line records that the loop carried on.
+        log.warning("Session dropped, serving the next one.")
