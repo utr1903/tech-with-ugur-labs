@@ -17,8 +17,22 @@ from app.verify.compose_model import Service, mounts_of, parse_services, volume_
 # Eve's output folder: the only mount of hers that may be writable.
 _FINDINGS = "findings"
 
-# Names that would hand Eve the plaintext.
-_PLAINTEXT = ("messages.txt", "sample-folder")
+# Names that would hand Eve the plaintext; "corpus" catches a bind of
+# the whole folder that holds the message source.
+_PLAINTEXT = ("messages.txt", "sample-folder", "corpus")
+
+# Eve's whole filesystem access: volume name -> must it be read-only.
+_EVE_MOUNTS = {"capture": True, "disk": True, "findings": False}
+
+# The only environment variables Eve may have: the log level and the
+# folders and files the app reads, none of which carries a secret.
+_EVE_ENVIRONMENT = (
+    "LOG_LEVEL",
+    "CAPTURE_DIR",
+    "DISK_DIR",
+    "FINDINGS_DIR",
+    "STATISTICS_FILE",
+)
 
 
 def _verdict(name: str, problems: list[str], fine: str) -> Check:
@@ -57,33 +71,73 @@ def _no_plaintext(eve: Service) -> Check:
 
 
 def _no_seed(eve: Service) -> Check:
-    """Checks that no environment entry or command word of Eve's names a seed."""
+    """Checks that no command, entrypoint or environment entry names a seed."""
     # A seed would let her regenerate every key, so it must not appear anywhere.
     bad = [w.split("=")[0] for w in eve.words if "seed" in w.lower()]
     return _verdict("eve-no-seed", [f"{w} mentions a seed" for w in bad], "no seed")
 
 
 def _no_network(eve: Service) -> Check:
-    """Checks that Eve has no network."""
+    """Checks that Eve has no network and publishes no port."""
     # Without a network she cannot ask alice, bob or anyone else for help.
     mode = eve.network_mode
+    problems = [] if mode == "none" else [f"network_mode is {mode!r}, not 'none'"]
+    problems += [f"has {f}" for f in eve.inherited if f in ("networks", "ports")]
+    return _verdict("eve-no-network", problems, "network_mode is none")
+
+
+def _no_inheritance(eve: Service) -> Check:
+    """Checks that Eve borrows no access from another service or a file."""
+    # `volumes_from` would copy alice's keys mount; secrets, configs and
+    # env files would bring in values that are not in her listed settings.
+    problems = [f"has {f}" for f in eve.inherited if f not in ("networks", "ports")]
+    return _verdict("eve-no-inherited-access", problems, "nothing inherited")
+
+
+def _environment(eve: Service) -> Check:
+    """Checks that Eve's environment holds only allow-listed variables."""
+    bad = [n for n in eve.env_names if n not in _EVE_ENVIRONMENT]
     return _verdict(
-        "eve-no-network",
-        [] if mode == "none" else [f"network_mode is {mode!r}, not 'none'"],
-        "network_mode is none",
+        "eve-environment-allow-list",
+        [f"{n} is not allowed" for n in bad],
+        "only log level and path settings",
+    )
+
+
+def _mount_allow_list(eve: Service, config: Mapping[str, object]) -> Check:
+    """Checks that Eve has exactly the capture, disk and findings volumes."""
+    # An allow-list, not a deny-list: any bind, tmpfs or other volume is
+    # a leak by default, whatever it is called or wherever it points.
+    wanted = {
+        name: (volume_names(config, name), read_only)
+        for name, read_only in _EVE_MOUNTS.items()
+    }
+    problems: list[str] = []
+    seen: set[str] = set()
+    for mount in eve.mounts:
+        match = next(
+            (n for n, (names, _) in wanted.items() if mount.source in names), None
+        )
+        if mount.type != "volume" or match is None or match in seen:
+            problems.append(f"{mount.type or '?'} mount {mount.target} is not allowed")
+            continue
+        seen.add(match)
+        if mount.read_only != wanted[match][1]:
+            problems.append(f"{match} has the wrong access mode")
+    problems += [f"{n} is not mounted" for n in wanted if n not in seen]
+    return _verdict(
+        "eve-mounts-allow-list",
+        problems,
+        "capture and disk read-only, findings writable",
     )
 
 
 def _inputs_read_only(eve: Service, names: frozenset[str]) -> Check:
     """Checks that every mount of Eve's except the findings is read-only."""
-    # A writable input would let her alter the evidence the verifier judges.
-    bad = [
-        m.target
-        for m in eve.mounts
-        if not m.read_only
-        and m.source not in names
-        and not m.target.endswith(_FINDINGS)
-    ]
+    # The findings exemption goes by the volume's own name, never by a
+    # target path that any mount could imitate. A writable input would
+    # let her alter the evidence the verifier judges.
+    bad = [m.target for m in eve.mounts if not m.read_only and m.source not in names]
     return _verdict(
         "eve-inputs-read-only",
         [f"{t} is writable" for t in bad],
@@ -126,6 +180,9 @@ def check_isolation(config: Mapping[str, object]) -> tuple[Check, ...]:
         _no_plaintext(eve),
         _no_seed(eve),
         _no_network(eve),
+        _no_inheritance(eve),
+        _environment(eve),
+        _mount_allow_list(eve, config),
         _inputs_read_only(eve, findings),
         _findings_holders(services, config),
         _no_keys("wire", services, config),

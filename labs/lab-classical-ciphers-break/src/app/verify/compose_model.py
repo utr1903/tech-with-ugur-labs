@@ -20,6 +20,7 @@ from app.errors import VerificationError
 class Mount:
     """One mount of a service as Compose renders it."""
 
+    type: str
     source: str
     target: str
     read_only: bool
@@ -31,6 +32,9 @@ class Service:
 
     network_mode: str | None
     words: tuple[str, ...]
+    argv: tuple[str, ...]
+    env_names: tuple[str, ...]
+    inherited: tuple[str, ...]
     mounts: tuple[Mount, ...]
 
 
@@ -57,13 +61,31 @@ def _mount(raw: object, where: str) -> Mount:
     source, target = entry.get("source", ""), entry.get("target")
     if not isinstance(source, str) or not isinstance(target, str):
         raise VerificationError(f"a volume of {where} lacks a text source or target")
-    return Mount(source, target, entry.get("read_only") is True)
+    kind = entry.get("type", "")
+    return Mount(
+        kind if isinstance(kind, str) else "",
+        source,
+        target,
+        entry.get("read_only") is True,
+    )
 
 
-def _words(raw: Mapping[str, object], where: str) -> tuple[str, ...]:
-    """Collects every environment name and value and command element."""
-    env = _mapping(raw.get("environment") or {}, f"environment of {where}")
-    words = [f"{k}={v}" for k, v in env.items()]
+# Fields that hand a service access it did not list in its own volumes
+# or that open a way out of its sandbox.
+_INHERITING_FIELDS = (
+    "volumes_from",
+    "secrets",
+    "configs",
+    "extends",
+    "env_file",
+    "ports",
+    "networks",
+)
+
+
+def _argv(raw: Mapping[str, object]) -> tuple[str, ...]:
+    """Collects every element of the command and the entrypoint."""
+    words: list[str] = []
     for field in ("command", "entrypoint"):
         value = raw.get(field)
         # Compose renders a command as a list, but a plain string is legal.
@@ -76,8 +98,16 @@ def _service(raw: object, name: str) -> Service:
     """Parses one service of the rendered configuration."""
     entry = _mapping(raw, f"service {name}")
     mode = entry.get("network_mode")
-    mounts = tuple(_mount(v, name) for v in _sequence(entry.get("volumes"), name))
-    return Service(mode if isinstance(mode, str) else None, _words(entry, name), mounts)
+    env = _mapping(entry.get("environment") or {}, f"environment of {name}")
+    argv = _argv(entry)
+    return Service(
+        mode if isinstance(mode, str) else None,
+        tuple(f"{k}={v}" for k, v in env.items()) + argv,
+        argv,
+        tuple(env),
+        tuple(f for f in _INHERITING_FIELDS if entry.get(f)),
+        tuple(_mount(v, name) for v in _sequence(entry.get("volumes"), name)),
+    )
 
 
 def parse_services(config: Mapping[str, object]) -> dict[str, Service]:

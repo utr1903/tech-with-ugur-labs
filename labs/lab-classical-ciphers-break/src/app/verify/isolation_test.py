@@ -138,7 +138,30 @@ def _wire_mounts_keys(config: Config) -> None:
     _volumes(config, "wire").append(_mount("keys", read_only=True))
 
 
+def _writable_lookalike(config: Config) -> None:
+    """A fault: a writable foreign mount whose target merely ends in findings."""
+    _volumes(config, "eve").append(
+        {**_mount("x", read_only=False, source="elsewhere"), "target": "/x/findings"}
+    )
+
+
 _FAULTS: dict[str, Callable[[Config], None]] = {
+    "volumes_from": _set_eve("volumes_from", ["alice"]),
+    "secrets": _set_eve("secrets", ["token"]),
+    "configs": _set_eve("configs", ["settings"]),
+    "env_file": _set_eve("env_file", [".env"]),
+    "ports": _set_eve("ports", [{"target": 80, "published": "8080"}]),
+    "networks": _set_eve("networks", {"lab": None}),
+    "bind_corpus_folder": _add_eve_volume(_bind("corpus", "/x")),
+    "bind_keys_data_dir": _add_eve_volume(
+        _bind("var/lib/docker/volumes/classical-ciphers_keys/_data", "/x")
+    ),
+    "other_volume": _add_eve_volume(_mount("scratch", read_only=True)),
+    "tmpfs": _add_eve_volume({"type": "tmpfs", "target": "/tmp"}),
+    "duplicate_findings": _add_eve_volume(_mount("findings", read_only=False)),
+    "foreign_env_var": _set_eve("environment", {"LOG_LEVEL": "x", "TOKEN": "y"}),
+    "seed_upper_in_entrypoint": _set_eve("entrypoint", ["app", "--SEED=1"]),
+    "writable_lookalike": _writable_lookalike,
     "keys_volume": _add_eve_volume(_mount("keys", read_only=True)),
     "keys_by_project_name": _add_eve_volume(
         _mount("secrets", read_only=True, source="classical-ciphers_keys")
@@ -160,7 +183,7 @@ _FAULTS: dict[str, Callable[[Config], None]] = {
 def test_isolation_passes_on_the_real_compose_shape() -> None:
     # Property: the lab's own configuration passes every isolation check.
     checks = check_isolation(_real())
-    assert len(checks) >= 7
+    assert len(checks) == 10
     assert _failed(checks) == set()
 
 
@@ -175,9 +198,25 @@ def test_isolation_passes_on_the_real_compose_shape() -> None:
         ("seed_command", "eve-no-seed"),
         ("network", "eve-no-network"),
         ("rw_capture", "eve-inputs-read-only"),
+        ("rw_capture", "eve-mounts-allow-list"),
         ("findings_elsewhere", "findings-only-eve-and-verifier"),
         ("verifier_rw_findings", "findings-only-eve-and-verifier"),
         ("wire_keys", "wire-no-keys-volume"),
+        ("volumes_from", "eve-no-inherited-access"),
+        ("secrets", "eve-no-inherited-access"),
+        ("configs", "eve-no-inherited-access"),
+        ("env_file", "eve-no-inherited-access"),
+        ("ports", "eve-no-network"),
+        ("networks", "eve-no-network"),
+        ("bind_corpus_folder", "eve-mounts-allow-list"),
+        ("bind_corpus_folder", "eve-no-plaintext-mount"),
+        ("bind_keys_data_dir", "eve-mounts-allow-list"),
+        ("other_volume", "eve-mounts-allow-list"),
+        ("tmpfs", "eve-mounts-allow-list"),
+        ("duplicate_findings", "eve-mounts-allow-list"),
+        ("foreign_env_var", "eve-environment-allow-list"),
+        ("seed_upper_in_entrypoint", "eve-no-seed"),
+        ("writable_lookalike", "eve-inputs-read-only"),
     ],
 )
 def test_isolation_catches_each_leak(fault: str, failing: str) -> None:

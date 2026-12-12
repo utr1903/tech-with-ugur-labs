@@ -20,12 +20,8 @@ _ISOLATED = {
         "eve": {
             "network_mode": "none",
             "volumes": [
-                {
-                    "type": "volume",
-                    "source": "findings",
-                    "target": "/app/findings",
-                    "read_only": False,
-                }
+                {"type": "volume", "source": n, "target": f"/app/{n}", "read_only": ro}
+                for n, ro in (("capture", True), ("disk", True), ("findings", False))
             ],
         },
         "wire": {"volumes": []},
@@ -114,7 +110,7 @@ def test_check_isolation_passes_a_sound_configuration(
     # Property: a sound configuration on stdin passes every isolation check.
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(_ISOLATED)))
     assert invoke(settings, "check-isolation") == 0
-    assert "7 of 7 checks passed" in capsys.readouterr().out
+    assert "10 of 10 checks passed" in capsys.readouterr().out
 
 
 def test_check_isolation_rejects_input_that_is_not_json(
