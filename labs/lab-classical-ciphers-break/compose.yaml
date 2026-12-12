@@ -2,7 +2,108 @@
 # from every other lab on the same machine.
 name: classical-ciphers
 
+# Every role is built from the same Dockerfile (the builds are cached
+# after the first): what differs between alice, bob, wire, vault, eve
+# and the verifier is only what each may mount and see.
+x-app: &app
+  build:
+    context: .
+    target: runtime
+  # Quiet by default so a failed step shows the reader one line;
+  # LOG_LEVEL=info in the shell shows the JSON log of a step.
+  environment: &app-environment
+    LOG_LEVEL: ${LOG_LEVEL:-critical}
+
 services:
+  # Bob, the receiver. Starts with `docker compose up -d`.
+  bob:
+    <<: *app
+    command: ["app", "listen"]
+    environment:
+      # Long-running: its JSON log is read with `docker compose logs bob`.
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks: [lab]
+    volumes:
+      # Read-only: bob only reads the keys and alice's sent record.
+      - keys:/app/keys:ro
+
+  # The wire, a relay that Eve can tap. Starts with `up -d`. It holds
+  # no keys: it sees ciphertext only, like a real network.
+  wire:
+    <<: *app
+    command: ["app", "relay"]
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on: [bob]
+    networks: [lab]
+    volumes:
+      # Read-write: the one place the captured ciphertext is written.
+      - capture:/app/capture
+
+  # Alice, the sender. A one-shot step: `docker compose run alice ...`.
+  alice:
+    <<: *app
+    profiles: ["steps"]
+    depends_on: [wire]
+    networks: [lab]
+    volumes:
+      # Read-write: alice draws the keys and records what she sent.
+      - keys:/app/keys
+      # Read-only: the book her messages are cut from.
+      - ./corpus/messages.txt:/app/corpus/messages.txt:ro
+
+  # The vault, which seals a folder into encrypted disk images.
+  vault:
+    <<: *app
+    profiles: ["steps"]
+    # Needs no network: it only reads keys and files and writes images.
+    network_mode: none
+    volumes:
+      # Read-only: the vault uses the keys but never changes them.
+      - keys:/app/keys:ro
+      # Read-write: where the sealed images are written.
+      - disk:/app/disk
+      # Read-only: the folder to seal is only ever read.
+      - ./sample-folder:/app/sample-folder:ro
+
+  # Eve, the attacker. She sees what a real attacker could: ciphertext
+  # on the wire and a stolen disk image. No keys, no plaintext, no seed.
+  eve:
+    <<: *app
+    profiles: ["steps"]
+    # No network at all: she cannot reach alice, bob or the keys.
+    network_mode: none
+    volumes:
+      # Read-only and safe: the capture holds ciphertext only, exactly
+      # what anyone tapping the wire would see, and she cannot alter it.
+      - capture:/app/capture:ro
+      # Read-only and safe: a stolen disk holds only sealed bytes, and
+      # she cannot alter the image she is attacking.
+      - disk:/app/disk:ro
+      # Read-write and safe: her own output; it holds her guesses and
+      # nothing she was not already allowed to compute from the above.
+      - findings:/app/findings
+    # Deliberately absent: the keys volume, ./corpus/messages.txt (the
+    # plaintext source), ./sample-folder (the plaintext files) and any
+    # seed. Eve's statistics come from the image's public corpus copy.
+
+  # The verifier, which compares Eve's findings with the truth. It is
+  # the only role allowed to see both sides.
+  verifier:
+    <<: *app
+    profiles: ["steps"]
+    network_mode: none
+    volumes:
+      # Everything below is read-only: the verifier judges, never alters.
+      - keys:/app/keys:ro
+      - capture:/app/capture:ro
+      - disk:/app/disk:ro
+      - findings:/app/findings:ro
+      - ./corpus/messages.txt:/app/corpus/messages.txt:ro
+      - ./sample-folder:/app/sample-folder:ro
+      # Read-write: the one place the verifier writes its report.
+      - ./output:/app/output
+
   # The quality gate: every check must pass, in this order.
   test:
     # "steps" profile: started only on request, never by a plain `up`.
@@ -34,3 +135,19 @@ services:
         uv run --no-sync mypy &&
         uv run --no-sync deptry src &&
         uv run --no-sync pytest
+
+networks:
+  # The only network: internal means no route to the outside world, so
+  # nothing in the lab can reach the internet.
+  lab:
+    internal: true
+
+volumes:
+  # Secrets: alice writes, bob and the vault read.
+  keys:
+  # What the wire recorded; Eve reads it.
+  capture:
+  # The sealed disk images; Eve reads them.
+  disk:
+  # Eve's results; the verifier reads them.
+  findings:

@@ -87,3 +87,22 @@ def archive() -> bytes:
     # Packed outside any test, so reset structlog before it writes.
     structlog.reset_defaults()
     return pack_folder(folder, log=get_logger())
+
+
+@pytest.fixture(scope="session")
+def statistics_file() -> Path:
+    """The statistics corpus the attacks learn English from."""
+    return _corpus_file(load_settings().statistics_file, "statistics.txt")
+
+
+@pytest.fixture(scope="session")
+def messages_file() -> Path:
+    """The file the sender's messages are cut from."""
+    return _corpus_file(load_settings().messages_file, "messages.txt")
+
+
+@pytest.fixture(scope="session")
+def sample_folder() -> Path:
+    """The folder the vault seals."""
+    configured = load_settings().sample_dir
+    return configured if configured.exists() else _LAB / "sample-folder"

@@ -7,16 +7,18 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Callable
 
+from app.commands import break_network, keys, listen, relay, seal, send
+from app.commands import open as open_command
 from app.errors import LabError
-from app.logging_setup import Logger, configure_logging, install_global_error_handlers
+from app.logging_setup import configure_logging, install_global_error_handlers
 from app.output import write_line
+from app.settings import load_settings
 
 APP_NAME = "classical-ciphers-break"
 
-# Each lecture step registers its command here by name.
-COMMANDS: dict[str, Callable[[Logger], None]] = {}
+# Each module registers its own command; the order is the lecture's.
+COMMAND_MODULES = (keys, listen, relay, send, seal, open_command, break_network)
 
 
 def main() -> int:
@@ -28,14 +30,14 @@ def main() -> int:
     # One sub-command per lecture step.
     parser = argparse.ArgumentParser(prog="app")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name in COMMANDS:
-        subparsers.add_parser(name)
+    for module in COMMAND_MODULES:
+        module.register(subparsers)
     args = parser.parse_args()
 
     # The only place an exception becomes an exit code: the reader sees
     # one plain line and the log keeps the structured detail.
     try:
-        COMMANDS[args.command](log)
+        args.run(args, settings=load_settings(), log=log)
     except LabError as err:
         log.exception("Command failed.", command=args.command)
         write_line(f"The command '{args.command}' failed: {err}")

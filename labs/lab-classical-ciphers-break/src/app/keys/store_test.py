@@ -9,7 +9,14 @@ import pytest
 
 from app.errors import KeyStoreError
 from app.keys.generate import generate_keys
-from app.keys.store import Sent, load_keys, load_sent, save_keys, save_sent
+from app.keys.store import (
+    Sent,
+    forget_sent,
+    load_keys,
+    load_sent,
+    save_keys,
+    save_sent,
+)
 from app.logging_setup import Logger
 
 
@@ -72,3 +79,13 @@ def test_load_sent_malformed_names_the_cipher_step(tmp_path: Path, log: Logger) 
     )
     with pytest.raises(KeyStoreError, match="make caesar"):
         load_sent("caesar", tmp_path, log=log)
+
+
+def test_forget_sent_removes_records_but_keeps_keys(
+    tmp_path: Path, log: Logger
+) -> None:
+    # Property: only sent records go; the key file stays.
+    save_keys(generate_keys(1), tmp_path, log=log)
+    save_sent("caesar", ("AB",), (3,), tmp_path, log=log)
+    assert forget_sent(tmp_path, log=log) == 1
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["keys.json"]

@@ -21,7 +21,10 @@ COPY src ./src
 COPY corpus/statistics.txt ./corpus/statistics.txt
 # Install the app itself on top of the cached dependencies.
 RUN uv sync --locked --no-dev
-CMD ["uv", "run", "--no-sync", "app"]
+# Put the app on PATH so a service can run `app <command>` directly,
+# without `uv run` re-checking the environment on every step.
+ENV PATH="/app/.venv/bin:$PATH"
+CMD ["app"]
 
 # --- dev: the runtime image plus the quality tools --------------------
 FROM runtime AS dev

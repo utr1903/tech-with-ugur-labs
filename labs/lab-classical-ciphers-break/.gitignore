@@ -1,5 +1,7 @@
 .venv/
-output/
+# Reports land here; only the placeholder that keeps the folder is tracked.
+output/*
+!output/.gitkeep
 __pycache__/
 .pytest_cache/
 .mypy_cache/

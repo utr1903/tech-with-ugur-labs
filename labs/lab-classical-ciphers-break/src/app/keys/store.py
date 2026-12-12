@@ -167,3 +167,19 @@ def load_sent(cipher: str, directory: Path, *, log: Logger) -> Sent:
     else:
         log.info("Loading sent messages succeeded.", path=str(path))
         return sent
+
+
+def forget_sent(directory: Path, *, log: Logger) -> int:
+    """Deletes every sent record in `directory`; returns how many went."""
+    try:
+        log.info("Forgetting sent records...", directory=str(directory))
+        # Records made under older keys would never match the new keys.
+        stale = sorted(directory.glob("sent-*.json"))
+        for path in stale:
+            path.unlink()
+    except Exception:
+        log.exception("Forgetting sent records failed.", directory=str(directory))
+        raise
+    else:
+        log.info("Forgetting sent records succeeded.", removed=len(stale))
+        return len(stale)

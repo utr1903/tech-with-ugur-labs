@@ -1,0 +1,66 @@
+"""Checks for the send step."""
+
+from __future__ import annotations
+
+import argparse
+
+import pytest
+
+from app.commands import send
+from app.commands.conftest import Invoke
+from app.errors import VerificationError
+from app.keys.generate import generate_keys
+from app.keys.store import load_sent
+from app.logging_setup import Logger
+from app.net.alice import Receipt
+from app.settings import Settings
+from app.tuning import CONTROL_LETTERS, MESSAGE_COUNT
+
+
+def test_send_prints_receipt_and_never_a_key(
+    live: Settings,
+    invoke: Invoke,
+    log: Logger,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: every message matches at bob, and the output shows no key.
+    invoke(live, "keys", "--seed", "3")
+    capsys.readouterr()
+    assert invoke(live, "send", "vigenere") == 0
+    out = capsys.readouterr().out
+    assert f"received {MESSAGE_COUNT}, matched {MESSAGE_COUNT}" in out
+    key = generate_keys(3).vigenere
+    assert " ".join(str(k) for k in key) not in out
+    assert len(load_sent("vigenere", live.keys_dir, log=log).messages) == MESSAGE_COUNT
+
+
+def test_send_control_uses_key_as_long_as_message(
+    live: Settings, invoke: Invoke, log: Logger
+) -> None:
+    # Property: the control is one message under a one-time key of its own length.
+    invoke(live, "keys", "--seed", "3")
+    assert invoke(live, "send", "control") == 0
+    sent = load_sent("control", live.keys_dir, log=log)
+    assert len(sent.messages) == 1
+    assert len(sent.messages[0]) == len(sent.key) == CONTROL_LETTERS
+
+
+def test_send_without_keys_names_the_keys_step(
+    settings: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: no keys is one reader line naming `make keys`, exit code 1.
+    assert invoke(settings, "send", "caesar") == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1
+    assert "make keys" in lines[0]
+
+
+def test_send_fails_when_bob_matches_too_few(
+    live: Settings, invoke: Invoke, log: Logger, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Property: a receipt with fewer matches than messages sent is a VerificationError.
+    invoke(live, "keys", "--seed", "3")
+    monkeypatch.setattr(send, "send_session", lambda *_a, **_k: Receipt(20, 19))
+    args = argparse.Namespace(command="send", cipher="caesar")
+    with pytest.raises(VerificationError):
+        send.run(args, settings=live, log=log)
