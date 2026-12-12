@@ -24,7 +24,7 @@ def counts(symbols: Sequence[int], n: int) -> tuple[int, ...]:
     """Returns n_i, how often each symbol i in 0..n-1 occurs in `symbols`."""
     # A symbol outside 0..n-1 would index past the tally, so refuse it.
     check_symbols(symbols, n)
-    # One counter per symbol, all starting at zero.
+    # Counts only ever go up, so every symbol's counter must begin at zero.
     tally = [0] * n
     # n_i = number of positions j with symbols_j = i
     for s in symbols:

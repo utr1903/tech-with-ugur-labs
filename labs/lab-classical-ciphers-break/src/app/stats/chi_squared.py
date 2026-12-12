@@ -24,7 +24,7 @@ def chi_squared(observed: Sequence[int], model: LetterModel) -> float:
     total = sum(observed)
     if total == 0:
         raise AttackError("chi-squared needs at least one observation")
-    # Running sum of the per-letter distances, starting at zero.
+    # The distance is a sum of non-negative terms, so it grows from zero.
     score = 0.0
     for count, p in zip(observed, model.probabilities, strict=True):
         # E_i = N * p_i, the count English would give for letter i.

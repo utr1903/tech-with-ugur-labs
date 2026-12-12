@@ -21,22 +21,26 @@ def index_of_coincidence(symbols: Sequence[int], n: int) -> float:
         raise AttackError("the index of coincidence needs at least two symbols")
     # Sum the integers first and divide once, so the result is exact
     # for any relabelling of the letters.
-    pairs = sum(c * (c - 1) for c in counts(symbols, n))
+    matches = sum(c * (c - 1) for c in counts(symbols, n))
     # kappa = sum_i n_i (n_i - 1) / (N (N - 1))
-    return pairs / (total * (total - 1))
+    return matches / (total * (total - 1))
 
 
 def expected_index(length: int, period: int, kappa_plain: float, n: int) -> float:
     """Predicts the index of a Vigenere text of key length `period`."""
+    # The formula divides by L(N-1), which needs at least two letters.
+    if length < 2:
+        raise AttackError(f"a text of {length} letters has no pair of positions")
     # Positions L apart share a key letter; the period must fit the text.
-    if not 1 <= period <= length or length < 2:
+    if not 1 <= period <= length:
         raise AttackError(
             f"period {period} is not between 1 and the text length {length}"
         )
-    pairs = period * (length - 1)
+    # L(N-1) is the shared denominator of both shares below.
+    denominator = period * (length - 1)
     # Same key letter: the pair matches like English, with kappa_plain.
-    same = (length - period) / pairs
+    same = (length - period) / denominator
     # Different key letters: the pair matches like random text, with 1/n.
-    different = (period - 1) * length / pairs
+    different = (period - 1) * length / denominator
     # E[kappa] = (N-L)/(L(N-1)) kappa_plain + (L-1)N/(L(N-1)) (1/n)
     return same * kappa_plain + different * (1 / n)

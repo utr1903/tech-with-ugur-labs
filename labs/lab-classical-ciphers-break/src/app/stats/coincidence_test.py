@@ -65,3 +65,9 @@ def test_expected_index_rejects_impossible_period() -> None:
 def test_corpus_index_is_english(english: English) -> None:
     # Property: the corpus index matches the textbook value for English.
     assert abs(english.index - ENGLISH_IC) <= ENGLISH_IC_TOLERANCE
+
+
+def test_expected_index_rejects_a_text_without_pairs() -> None:
+    # Property: fewer than two letters has no pair, whatever the period.
+    with pytest.raises(AttackError, match="no pair"):
+        expected_index(1, 1, 0.0667, 26)

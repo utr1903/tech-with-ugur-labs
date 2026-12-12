@@ -8,9 +8,9 @@ import random
 import pytest
 
 from app.ciphers.alphabet import normalise, to_symbols
-from app.errors import AttackError
+from app.errors import AttackError, CipherError
 from app.stats.english import English
-from app.stats.ngrams import build_ngram_model, fitness
+from app.stats.ngrams import NgramModel, build_ngram_model, fitness
 
 
 def test_model_is_indexed_by_base_26_number() -> None:
@@ -52,16 +52,21 @@ def test_short_input_is_refused() -> None:
 def test_symbols_outside_the_letters_are_refused() -> None:
     # Property: the base-26 index is only meaningful for symbols 0..25.
     model = build_ngram_model(to_symbols("ABAB"), 2)
-    with pytest.raises(AttackError):
+    with pytest.raises(CipherError):
         fitness((0, 26), model)
-    with pytest.raises(AttackError):
+    with pytest.raises(CipherError):
         fitness((-1, 0), model)
+    with pytest.raises(CipherError):
+        build_ngram_model((0, 26, 1), 2)
 
 
 def test_order_must_be_positive() -> None:
     # Property: an n-gram has at least one letter.
     with pytest.raises(AttackError):
         build_ngram_model(to_symbols("ABAB"), 0)
+    # A model that was built by hand with order 0 is refused by fitness too.
+    with pytest.raises(AttackError):
+        fitness((0, 1), NgramModel(0, (), 0.0))
 
 
 def test_fitness_prefers_english_to_shuffled_text(

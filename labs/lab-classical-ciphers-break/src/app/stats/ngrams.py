@@ -10,7 +10,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from app.ciphers.alphabet import LETTERS
+from app.ciphers.alphabet import LETTERS, check_symbols
 from app.errors import AttackError
 
 # An n-gram never seen is given this share of one occurrence, so it
@@ -27,11 +27,14 @@ class NgramModel:
     floor: float
 
 
-def _check_letters(symbols: Sequence[int]) -> None:
-    """Raises `AttackError` unless every symbol is one of the 26 letters."""
-    # The base-26 index below is only valid for digits 0..25.
-    if min(symbols) < 0 or max(symbols) >= LETTERS:
-        raise AttackError("n-gram scoring accepts only the symbols 0..25")
+def _prime(symbols: Sequence[int], order: int) -> int:
+    """Reads the first order-1 letters as the digits of a rolling index."""
+    # The rolling index needs the leading letters before the first full
+    # window exists; both the model and the score start from this value.
+    index = 0
+    for s in symbols[: order - 1]:
+        index = index * LETTERS + s
+    return index
 
 
 def build_ngram_model(symbols: Sequence[int], order: int) -> NgramModel:
@@ -43,16 +46,14 @@ def build_ngram_model(symbols: Sequence[int], order: int) -> NgramModel:
     if len(symbols) < order:
         raise AttackError(f"{len(symbols)} letters hold no {order}-gram")
     # Reject non-letters now: they would corrupt the base-26 index.
-    _check_letters(symbols)
-    # One slot per possible n-gram, 26^order of them, all starting at 0.
+    check_symbols(symbols, LETTERS)
+    # One slot per possible n-gram, 26^order of them; a count is only
+    # ever added to, so every slot must begin at zero.
     size = LETTERS**order
     tally = [0] * size
     # 26^(order-1) is the value of the oldest letter's place in the index.
-    # The first order-1 letters are then read as digits of the rolling index.
     top = LETTERS ** (order - 1)
-    index = 0
-    for s in symbols[: order - 1]:
-        index = index * LETTERS + s
+    index = _prime(symbols, order)
     # index = (index mod 26^(order-1)) * 26 + s: drop the oldest letter,
     # append the newest.
     for s in symbols[order - 1 :]:
@@ -73,20 +74,20 @@ def fitness(symbols: Sequence[int], model: NgramModel) -> float:
     """Scores a text as the sum of the log-probabilities of its n-grams."""
     # The model fixes the window length, so the text is read in that size.
     order = model.order
+    # An order below 1 has no window and would corrupt the index maths.
+    if order < 1:
+        raise AttackError(f"n-gram order must be at least 1, got {order}")
     # With fewer letters than the order there is no window to score.
     if len(symbols) < order:
         raise AttackError(f"{len(symbols)} letters hold no {order}-gram")
     # The lookup below trusts the index, so refuse non-letters first.
-    _check_letters(symbols)
+    check_symbols(symbols, LETTERS)
     # Local names keep the hot loop free of attribute lookups.
     logs = model.log_probabilities
     # 26^(order-1) is the value of the oldest letter's place in the index.
     top = LETTERS ** (order - 1)
-    # Prime the rolling index with the first order-1 letters.
-    index = 0
-    for s in symbols[: order - 1]:
-        index = index * LETTERS + s
-    # Running total of the log-probabilities, starting from no evidence.
+    index = _prime(symbols, order)
+    # The sum of an empty set of windows is zero, so the total starts there.
     score = 0.0
     # Hot loop: no strings, one multiply and one lookup per letter.
     # fitness = sum over windows g of log P(g)
