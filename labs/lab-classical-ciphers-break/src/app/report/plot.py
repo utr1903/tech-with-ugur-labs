@@ -61,7 +61,10 @@ def _draw(points: Sequence[IndexPoint], english_index: float) -> Figure:
     )
     # The two limits the index moves between: English, and random text at 1/26.
     axis.axhline(
-        english_index, color=_REFERENCE, linestyle=":", label="English (whole corpus)"
+        english_index,
+        color=_REFERENCE,
+        linestyle=":",
+        label="English (statistics text)",
     )
     axis.axhline(
         1 / LETTERS, color=_REFERENCE, linestyle="-.", label="random text, 1/26"

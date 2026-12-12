@@ -8,7 +8,7 @@ import pytest
 
 from app.errors import ReportError
 from app.logging_setup import Logger
-from app.report.plot import write_index_plot, write_sweep_table
+from app.report.plot import _draw, write_index_plot, write_sweep_table
 from app.report.sweep import SweepRow
 from app.verify.theory import IndexPoint
 
@@ -36,6 +36,14 @@ def test_plot_and_table_are_written(tmp_path: Path, log: Logger) -> None:
     assert "| Letters captured | Caesar | Substitution | Vigenere |" in text
     assert "| 100 | 100.0% | 50.0% | 90.0% |" in text
     assert "| 50 | 100.0% | 0.0% | 12.3% |" in text
+
+
+def test_english_reference_line_is_named_after_its_source() -> None:
+    # Property: the legend says the English line is the statistics text's index.
+    legend = _draw(_POINTS, 0.0654).axes[0].get_legend()
+    assert legend is not None
+    labels = [text.get_text() for text in legend.get_texts()]
+    assert "English (statistics text)" in labels
 
 
 def test_table_names_the_seed_and_says_it_is_not_asserted(

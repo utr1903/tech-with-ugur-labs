@@ -221,7 +221,7 @@ Breaking Caesar from 4000 captured letters, no key
 ```
 
 **Why it worked.** Only one of the 26 decryptions is English, and English has a
-very uneven letter distribution (in the lab's corpus E is 12.9% of the
+very uneven letter distribution (in the lab's statistics text E is 12.9% of the
 letters, Z 0.17%). The right key gives $\chi^2 = 27.6$; the best wrong key
 gives 9911.3, so there is no contest. The key space is the whole problem: 26
 keys can simply be tried.
@@ -392,15 +392,11 @@ Breaking vigenere from 4000 captured letters, no key
 different key letters. At $L = 5$ the index jumps to 0.0670, English. Lengths
 10, 15 and 20 jump too, because they are multiples of 5 and so split the same
 columns further; the attack takes the smallest length that reaches 0.058.
-Length 1 is the ciphertext as a whole, and its 0.0447 is close to what the
-formula for a period-$L$ cipher predicts: 0.0441 for $L = 5$ and $N = 4000$
-(the figure at the top plots that formula). The formula is an average over
-all keys of length 5, and any one key sits a little off it. `AURAM` repeats
-A, so two of its columns share a shift and pairs across them match at the
-English rate, which pushes the index up; the other column pairs and this
-particular plaintext move it a little too. The gap, 0.0006, is under 2% of the
-predicted 0.0441. The key matches what we saw: A leaves the first `E` alone, U
-turns `A` into `U`.
+Length 1 is the ciphertext as a whole, and its 0.0447 sits within 2% of the
+0.0441 that the formula for a period-$L$ cipher predicts (the figure at the top
+plots that formula; [MATHS.md](MATHS.md#7-expected-index-of-a-period-l-cipher)
+explains why one key lands a little off it). The key matches what we saw: A
+leaves the first `E` alone, U turns `A` into `U`.
 
 The `Kasiski` column is the older method, shown as a second opinion: a run of
 three or more letters that repeats in a message was probably encrypted under
@@ -597,17 +593,15 @@ index over 0.058. So the attack only trusts a key length whose columns hold at
 least 25 letters each; on a seed where a length crosses by chance (26 is one),
 it names that length and its column size and still says not to trust it.
 
-How much noise? `make verify` below measures it: this guess agrees with the
-true plaintext on 6.5% of the letters (13 of 200). That is more than the
-$1/26 \approx 3.8\%$ of a blind guess, and the difference is not a leak. The
-chi-squared step picks, for every column, the shift that makes the column look
-most like English, so the guess is steered towards common letters, and the
-true plaintext is English too. Two letters that both lean towards E, T and A
-agree more often than two uniform letters; two independent English letters
-agree about $\kappa \approx 6.5\%$ of the time. Over 300 further seeds the lab
-measured a mean of 5.3% and a maximum of 12%, against the check's ceiling of
-15%. A failed attack is not one that scores zero; it is one that does no better
-than guessing with the language's statistics alone.
+How much noise? `make verify` below measures that this guess agrees with the
+true plaintext on 6.5% of the letters (13 of 200), more than the
+$1/26 \approx 3.8\%$ of a blind guess only because chi-squared steers every
+column towards common English letters, which the true plaintext favours too
+(over 300 further seeds: mean 5.3%, maximum 12%, against the check's ceiling
+of 15%). A failed attack is not one that scores zero but one that does no
+better than the language's statistics alone; see
+[MATHS.md, perfect secrecy](MATHS.md#12-perfect-secrecy-the-control-case) for
+the arithmetic.
 
 **A limit of this lab.** A real one-time pad needs true randomness. The lab
 draws the pad from a generator seeded with the session seed, so that a run
@@ -721,16 +715,10 @@ enough quadgrams to tell a better key from a worse one, and Vigenère must find
 $L$ and then break $L$ separate Caesar columns of only $N/L$ letters each.
 
 Read the two small rows with care. A session of 50 or 100 letters is one short
-sample, and those rows change from seed to seed. With `make keys SEED=2` and
-`make report` the same two rows read:
-
-| Letters captured | Caesar | Substitution | Vigenere |
-|---:|---:|---:|---:|
-| 50 | 100.0% | 94.0% | 0.0% |
-| 100 | 100.0% | 58.0% | 20.0% |
-
-and across seeds 1 to 5 the substitution and Vigenère cells of those rows
-ranged from 0% to 100%. From 200 letters on, every attack recovered every
+sample, and those rows change from seed to seed: with `make keys SEED=2` the
+substitution cells read 94.0% and 58.0% and the Vigenère cells 0.0% and 20.0%
+(Caesar stays at 100%), and across seeds 1 to 5 the substitution and Vigenère
+cells of those rows ranged from 0% to 100%. From 200 letters on, every attack recovered every
 letter on each seed whose full table I read (1, 2 and 5). These are
 measurements, reported and not asserted; nothing fails if they move.
 
