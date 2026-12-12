@@ -20,7 +20,9 @@ from app.tuning import COLUMN_IC_THRESHOLD
 class KeyLengthEstimate:
     """The chosen key length and the evidence per candidate length.
 
-    Both tuples are indexed by candidate length; slot 0 is unused.
+    Both tuples are indexed by candidate length; slot 0 is unused. A
+    length with no usable column (every column under two letters) is
+    recorded as 0.0 in `column_index`.
     """
 
     length: int
@@ -48,7 +50,7 @@ def _mean_column_index(messages: Sequence[Sequence[int]], length: int) -> float 
     usable = [c for c in pool_columns(messages, length) if len(c) >= 2]
     if not usable:
         return None
-    # mean = (1/L) sum_j kappa(column_j)
+    # mean = (1/U) sum_j kappa(column_j), U = number of usable columns
     return sum(index_of_coincidence(c, LETTERS) for c in usable) / len(usable)
 
 

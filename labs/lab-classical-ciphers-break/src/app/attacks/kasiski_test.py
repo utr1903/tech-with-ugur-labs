@@ -14,6 +14,11 @@ def test_kasiski_distances_hand_example() -> None:
     assert set(repeat_distances([to_symbols("ABCXXABCYYYABC")])) == {5, 6, 11}
 
 
+def test_kasiski_counts_a_long_repeat_once() -> None:
+    # Property: a repeat of 6 symbols at one distance votes once, not 4 times.
+    assert repeat_distances([to_symbols("ABCDEFXXABCDEF")]) == (8,)
+
+
 def test_kasiski_never_measures_across_messages() -> None:
     # Property: one trigram in two messages is not a repeat, no distance.
     assert repeat_distances([to_symbols("ABCXY"), to_symbols("QQABC")]) == ()

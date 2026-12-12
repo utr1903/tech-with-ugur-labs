@@ -52,7 +52,7 @@ def test_key_length_not_confident_for_one_time_key(
     messages: tuple[tuple[int, ...], ...],
 ) -> None:
     # Property: a key as long as the message leaves no length English-like.
-    cipher = [vigenere.encrypt(messages[0], _random_key(len(messages[0]), 3), 26)]
+    cipher = [vigenere.encrypt(messages[0], _random_key(len(messages[0]), 3), LETTERS)]
     estimate = estimate_key_length(cipher, max_length=MAX_KEY_LENGTH)
     assert not estimate.confident
 

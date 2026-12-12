@@ -82,12 +82,14 @@ def _best_restart(
     # The climb scores only a prefix: enough letters to judge a key, and
     # far cheaper than scoring every letter on every swap.
     text = c[:CLIMB_LETTERS]
-    table = _frequency_start(c, english)
-    best_table, best_score = _climb(table.copy(), text, english.ngrams)
+    start = _frequency_start(c, english)
+    best_table, best_score = _climb(start.copy(), text, english.ngrams)
     for _ in range(RESTARTS - 1):
-        # Later restarts begin from a shuffled table to escape a poor peak.
+        # Each later restart shuffles a fresh copy of the frequency start,
+        # so restarts are independent of one another and of earlier climbs.
+        table = start.copy()
         rng.shuffle(table)
-        candidate, score = _climb(table.copy(), text, english.ngrams)
+        candidate, score = _climb(table, text, english.ngrams)
         if score > best_score:
             best_table, best_score = candidate, score
     return best_table, best_score

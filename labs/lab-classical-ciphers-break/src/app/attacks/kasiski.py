@@ -17,12 +17,16 @@ def _message_distances(message: Sequence[int], size: int) -> list[int]:
     starts: dict[tuple[int, ...], list[int]] = {}
     for i in range(len(message) - size + 1):
         starts.setdefault(tuple(message[i : i + size]), []).append(i)
-    # d = j - i for every pair of starts i < j of the same run
+    # d = j - i for every pair of starts i < j of the same run, but only
+    # when the symbols just before i and j differ (or i is the first
+    # symbol): otherwise the pair merely continues a longer repeat that
+    # an earlier window pair already counted, and would vote again.
     return [
         later - earlier
         for places in starts.values()
         for a, earlier in enumerate(places)
         for later in places[a + 1 :]
+        if earlier == 0 or message[earlier - 1] != message[later - 1]
     ]
 
 
