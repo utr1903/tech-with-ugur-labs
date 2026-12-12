@@ -8,13 +8,18 @@ COPY --from=ghcr.io/astral-sh/uv:0.9.16 /uv /uvx /bin/
 WORKDIR /app
 # Byte-compile once at build time so start-up stays fast.
 ENV UV_COMPILE_BYTECODE=1
-# Dependencies first: this layer is cached until the lockfile changes.
+# Dependencies first: only the project files are copied, so this layer
+# is cached until pyproject.toml or the lockfile changes.
 COPY pyproject.toml uv.lock ./
+# --no-dev keeps test and lint tools out of the runtime image;
+# --no-install-project leaves the app itself for the step after the copy.
+RUN uv sync --locked --no-dev --no-install-project
+# The application code changes often, so it comes after the dependencies.
 COPY src ./src
 # Only the statistics text is copied: the attacker may learn English
 # from it, but the sender's messages (corpus/messages.txt) stay out.
 COPY corpus/statistics.txt ./corpus/statistics.txt
-# --no-dev keeps test and lint tools out of the runtime image.
+# Install the app itself on top of the cached dependencies.
 RUN uv sync --locked --no-dev
 CMD ["uv", "run", "--no-sync", "app"]
 

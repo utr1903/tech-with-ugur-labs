@@ -1,4 +1,7 @@
-"""The one place the lab writes text meant for the reader's eyes."""
+"""The one place the lab writes text meant for the reader's eyes.
+
+Used by every step of the lecture to show what happened.
+"""
 
 from __future__ import annotations
 

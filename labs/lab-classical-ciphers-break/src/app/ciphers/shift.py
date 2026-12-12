@@ -1,4 +1,4 @@
-"""Lecture part 2: the shift (Caesar) cipher over Z_n.
+"""The shift (Caesar) cipher over Z_n.
 
 Every symbol moves the same distance k around a circle of n symbols.
 """

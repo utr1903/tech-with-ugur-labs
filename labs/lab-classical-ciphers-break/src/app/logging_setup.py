@@ -1,4 +1,4 @@
-"""JSON logging to stdout. One configuration for the whole app."""
+"""JSON logging to stdout, used by every step of the lecture."""
 
 from __future__ import annotations
 

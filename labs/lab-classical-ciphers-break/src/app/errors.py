@@ -1,10 +1,17 @@
-"""Named failures raised by the lab, one subclass per part of the lecture."""
+"""Named failures raised by the lab, one subclass per part of the lecture.
+
+Used by every step of the lecture, so a failure always has a plain name.
+"""
 
 from __future__ import annotations
 
 
 class LabError(Exception):
     """Base class for every failure the lab raises on purpose."""
+
+
+class SettingsError(LabError):
+    """An environment variable holds a value the lab cannot use."""
 
 
 class CipherError(LabError):

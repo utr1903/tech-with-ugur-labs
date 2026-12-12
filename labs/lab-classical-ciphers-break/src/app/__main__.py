@@ -1,4 +1,4 @@
-"""Entrypoint: wiring only.
+"""Entrypoint: wiring only, the door to every step of the lecture.
 
 uv run app <command>
 """

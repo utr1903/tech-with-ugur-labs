@@ -1,4 +1,4 @@
-"""Lecture part 3: monoalphabetic substitution, a permutation pi of Z_n.
+"""Monoalphabetic substitution, a permutation pi of Z_n.
 
 The key is a table pi: symbol x is replaced by pi(x). There are n!
 keys, far too many to try, yet the statistics of the language leak.
@@ -21,7 +21,9 @@ def _check_permutation(pi: Sequence[int]) -> None:
 
 def invert(pi: Sequence[int]) -> tuple[int, ...]:
     """Returns the inverse table pi^-1, so that pi^-1(pi(x)) = x."""
+    # Only a bijection has an inverse, so refuse anything else up front.
     _check_permutation(pi)
+    # One slot per symbol, filled below with the position that maps to it.
     inverse = [0] * len(pi)
     # pi^-1(pi(x)) = x: the image of x becomes the position of x.
     for x, image in enumerate(pi):

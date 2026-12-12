@@ -1,4 +1,4 @@
-"""Lecture part 4: the Vigenere cipher, a shift whose key repeats.
+"""The Vigenere cipher, a shift whose key repeats.
 
 A key of L symbols is applied in turn, so the shift changes from
 position to position and flat letter frequencies emerge.
@@ -24,7 +24,9 @@ def _check_inputs(text: Sequence[int], k: Sequence[int], n: int) -> None:
 
 def encrypt(m: Sequence[int], k: Sequence[int], n: int) -> tuple[int, ...]:
     """Encrypts `m` with the repeating key `k` over Z_n."""
+    # Validate first so a bad key or symbol never yields a wrong answer.
     _check_inputs(m, k, n)
+    # L is the period after which the key repeats.
     length = len(k)
     # c_i = (m_i + k_{i mod L}) mod n
     return tuple((s + k[i % length]) % n for i, s in enumerate(m))
@@ -32,7 +34,9 @@ def encrypt(m: Sequence[int], k: Sequence[int], n: int) -> tuple[int, ...]:
 
 def decrypt(c: Sequence[int], k: Sequence[int], n: int) -> tuple[int, ...]:
     """Decrypts `c` with the repeating key `k` over Z_n."""
+    # Ciphertext symbols and key symbols both live in Z_n too.
     _check_inputs(c, k, n)
+    # L is the period after which the key repeats.
     length = len(k)
     # m_i = (c_i - k_{i mod L}) mod n
     return tuple((s - k[i % length]) % n for i, s in enumerate(c))
