@@ -22,7 +22,8 @@ symbols with the same meaning and add to the list.
 | $L$ | the key length (period) of a repeating key |
 | $\pi$, $\pi^{-1}$ | a substitution key, a permutation of $\mathbb{Z}_{26}$, and its inverse |
 | $S_{26}$ | the set of all $26!$ permutations of $\mathbb{Z}_{26}$ |
-| $E_k$, $D_k$ | encryption and decryption under the key $k$ |
+| $E_k$, $D_k$ | encryption and decryption under the key $k$ (functions, so not the redundancy $D$) |
+| $x$, $y$ | a single plaintext symbol and a single ciphertext symbol |
 | $\mathcal{P}$, $\mathcal{C}$, $\mathcal{K}$ | the sets of plaintexts, ciphertexts and keys |
 | $N$ | the number of letters in a text |
 | $n_i$ | how often symbol $i$ occurs in a text |
@@ -37,13 +38,14 @@ symbols with the same meaning and add to the list.
 | $\hat{k}$, $\hat{\pi}$ | the attacker's estimate of a key |
 | $\Pr[\cdot]$, $\mathbb{E}[\cdot]$ | probability and expected value |
 | $\gcd$ | greatest common divisor |
-| $H(\mathcal{K})$, $D$, $U$ | the key entropy in bits, the redundancy of English per letter, the unicity distance |
+| $H(\mathcal{K})$, $D$, $U$ | the key entropy in bits, the redundancy of English per letter ($D$ without a subscript, so not the function $D_k$), the unicity distance |
 | $M$, $C$ | plaintext and ciphertext as random variables (for perfect secrecy) |
 
 ## 1. Cryptosystems
 
-**Definition.** A cryptosystem is a tuple $(\mathcal{P}, \mathcal{C}, \mathcal{K}, E, D)$:
-a set of plaintexts, a set of ciphertexts, a set of keys, and for every key
+**Definition.** A cryptosystem is a tuple
+$(\mathcal{P}, \mathcal{C}, \mathcal{K}, E, D)$: a set of plaintexts, a set of
+ciphertexts, a set of keys, and for every key
 $k \in \mathcal{K}$ an encryption function $E_k : \mathcal{P} \to \mathcal{C}$
 and a decryption function $D_k : \mathcal{C} \to \mathcal{P}$. Letters are
 identified with $\mathbb{Z}_{26}$ (A = 0, …, Z = 25) and bytes with
@@ -106,9 +108,10 @@ Caesar is a special case with only 26 of the $26!$ tables.
 
 ## 4. A repeating key
 
-**Definition.** The Vigenère cipher. The key is a sequence $k = (k_0, \dots, k_{L-1})$ of $L$
-symbols. Position $i$ is shifted by key symbol $i \bmod L$, so the key repeats
-every $L$ positions. In the lab every message starts again at key position 0.
+**Definition.** The Vigenère cipher. The key is a sequence
+$k = (k_0, \dots, k_{L-1})$ of $L$ symbols. Position $i$ is shifted by key
+symbol $i \bmod L$, so the key repeats every $L$ positions. In the lab every
+message starts again at key position 0.
 
 **Formula.**
 
@@ -175,7 +178,8 @@ $n_i(n_i - 1)$ of them hold letter $i$ twice:
 It is about $0.067$ for English (the lab's corpus measures $0.0654$) and
 $1/26 \approx 0.038$ for uniformly random letters.
 
-**Worked example.** `AABBC` has $N = 5$ and counts $n_A = 2$, $n_B = 2$, $n_C = 1$:
+**Worked example.** `AABBC` has $N = 5$ and counts $n_A = 2$, $n_B = 2$,
+$n_C = 1$:
 
 ```math
 \kappa = \frac{2 \cdot 1 + 2 \cdot 1 + 1 \cdot 0}{5 \cdot 4} = \frac{4}{20} = 0.2
@@ -224,15 +228,18 @@ probability $1/n$; there are $N(N-1) - N(N-L)/L = N^2 (L-1)/L$ of them.
 Dividing by $N(N-1)$:
 
 ```math
-\mathbb{E}[\kappa] = \frac{N - L}{L (N - 1)}\,\kappa_{\mathrm{plain}} + \frac{(L - 1)\,N}{L (N - 1)} \cdot \frac{1}{n}
+\mathbb{E}[\kappa] \approx \frac{N - L}{L (N - 1)}\,\kappa_{\mathrm{plain}} + \frac{(L - 1)\,N}{L (N - 1)} \cdot \frac{1}{n}
 ```
 
 At $L = 1$ this is $\kappa_{\mathrm{plain}}$; as $L$ grows it falls towards
-$1/n$. `make verify` measures it for $L = 1, 2, 4, 8, 16$, averaging 32 random
+$1/n$. The formula is exact, on average over keys, only when $L$ divides $N$;
+otherwise the same-key pair count is approximate, and so is the result.
+`make verify` measures it for $L = 1, 2, 4, 8, 16$, averaging 32 random
 keys per length, and requires the measurement within 0.006 of the formula.
 
 **Worked example.** The hand example the tests pin down: $N = 5$, $L = 2$,
-$\kappa_{\mathrm{plain}} = 0.1$, $n = 4$:
+$\kappa_{\mathrm{plain}} = 0.1$, $n = 4$. It only exercises the arithmetic:
+$L = 2$ does not divide $N = 5$, so the pair count is not exact here.
 
 ```math
 \frac{5 - 2}{2 \cdot 4} \cdot 0.1 + \frac{1 \cdot 5}{2 \cdot 4} \cdot \frac{1}{4} = 0.0375 + 0.15625 = 0.19375
@@ -241,7 +248,10 @@ $\kappa_{\mathrm{plain}} = 0.1$, $n = 4$:
 A realistic one: $N = 4000$, $L = 5$, $\kappa_{\mathrm{plain}} = 0.0667$,
 $n = 26$ gives $0.19980 \cdot 0.0667 + 0.80020 \cdot 0.03846 \approx 0.0441$.
 The seed-1 Vigenère session had exactly these values, and `make break-vigenere`
-measured 0.0447 for the ciphertext as a whole (its row for length 1).
+measured 0.0447 for the ciphertext as a whole (its row for length 1). The
+small gap is this key's own: AURAM is (0 20 17 0 12) and repeats A, so two of
+its five columns share a shift, which the formula's assumption of independent
+key letters does not cover.
 
 ## 8. Kasiski examination
 
@@ -379,6 +389,9 @@ construction under three conditions, achieves it:
   $\mathbb{Z}_{26}$;
 - **the key is used once**, for one message only.
 
+The lab's control key meets the first and the third condition and only
+approximates the second; see the limit at the end of this section.
+
 The intuition: for any plaintext $m$ and any ciphertext $c$ of the same length
 there is exactly one key that maps one to the other, $k_i = (c_i - m_i) \bmod 26$,
 and every key is equally likely. So every plaintext explains the ciphertext
@@ -388,10 +401,11 @@ brings back frequencies, and a reused key lets the two ciphertexts be combined
 so that the key cancels out (part 2 of the series is about exactly that).
 
 **Worked example.** The seed-1 control message has $N = 200$ letters and a key
-of 200 letters, so there are $26^{200}$ keys, one for every possible 200-letter
-plaintext. `make break-control` found no length with English-like columns (the
-highest column index was 0.0442, against the threshold of 0.058), and its best
-guess agreed with the true plaintext on 13 of 200 letters, 6.5%. Why not
+of 200 letters. A truly random pad of that length ranges over $26^{200}$ keys,
+one for every possible 200-letter plaintext. `make break-control` found no
+length with English-like columns (the highest column index was 0.0442, against
+the threshold of 0.058), and its best guess agreed with the true plaintext on
+13 of 200 letters, 6.5%. Why not
 $1/26 \approx 3.8\%$? Under a one-time pad the ciphertext is independent of the
 plaintext, so any guess computed from it is too. If the guess uses letter $i$
 with frequency $q_i$, it agrees with English plaintext at a rate of
@@ -403,3 +417,13 @@ and the sum comes out higher. For comparison, a guess with English frequencies
 further seeds the lab measured a mean of 5.3%. Either way the figure is a
 property of English and of how the guess is built; the ciphertext contributed
 nothing.
+
+**A limit of this lab.** A real one-time pad needs true randomness. The lab
+draws the pad from a generator seeded with the session seed, so that a run
+repeats exactly: the key is pseudo-random, and with a seed the effective key
+space is the seed space, not $26^{200}$. Eve is not given the seed and does
+not attack the generator. The control case therefore shows what the
+statistical attack cannot do against a key with no repetition; it is not a
+claim that the lab's pad is perfectly secret. Drawing a key from a weak
+generator is an attack surface of its own, which a later part of the series
+takes up.

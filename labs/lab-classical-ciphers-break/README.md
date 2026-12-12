@@ -104,7 +104,8 @@ The same table is shared by every part of the series.
 | $L$ | the key length (period) of a repeating key |
 | $\pi$, $\pi^{-1}$ | a substitution key, a permutation of $\mathbb{Z}_{26}$, and its inverse |
 | $S_{26}$ | the set of all $26!$ permutations of $\mathbb{Z}_{26}$ |
-| $E_k$, $D_k$ | encryption and decryption under the key $k$ |
+| $E_k$, $D_k$ | encryption and decryption under the key $k$ (functions, so not the redundancy $D$) |
+| $x$, $y$ | a single plaintext symbol and a single ciphertext symbol |
 | $\mathcal{P}$, $\mathcal{C}$, $\mathcal{K}$ | the sets of plaintexts, ciphertexts and keys |
 | $N$ | the number of letters in a text |
 | $n_i$ | how often symbol $i$ occurs in a text |
@@ -119,7 +120,7 @@ The same table is shared by every part of the series.
 | $\hat{k}$, $\hat{\pi}$ | the attacker's estimate of a key |
 | $\Pr[\cdot]$, $\mathbb{E}[\cdot]$ | probability and expected value |
 | $\gcd$ | greatest common divisor |
-| $H(\mathcal{K})$, $D$, $U$ | the key entropy in bits, the redundancy of English per letter, the unicity distance |
+| $H(\mathcal{K})$, $D$, $U$ | the key entropy in bits, the redundancy of English per letter ($D$ without a subscript, so not the function $D_k$), the unicity distance |
 | $M$, $C$ | plaintext and ciphertext as random variables (for perfect secrecy) |
 
 ### Before step 1: start the lab and draw the keys
@@ -144,7 +145,7 @@ docker compose up -d --wait
 ...
 docker compose --profile steps run --rm alice app keys --seed 1
 Keys drawn from seed 1
-  stored      in the key store, readable by alice, bob and the vault only
+  stored      in the key store, readable by alice, bob, the vault and the verifier, never by eve or the wire
 Previous captures, images and findings were cleared.
 ```
 
@@ -222,7 +223,8 @@ Breaking Caesar from 4000 captured letters, no key
 **Why it worked.** Only one of the 26 decryptions is English, and English has a
 very uneven letter distribution (in the lab's corpus E is 12.9% of the
 letters, Z 0.17%). The right key gives $\chi^2 = 27.6$; the best wrong key
-gives 9911.3, so there is no contest. The key space is the whole problem: 26 keys can simply be tried.
+gives 9911.3, so there is no contest. The key space is the whole problem: 26
+keys can simply be tried.
 Worked example: [MATHS.md, Caesar](MATHS.md#2-caesar-a-shift) and
 [chi-squared](MATHS.md#5-the-chi-squared-statistic).
 
@@ -266,9 +268,11 @@ letters (quadgrams) look,
 F(m) = \sum_{j} \log p(g_j)
 ```
 
-starts from a key that matches letters by frequency rank, and keeps swapping
-two letters of the key whenever the swap raises $F$, until no swap helps. She
-does this from 20 starting points and keeps the best.
+and climbs: she keeps swapping two letters of the key whenever the swap raises
+$F$, until no swap helps. She climbs from 20 starting keys: the first matches
+letters by frequency rank, and the other 19 are random shuffles of it. To stay
+fast, each climb scores only the first 1500 letters; the best key then
+decrypts all 4000.
 
 ```bash
 make break-substitution
@@ -290,17 +294,19 @@ above. A huge key space does not help when each step of a search can be
 judged: $F$ rises as more of the key is right, so the climber can improve the
 key one swap at a time instead of guessing it whole. Shannon's unicity distance
 says about 28 letters already pin the key down in principle; with 4000 there
-is no doubt. Worked example: [MATHS.md, substitution](MATHS.md#3-substitution-a-permutation),
+is no doubt. Worked example:
+[MATHS.md, substitution](MATHS.md#3-substitution-a-permutation),
 [n-gram fitness](MATHS.md#9-n-gram-fitness) and
 [unicity distance](MATHS.md#11-unicity-distance).
 
 ### Step 3: Vigenère, a repeating key
 
 **The idea.** Use several shifts in turn. The key is a sequence of letters
-(traditionally a word); its first letter shifts the first plaintext letter, its second letter the second, and so on,
-starting over when the key runs out. The same plaintext letter now encrypts to
-different ciphertext letters, so letter counts flatten out. For about three
-centuries it had a reputation as the indecipherable cipher.
+(traditionally a word); its first letter shifts the first plaintext letter,
+its second letter the second, and so on, starting over when the key runs out.
+The same plaintext letter now encrypts to different ciphertext letters, so
+letter counts flatten out. For about three centuries it had a reputation as
+the indecipherable cipher.
 
 **Definition.** For a key $k = (k_0, \dots, k_{L-1})$ of length $L$:
 
@@ -388,8 +394,10 @@ different key letters. At $L = 5$ the index jumps to 0.0670, English. Lengths
 columns further; the attack takes the smallest length that reaches 0.058.
 Length 1 is the ciphertext as a whole, and its 0.0447 is close to what the
 formula for a period-$L$ cipher predicts: 0.0441 for $L = 5$ and $N = 4000$
-(the figure at the top plots that formula). The key `AURAM` matches what we saw: A leaves the first `E` alone, U
-turns `A` into `U`.
+(the figure at the top plots that formula). The small gap is this key's own:
+`AURAM` repeats the letter A, so two of its five columns share a shift, and
+the formula, which assumes independent key letters, does not cover that. The
+key matches what we saw: A leaves the first `E` alone, U turns `A` into `U`.
 
 The `Kasiski` column is the older method, shown as a second opinion: a run of
 three or more letters that repeats in a message was probably encrypted under
@@ -501,8 +509,8 @@ known-plaintext (and stronger) attacks.
 **The idea.** Every break above found something that repeats: one shift for
 the whole text, one table for every letter, a key that comes round again. Take
 the repetition away. Encrypt one 200-letter message with a Vigenère key that is
-also 200 letters long, drawn uniformly at random and used once. This is a
-one-time pad.
+also 200 letters long, drawn at random and used once. This is a one-time pad
+(with one limit in this lab, explained below).
 
 **Definition.** Vigenère with $L = N$, every $k_i$ uniform in $\mathbb{Z}_{26}$
 and independent of the others. Shannon showed this gives perfect secrecy: the
@@ -590,6 +598,16 @@ measured a mean of 5.3% and a maximum of 12%, against the check's ceiling of
 15%. A failed attack is not one that scores zero; it is one that does no better
 than guessing with the language's statistics alone.
 
+**A limit of this lab.** A real one-time pad needs true randomness. The lab
+draws the pad from a generator seeded with the session seed, so that a run
+repeats exactly: the key is pseudo-random, and with a seed the effective key
+space is the seed space, not $26^{200}$. Eve is not given the seed and does
+not attack the generator. The control case therefore shows what the
+statistical attack cannot do against a key with no repetition; it is not a
+claim that the lab's pad is perfectly secret. Drawing a key from a weak
+generator is an attack surface of its own, which a later part of the series
+takes up.
+
 This leaves the question that part 2 of the series answers: if a key as long
 as the message is unbreakable, why does nobody encrypt like this, and what
 goes wrong the moment the same pad is used twice? Background:
@@ -637,10 +655,11 @@ The checks come in three groups.
 
 - **It breaks** (the first six lines): Eve's recovered keys and plaintexts
   equal the truth. Caesar and Vigenère must match exactly, key included.
-  Substitution needs 99% of the letters, because a letter that never occurs in
-  the traffic cannot be placed in the key. The disk keys must also open their
-  images. The control passes only if Eve's guess is poor and she does not
-  claim it is right.
+  Substitution is judged on letters, not on the key: a letter that never
+  occurs cannot be placed in the key, and a rare one (J, Q, Z) can end up
+  swapped, so 99% of the letters must be right. The disk keys must also open
+  their images. The control passes only if Eve's guess is poor and she does
+  not claim it is right.
 - **It works** (`works-...`): decrypting what really crossed the wire, and
   what really sits on the disk, with the true keys gives back exactly what was
   sent and sealed. A break of a broken system would prove nothing.
