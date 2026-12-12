@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.keys.generate import generate_keys
 from app.logging_setup import Logger
-from app.report.sweep import ATTACKS, run_sweep
+from app.report.sweep import ATTACKS, run_sweep, session_messages
 from app.stats.english import English
+from app.tuning import MESSAGE_LETTERS
 
 # A reduced list keeps the suite fast; the lab's own list has seven sizes.
 _SIZES = (50, 400)
@@ -47,3 +50,13 @@ def test_an_attack_with_too_little_text_scores_zero(
     rows = run_sweep(messages_text, english, generate_keys(3), sizes=(2,), log=log)
     substitution = next(r for r in rows if r.attack == "substitution")
     assert substitution.accuracy == 0.0
+
+
+@pytest.mark.parametrize("size", [50, 250, 3200, 1, 200])
+def test_session_holds_exactly_size_letters_in_messages_of_at_most_one_lecture(
+    messages_text: str, size: int
+) -> None:
+    # Property: the row's label is the truth, whatever the size.
+    messages = session_messages(messages_text, 3, size)
+    assert len("".join(messages)) == size
+    assert all(0 < len(m) <= MESSAGE_LETTERS for m in messages)

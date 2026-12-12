@@ -11,9 +11,9 @@ import argparse
 from app.ciphers import shift, substitution, vigenere
 from app.ciphers.alphabet import LETTERS, to_letters, to_symbols
 from app.commands.render import Subparsers, labelled, preview
-from app.errors import KeyStoreError, VerificationError
+from app.errors import VerificationError
 from app.keys.generate import KeySet, generate_control_key
-from app.keys.messages import select_messages
+from app.keys.messages import read_source, select_messages
 from app.keys.store import load_keys, save_sent
 from app.logging_setup import Logger
 from app.net.alice import send_session
@@ -54,17 +54,6 @@ def _encrypt(cipher: str, key: tuple[int, ...], plaintext: str) -> str:
     return to_letters(vigenere.encrypt(m, key, LETTERS))
 
 
-def read_source(settings: Settings) -> str:
-    """Reads the book the messages are cut from."""
-    try:
-        return settings.messages_file.read_text(encoding="utf-8")
-    # A missing file and a file that is not UTF-8 text are equally unusable.
-    except (OSError, UnicodeDecodeError) as err:
-        raise KeyStoreError(
-            f"cannot read the messages at {settings.messages_file}"
-        ) from err
-
-
 def _headline(cipher: str, count: int) -> str:
     """Names the session in one line."""
     if cipher == "control":
@@ -80,7 +69,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     # The seed picks the messages, so a run can be repeated exactly.
     one_time = cipher == "control"
     plaintexts = select_messages(
-        read_source(settings),
+        read_source(settings.messages_file),
         seed=keys.seed,
         cipher=cipher,
         count=1 if one_time else MESSAGE_COUNT,

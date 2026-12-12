@@ -7,6 +7,7 @@ English; a seeded generator keeps every run repeatable.
 from __future__ import annotations
 
 import random
+from pathlib import Path
 
 from app.ciphers.alphabet import normalise
 from app.errors import KeyStoreError
@@ -36,3 +37,12 @@ def select_messages(
     return tuple(
         text[gap + i * letters : gap + (i + 1) * letters] for i, gap in enumerate(gaps)
     )
+
+
+def read_source(path: Path) -> str:
+    """Reads the book the messages are cut from."""
+    try:
+        return path.read_text(encoding="utf-8")
+    # A missing file and a file that is not UTF-8 text are equally unusable.
+    except (OSError, UnicodeDecodeError) as err:
+        raise KeyStoreError(f"cannot read the messages at {path}") from err

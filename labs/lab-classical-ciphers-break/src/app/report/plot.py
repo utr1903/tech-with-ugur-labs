@@ -50,7 +50,7 @@ def _draw(points: Sequence[IndexPoint], english_index: float) -> Figure:
         [p.measured for p in points],
         "o-",
         color=_MEASURED,
-        label="measured (mean over random keys)",
+        label="measured on this session's text (mean over random keys)",
     )
     axis.plot(
         periods,
@@ -60,7 +60,9 @@ def _draw(points: Sequence[IndexPoint], english_index: float) -> Figure:
         label="formula",
     )
     # The two limits the index moves between: English, and random text at 1/26.
-    axis.axhline(english_index, color=_REFERENCE, linestyle=":", label="English text")
+    axis.axhline(
+        english_index, color=_REFERENCE, linestyle=":", label="English (whole corpus)"
+    )
     axis.axhline(
         1 / LETTERS, color=_REFERENCE, linestyle="-.", label="random text, 1/26"
     )
@@ -74,7 +76,7 @@ def _draw(points: Sequence[IndexPoint], english_index: float) -> Figure:
         ylabel="Index of coincidence",
     )
     axis.grid(alpha=0.25)
-    axis.legend(fontsize=8)
+    axis.legend(fontsize=8, loc="center right")
     return figure
 
 
@@ -121,7 +123,7 @@ def _table(rows: Sequence[SweepRow], seed: int, key_length: int) -> str:
 
 def _save_text(text: str, path: Path) -> None:
     """Writes `text` to `path`."""
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
 
 
 def write_sweep_table(

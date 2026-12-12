@@ -155,6 +155,11 @@ def save_sent(
         log.info("Saving sent messages succeeded.", path=str(path))
 
 
+def has_sent(cipher: str, directory: Path) -> bool:
+    """Tells whether the sender has recorded a session under `cipher`."""
+    return (directory / f"sent-{cipher}.json").is_file()
+
+
 def load_sent(cipher: str, directory: Path, *, log: Logger) -> Sent:
     """Reads and validates `sent-<cipher>.json` from `directory`."""
     path = directory / f"sent-{cipher}.json"

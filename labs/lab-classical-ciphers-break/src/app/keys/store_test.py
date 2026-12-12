@@ -9,7 +9,7 @@ import pytest
 
 from app.errors import KeyStoreError
 from app.keys.generate import generate_keys
-from app.keys.store import Sent, load_keys, load_sent, save_keys, save_sent
+from app.keys.store import Sent, has_sent, load_keys, load_sent, save_keys, save_sent
 from app.logging_setup import Logger
 
 
@@ -72,3 +72,13 @@ def test_load_sent_malformed_names_the_cipher_step(tmp_path: Path, log: Logger) 
     )
     with pytest.raises(KeyStoreError, match="make caesar"):
         load_sent("caesar", tmp_path, log=log)
+
+
+def test_has_sent_is_true_only_after_the_session_is_saved(
+    tmp_path: Path, log: Logger
+) -> None:
+    # Property: the record exists for exactly the cipher that was saved.
+    assert not has_sent("vigenere", tmp_path)
+    save_sent("vigenere", ["ABC"], [1, 2], tmp_path, log=log)
+    assert has_sent("vigenere", tmp_path)
+    assert not has_sent("caesar", tmp_path)

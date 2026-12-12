@@ -12,10 +12,9 @@ import random
 
 from app.ciphers.alphabet import to_symbols
 from app.commands.render import Subparsers, labelled
-from app.commands.send import read_source
 from app.keys.generate import KeySet
-from app.keys.messages import select_messages
-from app.keys.store import load_keys, load_sent
+from app.keys.messages import read_source, select_messages
+from app.keys.store import has_sent, load_keys, load_sent
 from app.logging_setup import Logger
 from app.report.plot import write_index_plot, write_sweep_table
 from app.report.sweep import SIZES, run_sweep
@@ -38,7 +37,7 @@ def _index_plaintext(source: str, keys: KeySet, settings: Settings, log: Logger)
     """Returns the Vigenere session's plaintext, as the verifier measures it."""
     # Prefer what alice really sent; the report must not need that step,
     # so otherwise cut the same messages again (same seed, same label).
-    if (settings.keys_dir / "sent-vigenere.json").is_file():
+    if has_sent("vigenere", settings.keys_dir):
         return "".join(load_sent("vigenere", settings.keys_dir, log=log).messages)
     return "".join(
         select_messages(
@@ -56,7 +55,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     log.info("Reporting...", command=args.command)
     # Keys first: with none stored the error names the step to run.
     keys = load_keys(settings.keys_dir, log=log)
-    source = read_source(settings)
+    source = read_source(settings.messages_file)
     english = load_english(settings.statistics_file, log=log)
     # The same experiment, and the same generator, the verifier asserts.
     plaintext = _index_plaintext(source, keys, settings, log)

@@ -41,14 +41,24 @@ class SweepRow:
     accuracy: float
 
 
-def _session(source: str, seed: int, size: int) -> tuple[str, ...]:
-    """Cuts `size` letters from the book as messages of up to one lecture's length."""
-    # ceil(size / MESSAGE_LETTERS) messages, each as long as the rest allows.
-    count = -(-size // MESSAGE_LETTERS)
-    # A sweep-only label gives text that differs from every lecture session.
-    return select_messages(
-        source, seed=seed, cipher=f"sweep-{size}", count=count, letters=size // count
-    )
+def session_messages(source: str, seed: int, size: int) -> tuple[str, ...]:
+    """Cuts exactly `size` letters from the book: full messages, then a shorter last."""
+    # size = full * MESSAGE_LETTERS + rest, as real traffic ends on a short message.
+    full, rest = divmod(size, MESSAGE_LETTERS)
+    # Each part gets its own selection label, so the text is cut afresh for
+    # the sweep from the held-out message source (it may still overlap the
+    # lecture sessions' text, which is fine for a measurement).
+    label = f"sweep-{size}"
+    parts: list[str] = []
+    if full:
+        parts += select_messages(
+            source, seed=seed, cipher=label, count=full, letters=MESSAGE_LETTERS
+        )
+    if rest:
+        parts += select_messages(
+            source, seed=seed, cipher=f"{label}-rest", count=1, letters=rest
+        )
+    return tuple(parts)
 
 
 def _encrypt(attack: str, messages: Sequence[str], keys: KeySet) -> tuple[str, ...]:
@@ -110,7 +120,7 @@ def run_sweep(
         rows = tuple(
             SweepRow(attack, size, _measure(attack, messages, keys, english, log))
             for size in sizes
-            for messages in (_session(source, keys.seed, size),)
+            for messages in (session_messages(source, keys.seed, size),)
             for attack in ATTACKS
         )
     except Exception:
