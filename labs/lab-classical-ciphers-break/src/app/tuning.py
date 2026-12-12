@@ -54,9 +54,11 @@ MIN_COLUMN_LETTERS = 25
 ENGLISH_IC = 0.0667
 ENGLISH_IC_TOLERANCE = 0.005
 
-# How far a measured index of coincidence may sit from the formula
-# prediction for key lengths 1, 2, 4, 8 and 16. The worst gap seen was
-# 0.0030; 0.006 leaves twice that as margin.
+# How far the measured index (the mean over 32 random keys) may sit from
+# the formula prediction for key lengths 1, 2, 4, 8 and 16. Over seeds
+# 1 to 200 the worst gap was 0.0017 (at length 2). 0.006 is kept so a
+# healthy lab never fails by chance; it is a sanity bound on the
+# formula, not a test that could tell length 8 from length 16.
 IC_EXPERIMENT_TOLERANCE = 0.006
 
 # Letters in the control message, a single message encrypted with a
