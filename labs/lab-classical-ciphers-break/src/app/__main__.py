@@ -63,6 +63,17 @@ def main() -> int:
         log.exception("Command failed.", command=args.command)
         write_line(f"The command '{args.command}' failed: {err}")
         return 1
+    # Anything else (a raw OSError, a tarfile ValueError) is a fault the
+    # lab did not foresee. The steps log only at critical, so without
+    # this line the reader would see nothing at all; Ctrl-C and exits
+    # are not Exceptions and still pass through untouched.
+    except Exception as err:
+        log.exception("Command failed unexpectedly.", command=args.command)
+        write_line(
+            f"The command '{args.command}' failed unexpectedly "
+            f"({type(err).__name__}: {err}). Rerun with LOG_LEVEL=info to see the log."
+        )
+        return 1
     return 0
 
 
