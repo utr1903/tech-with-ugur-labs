@@ -11,7 +11,7 @@ COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
 .PHONY: help up check-up keys caesar break-caesar substitution break-substitution \
-	vigenere break-vigenere disk break-disk control break-control verify isolation e2e \
+	vigenere break-vigenere disk break-disk control break-control verify report isolation e2e \
 	test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
@@ -85,6 +85,12 @@ break-control: check-up ## Try to break the one-time key (fails)
 # control, failed).
 verify: check-up ## Judge every break against the real keys
 	$(COMPOSE) run --rm verifier app verify
+
+# Why: the verifier alone holds the keys and the book, so it draws how
+# the index of coincidence falls with key length and measures how much
+# traffic each break needs; both land in ./output for the reader to read.
+report: check-up ## Plot the index of coincidence and tabulate traffic needed
+	$(COMPOSE) run --rm verifier app report
 
 # Why: Eve is only fair if she really sees nothing but ciphertext; this
 # audits the rendered Compose file for any key, plaintext, seed or

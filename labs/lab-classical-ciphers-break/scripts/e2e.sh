@@ -137,5 +137,14 @@ if [ "$before" != "$after" ]; then
 fi
 REPEATABLE="yes"
 echo "The findings are identical after rerunning every break."
+
+# Why: the report is the lecture's closing step; both files must exist
+# and hold something, or the step silently produced nothing. The
+# verifier is the one role that mounts the output folder.
+run_step report
+CURRENT_STEP="check the report files"
+docker compose --profile steps run --rm -T verifier \
+  sh -c 'test -s /app/output/index-of-coincidence.png && test -s /app/output/sweep.md'
+echo "The report wrote its plot and its table."
 CURRENT_SEED="-"
 CURRENT_STEP="-"

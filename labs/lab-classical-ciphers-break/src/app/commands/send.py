@@ -54,7 +54,7 @@ def _encrypt(cipher: str, key: tuple[int, ...], plaintext: str) -> str:
     return to_letters(vigenere.encrypt(m, key, LETTERS))
 
 
-def _read_source(settings: Settings) -> str:
+def read_source(settings: Settings) -> str:
     """Reads the book the messages are cut from."""
     try:
         return settings.messages_file.read_text(encoding="utf-8")
@@ -80,7 +80,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     # The seed picks the messages, so a run can be repeated exactly.
     one_time = cipher == "control"
     plaintexts = select_messages(
-        _read_source(settings),
+        read_source(settings),
         seed=keys.seed,
         cipher=cipher,
         count=1 if one_time else MESSAGE_COUNT,

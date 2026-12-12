@@ -36,3 +36,7 @@ class KeyStoreError(LabError):
 
 class VerificationError(LabError):
     """A recovered result did not match what it claims to recover."""
+
+
+class ReportError(LabError):
+    """The report has nothing to draw or cannot be written."""

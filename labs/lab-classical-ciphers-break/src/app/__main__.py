@@ -14,6 +14,7 @@ from app.commands import (
     keys,
     listen,
     relay,
+    report,
     seal,
     send,
     verify,
@@ -36,6 +37,7 @@ COMMAND_MODULES = (
     open_command,
     break_network,
     verify,
+    report,
     check_isolation,
 )
 
