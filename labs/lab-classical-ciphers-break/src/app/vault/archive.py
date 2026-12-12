@@ -1,0 +1,78 @@
+"""Packing a folder into a tar archive and unpacking it again.
+
+The archive is the "disk image" of the lecture. Its format fixes the
+bytes at both ends, which is what the disk attacks rely on.
+"""
+
+from __future__ import annotations
+
+import io
+import tarfile
+from pathlib import Path
+
+from app.errors import VaultError
+from app.logging_setup import Logger
+
+# Owner-read/write, group and others read: the same for every file.
+_MODE = 0o644
+
+
+def _entry(folder: Path, path: Path) -> tarfile.TarInfo:
+    """Builds a header that depends only on the file's name and size."""
+    # Name, owner and time are fixed so the same folder always gives the
+    # same bytes, whoever packs it and whenever.
+    info = tarfile.TarInfo(path.relative_to(folder).as_posix())
+    info.size = path.stat().st_size
+    info.mode = _MODE
+    info.mtime = 0
+    info.uid = info.gid = 0
+    info.uname = info.gname = ""
+    return info
+
+
+def pack_folder(folder: Path, *, log: Logger) -> bytes:
+    """Packs every regular file under `folder` into a ustar archive."""
+    # Without the folder there is nothing to pack.
+    if not folder.is_dir():
+        raise VaultError(f"{folder} is not a folder")
+    try:
+        log.info("Packing folder...", folder=str(folder))
+        # Only regular files, in name order, so the archive is stable.
+        files = sorted(
+            (p for p in folder.rglob("*") if p.is_file() and not p.is_symlink()),
+            key=lambda p: p.relative_to(folder).as_posix(),
+        )
+        buffer = io.BytesIO()
+        # USTAR: a fixed, simple format with the magic at offset 257.
+        # Closing the archive appends the two zero blocks, and tarfile
+        # pads to its 10240-byte record, which this lab keeps.
+        with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+            for path in files:
+                with path.open("rb") as handle:
+                    tar.addfile(_entry(folder, path), handle)
+        data = buffer.getvalue()
+    except Exception:
+        log.exception("Packing folder failed.", folder=str(folder))
+        raise
+    else:
+        log.info("Packing folder succeeded.", files=len(files), bytes=len(data))
+        return data
+
+
+def unpack_archive(data: bytes, destination: Path, *, log: Logger) -> None:
+    """Extracts a tar archive held in memory into `destination`."""
+    try:
+        log.info("Unpacking archive...", bytes=len(data), destination=str(destination))
+        # The "data" filter refuses absolute paths, links that escape and
+        # special files, so a damaged or hostile archive cannot write
+        # outside `destination`.
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r") as tar:
+            tar.extractall(destination, filter="data")
+    except tarfile.TarError as err:
+        log.exception("Unpacking archive failed.", destination=str(destination))
+        raise VaultError(f"the disk image is not a readable archive: {err}") from err
+    except Exception:
+        log.exception("Unpacking archive failed.", destination=str(destination))
+        raise
+    else:
+        log.info("Unpacking archive succeeded.", destination=str(destination))

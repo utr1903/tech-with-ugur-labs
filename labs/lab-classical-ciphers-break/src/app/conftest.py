@@ -1,24 +1,25 @@
 """Suite-wide test setup shared by every test under `app`.
 
 Resets logging between tests and provides the fixtures the statistics
-and attack tests share: a logger, the English model and the sender's
-messages.
+and attack tests share: a logger, the English model the sender's
+messages and the packed sample folder.
 """
 
 from __future__ import annotations
 
-import random
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 import structlog
 
-from app.ciphers.alphabet import normalise, to_symbols
+from app.ciphers.alphabet import to_symbols
+from app.keys.messages import select_messages
 from app.logging_setup import Logger, get_logger
 from app.settings import load_settings
 from app.stats.english import English, load_english
 from app.tuning import MESSAGE_COUNT, MESSAGE_LETTERS
+from app.vault.archive import pack_folder
 
 # The lab folder, two levels above this file: app -> src -> lab.
 _LAB = Path(__file__).resolve().parents[2]
@@ -67,11 +68,22 @@ def messages_text() -> str:
 @pytest.fixture(scope="session")
 def messages(messages_text: str) -> tuple[tuple[int, ...], ...]:
     """One session: MESSAGE_COUNT plaintexts of MESSAGE_LETTERS letters."""
-    letters = to_symbols(normalise(messages_text))
-    # Cut the text into non-overlapping blocks, so no two messages share
-    # a letter, and let a seeded rng choose which blocks the session uses.
-    blocks = len(letters) // MESSAGE_LETTERS
-    chosen = random.Random(7).sample(range(blocks), MESSAGE_COUNT)
-    return tuple(
-        letters[b * MESSAGE_LETTERS : (b + 1) * MESSAGE_LETTERS] for b in chosen
+    # The same selection the lab itself uses, so there is one implementation.
+    chosen = select_messages(
+        messages_text,
+        seed=7,
+        cipher="test",
+        count=MESSAGE_COUNT,
+        letters=MESSAGE_LETTERS,
     )
+    return tuple(to_symbols(m) for m in chosen)
+
+
+@pytest.fixture(scope="session")
+def archive() -> bytes:
+    """The lab's real sample folder packed into a tar archive."""
+    configured = load_settings().sample_dir
+    folder = configured if configured.exists() else _LAB / "sample-folder"
+    # Packed outside any test, so reset structlog before it writes.
+    structlog.reset_defaults()
+    return pack_folder(folder, log=get_logger())

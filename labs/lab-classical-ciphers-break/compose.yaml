@@ -15,10 +15,15 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-warning}
       # Tests need real message text, which is kept out of the image.
       MESSAGES_FILE: /app/corpus/messages.txt
+      # Tests pack the sample folder into a disk image to attack it.
+      SAMPLE_DIR: /app/sample-folder
     volumes:
       # Read-only: the tests only read the book. Safe because this
       # service has no network role and the file is public-domain text.
       - ./corpus/messages.txt:/app/corpus/messages.txt:ro
+      # Read-only too: the tests only pack it, and it holds nothing but
+      # the lab's own harmless sample files.
+      - ./sample-folder:/app/sample-folder:ro
     # Fail fast: later checks run only if the earlier ones passed.
     command:
       - sh
