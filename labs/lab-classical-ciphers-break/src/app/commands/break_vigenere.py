@@ -53,6 +53,9 @@ def break_vigenere_target(target: str, settings: Settings, log: Logger) -> None:
     write_line(
         f"  English columns reach {COLUMN_IC_THRESHOLD} or more; random ones ~0.038"
     )
+    # A confident length means the key and plaintext can be shown as
+    # results; otherwise the reader must be told not to trust them, which
+    # is the whole point of the control case.
     if estimate.confident:
         labelled("key length", str(estimate.length))
         labelled("key", letters_key(result.key))

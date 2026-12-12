@@ -13,7 +13,7 @@ from app.keys.store import save_keys
 from app.logging_setup import Logger
 from app.net import bob
 from app.net.alice import Receipt, send_session
-from app.net.conftest import Channel, Serve
+from app.net.channel_types import Channel, Serve
 
 _HOST = "127.0.0.1"
 

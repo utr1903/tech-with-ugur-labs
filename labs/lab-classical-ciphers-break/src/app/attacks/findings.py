@@ -47,6 +47,31 @@ def _path(target: str, directory: Path) -> Path:
     return directory / f"{target}.json"
 
 
+def _store(path: Path, text: str) -> None:
+    """Writes `text` to `path`, turning a file error into `AttackError`."""
+    # A full or read-only findings folder should read as a lab failure
+    # the reader can act on, not as a raw operating-system error.
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    except OSError as err:
+        raise AttackError(
+            f"cannot write {path.name} in {path.parent}: {err.strerror}"
+        ) from err
+
+
+def _load(path: Path, target: str) -> str:
+    """Reads a finding file, turning a file error into `AttackError`."""
+    # An unreadable or non-text file is as unusable as a damaged one.
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as err:
+        raise AttackError(
+            f"cannot read the {target} finding, run "
+            f"`make break-{target.split('-')[0]}` again"
+        ) from err
+
+
 def write_finding(finding: Finding, directory: Path, *, log: Logger) -> None:
     """Writes `finding` to `<target>.json` in `directory`."""
     path = _path(finding.target, directory)
@@ -59,8 +84,7 @@ def write_finding(finding: Finding, directory: Path, *, log: Logger) -> None:
             "confident": finding.confident,
         }
         # Sorted keys and a newline keep the file stable between runs.
-        directory.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n")
+        _store(path, json.dumps(payload, sort_keys=True, indent=2) + "\n")
     except Exception:
         log.exception("Saving finding failed.", path=str(path))
         raise
@@ -93,7 +117,7 @@ def read_finding(target: str, directory: Path, *, log: Logger) -> Finding:
         )
     try:
         log.info("Loading finding...", path=str(path))
-        finding = _parse(target, path.read_text())
+        finding = _parse(target, _load(path, target))
     except Exception:
         log.exception("Loading finding failed.", path=str(path))
         raise

@@ -14,7 +14,7 @@ from app.logging_setup import Logger
 from app.net import wire
 from app.net.alice import Receipt, send_session
 from app.net.capture import read_capture
-from app.net.conftest import Channel, Serve
+from app.net.channel_types import Channel, Serve
 from app.net.frames import write_frame
 from app.net.listener import open_listener
 from app.net.protocol import CIPHERS

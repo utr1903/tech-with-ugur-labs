@@ -55,9 +55,13 @@ def break_caesar(settings: Settings, log: Logger) -> None:
     runner_up = min(
         (k for k in range(LETTERS) if k != result.key), key=scores.__getitem__
     )
+    # The verifier compares message by message, so cut the one long
+    # decryption back into the lengths the messages had on the wire.
     plaintexts = split_by_lengths(
         to_letters(result.plaintext), tuple(len(c) for c in captured)
     )
+    # Leave the finding behind first, so the result exists even if the
+    # reader's terminal output below is cut short.
     write_finding(
         Finding("caesar", (result.key,), plaintexts, True),
         settings.findings_dir,
@@ -82,9 +86,11 @@ def break_substitution_target(settings: Settings, log: Logger) -> None:
     # traffic always gives the same answer.
     rng = random.Random(hashlib.sha256(text.encode()).digest())
     result = break_substitution(to_symbols(text), english, rng=rng, log=log)
+    # Same cut as for Caesar: one decryption back into per-message plaintexts.
     plaintexts = split_by_lengths(
         to_letters(result.plaintext), tuple(len(c) for c in captured)
     )
+    # Record the finding before showing it, as for Caesar.
     write_finding(
         Finding("substitution", result.key, plaintexts, True),
         settings.findings_dir,

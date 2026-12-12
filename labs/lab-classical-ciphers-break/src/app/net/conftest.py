@@ -10,7 +10,6 @@ from __future__ import annotations
 import socket
 import threading
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
@@ -22,6 +21,7 @@ from app.keys.generate import KeySet, generate_control_key, generate_keys
 from app.keys.store import save_keys, save_sent
 from app.logging_setup import Logger
 from app.net import bob, connect, wire
+from app.net.channel_types import Channel, Serve, Store
 from app.net.listener import accept_loop, open_listener
 from app.tuning import MESSAGE_LETTERS
 
@@ -32,28 +32,6 @@ _SEED = 11
 def _short_connect_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keeps tests of dead peers fast: the real deadline is seconds long."""
     monkeypatch.setattr(connect, "CONNECT_DEADLINE", 0.3)
-
-
-type Serve = Callable[[Callable[[socket.socket], None]], int]
-
-
-@dataclass(frozen=True)
-class Store:
-    """A populated key store and the ciphertext of each cipher."""
-
-    directory: Path
-    keys: KeySet
-    plaintexts: tuple[str, ...]
-    ciphertexts: dict[str, tuple[str, ...]]
-
-
-@dataclass(frozen=True)
-class Channel:
-    """A running relay in front of a running receiver."""
-
-    wire_port: int
-    capture_dir: Path
-    store: Store
 
 
 def _encrypt(

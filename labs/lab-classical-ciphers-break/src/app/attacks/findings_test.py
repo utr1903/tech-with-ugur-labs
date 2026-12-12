@@ -38,3 +38,20 @@ def test_damaged_finding_is_an_attack_error(tmp_path: Path, log: Logger) -> None
     (tmp_path / "caesar.json").write_text("{nope")
     with pytest.raises(AttackError, match="damaged"):
         read_finding("caesar", tmp_path, log=log)
+
+
+def test_unwritable_findings_folder_is_an_attack_error(
+    tmp_path: Path, log: Logger
+) -> None:
+    # Property: a file where the folder should be is a named failure, not an OSError.
+    blocker = tmp_path / "findings"
+    blocker.write_text("a file, not a folder")
+    with pytest.raises(AttackError, match="cannot write caesar.json"):
+        write_finding(Finding("caesar", (1,), ("A",), True), blocker, log=log)
+
+
+def test_non_text_finding_is_an_attack_error(tmp_path: Path, log: Logger) -> None:
+    # Property: bytes that are not UTF-8 are a named failure that says what to rerun.
+    (tmp_path / "caesar.json").write_bytes(b"\xff\xfe\x00")
+    with pytest.raises(AttackError, match="make break-caesar"):
+        read_finding("caesar", tmp_path, log=log)

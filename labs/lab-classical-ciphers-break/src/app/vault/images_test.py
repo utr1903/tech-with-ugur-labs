@@ -30,3 +30,25 @@ def test_digests_cover_nested_files(tmp_path: Path) -> None:
     (tmp_path / "sub").mkdir()
     (tmp_path / "sub" / "a.txt").write_bytes(b"hi")
     assert file_digests(tmp_path) == {"sub/a.txt": hashlib.sha256(b"hi").hexdigest()}
+
+
+def test_unwritable_image_folder_is_a_vault_error(tmp_path: Path, log: Logger) -> None:
+    # Property: a file where the folder should be is a named failure, not an OSError.
+    blocker = tmp_path / "disk"
+    blocker.write_text("a file, not a folder")
+    with pytest.raises(VaultError, match="cannot write disk-shift.img"):
+        write_image(blocker, "shift", b"abc", log=log)
+
+
+def test_unreadable_image_is_a_vault_error(
+    tmp_path: Path, log: Logger, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Property: an unreadable image is a named failure that says to reseal.
+    write_image(tmp_path, "shift", b"abc", log=log)
+
+    def refuse(_self: Path) -> bytes:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "read_bytes", refuse)
+    with pytest.raises(VaultError, match="make disk"):
+        read_image(tmp_path, "shift", log=log)

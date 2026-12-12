@@ -58,7 +58,8 @@ def _read_source(settings: Settings) -> str:
     """Reads the book the messages are cut from."""
     try:
         return settings.messages_file.read_text(encoding="utf-8")
-    except OSError as err:
+    # A missing file and a file that is not UTF-8 text are equally unusable.
+    except (OSError, UnicodeDecodeError) as err:
         raise KeyStoreError(
             f"cannot read the messages at {settings.messages_file}"
         ) from err

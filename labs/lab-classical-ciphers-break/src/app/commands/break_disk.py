@@ -28,11 +28,15 @@ def _report(cipher: str, result: DiskResult) -> None:
 
 def break_disk_target(settings: Settings, log: Logger) -> None:
     """Breaks both sealed images and records one finding each."""
+    # Both images are broken before anything is written, so a damaged
+    # second image cannot leave a half-finished pair of findings.
     shift_result = break_disk_shift(read_image(settings.disk_dir, "shift", log=log))
     vigenere_result = break_disk_vigenere(
         read_image(settings.disk_dir, "vigenere", log=log)
     )
     write_line("Breaking the two disk images, no key")
+    # One finding per image, so the verifier can judge each key on its own;
+    # a disk finding has no plaintexts, its `confident` is the ustar check.
     for cipher, result in (("shift", shift_result), ("vigenere", vigenere_result)):
         write_finding(
             Finding(f"disk-{cipher}", result.key, (), result.confirmed),

@@ -7,7 +7,7 @@ import argparse
 import pytest
 
 from app.commands import keys
-from app.commands.conftest import Invoke
+from app.commands.invoke import Invoke
 from app.errors import CipherError
 from app.settings import Settings
 

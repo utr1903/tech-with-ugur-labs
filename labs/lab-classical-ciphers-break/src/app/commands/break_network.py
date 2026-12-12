@@ -28,6 +28,9 @@ def register(subparsers: Subparsers) -> None:
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     """Runs the attack named by `args.target`."""
     target: str = args.target
+    # Each target needs different input and a different attack, so the
+    # name picks one; `control` shares the Vigenere attack on purpose, to
+    # show it fails on a one-time key.
     if target == "caesar":
         break_caesar(settings, log)
     elif target == "substitution":

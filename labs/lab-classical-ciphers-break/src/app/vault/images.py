@@ -23,6 +23,11 @@ def write_image(directory: Path, cipher: str, image: bytes, *, log: Logger) -> P
         log.info("Writing disk image...", path=str(path), bytes=len(image))
         directory.mkdir(parents=True, exist_ok=True)
         path.write_bytes(image)
+    except OSError as err:
+        log.exception("Writing disk image failed.", path=str(path))
+        raise VaultError(
+            f"cannot write {path.name} in {directory}: {err.strerror}"
+        ) from err
     except Exception:
         log.exception("Writing disk image failed.", path=str(path))
         raise
@@ -40,6 +45,11 @@ def read_image(directory: Path, cipher: str, *, log: Logger) -> bytes:
     try:
         log.info("Reading disk image...", path=str(path))
         image = path.read_bytes()
+    except OSError as err:
+        log.exception("Reading disk image failed.", path=str(path))
+        raise VaultError(
+            f"cannot read {path.name}: {err.strerror}; run `make disk` again"
+        ) from err
     except Exception:
         log.exception("Reading disk image failed.", path=str(path))
         raise

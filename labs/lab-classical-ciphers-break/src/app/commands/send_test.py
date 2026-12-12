@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
+from pathlib import Path
+
 import pytest
 
 from app.commands import send
-from app.commands.conftest import Invoke
+from app.commands.invoke import Invoke
 from app.keys.generate import generate_keys
 from app.keys.store import load_sent
 from app.logging_setup import Logger
@@ -66,4 +69,22 @@ def test_send_fails_when_bob_matches_too_few(
     out = capsys.readouterr().out
     assert "received 20, matched 19" in out
     assert "The command 'send' failed: bob matched 19 of 20 messages sent" in out
+    assert "Traceback" not in out
+
+
+def test_send_with_non_text_messages_file_exits_1(
+    settings: Settings,
+    invoke: Invoke,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: a messages file that is not UTF-8 is one reader line, not a traceback.
+    invoke(settings, "keys", "--seed", "3")
+    bad = tmp_path / "messages.txt"
+    bad.write_bytes(b"\xff\xfe\x00")
+    broken = dataclasses.replace(settings, messages_file=bad)
+    capsys.readouterr()
+    assert invoke(broken, "send", "caesar") == 1
+    out = capsys.readouterr().out
+    assert "cannot read the messages" in out
     assert "Traceback" not in out

@@ -35,6 +35,7 @@ keys: check-up ## Start a clean slate and draw all keys from SEED (default 1)
 	docker compose --profile steps down --volumes --remove-orphans
 	docker compose up -d --wait
 	$(COMPOSE) run --rm alice app keys --seed $(SEED)
+	@echo "Previous captures, images and findings were cleared."
 
 # Why: the first cipher, a shift, sent through the tapped wire.
 caesar: check-up ## Send 20 messages under Caesar

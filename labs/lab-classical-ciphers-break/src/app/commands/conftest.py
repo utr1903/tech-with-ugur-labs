@@ -15,12 +15,11 @@ from pathlib import Path
 import pytest
 
 from app import __main__ as entry
+from app.commands.invoke import Invoke
 from app.logging_setup import Logger
 from app.net import bob, wire
 from app.net.listener import accept_loop, open_listener
 from app.settings import Settings, load_settings
-
-type Invoke = Callable[..., int]
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ import shutil
 import pytest
 
 from app.attacks.findings import read_finding
-from app.commands.conftest import Invoke
+from app.commands.invoke import Invoke
 from app.keys.generate import generate_keys
 from app.logging_setup import Logger
 from app.settings import Settings

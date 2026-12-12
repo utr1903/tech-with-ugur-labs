@@ -10,7 +10,7 @@ import pytest
 from app.errors import FrameError
 from app.logging_setup import Logger
 from app.net.alice import Receipt, send_session
-from app.net.conftest import Serve
+from app.net.channel_types import Serve
 from app.net.frames import open_streams, read_frame, write_frame
 from app.net.listener import open_listener
 

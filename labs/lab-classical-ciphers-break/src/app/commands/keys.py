@@ -30,5 +30,3 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     save_keys(keys, settings.keys_dir, log=log)
     write_line(f"Keys drawn from seed {args.seed}")
     labelled("stored", "in the key store, readable by alice, bob and the vault only")
-    # `make keys` wiped every volume before this ran; say so.
-    write_line("Previous captures, images and findings were cleared.")
