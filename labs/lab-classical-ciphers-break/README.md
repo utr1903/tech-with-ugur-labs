@@ -398,9 +398,9 @@ formula for a period-$L$ cipher predicts: 0.0441 for $L = 5$ and $N = 4000$
 all keys of length 5, and any one key sits a little off it. `AURAM` repeats
 A, so two of its columns share a shift and pairs across them match at the
 English rate, which pushes the index up; the other column pairs and this
-particular plaintext move it a little too. The gap, 0.0006, is a tenth of the
-0.006 the verifier allows. The key matches what we saw: A leaves the first `E`
-alone, U turns `A` into `U`.
+particular plaintext move it a little too. The gap, 0.0006, is under 2% of the
+predicted 0.0441. The key matches what we saw: A leaves the first `E` alone, U
+turns `A` into `U`.
 
 The `Kasiski` column is the older method, shown as a second opinion: a run of
 three or more letters that repeats in a message was probably encrypted under
@@ -668,8 +668,8 @@ The checks come in three groups.
 - **It works** (`works-...`): decrypting what really crossed the wire, and
   what really sits on the disk, with the true keys gives back exactly what was
   sent and sealed. A break of a broken system would prove nothing.
-- **Theory matches measurement** (`theory-...`): the corpus has the index of
-  English; Caesar and substitution leave the index exactly unchanged, to six
+- **Theory matches measurement** (`theory-...`): the statistics text has the index
+  of English; Caesar and substitution leave the index exactly unchanged, to six
   decimal places, because they only relabel letters (the proof is in
   [MATHS.md](MATHS.md#6-index-of-coincidence)); Eve found the true key length;
   and the measured index under keys of length 1, 2, 4, 8 and 16 sits within

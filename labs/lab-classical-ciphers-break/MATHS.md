@@ -175,7 +175,7 @@ $n_i(n_i - 1)$ of them hold letter $i$ twice:
 \kappa = \frac{\sum_{i} n_i (n_i - 1)}{N (N - 1)}
 ```
 
-It is about $0.067$ for English (the lab's corpus measures $0.0654$) and
+It is about $0.067$ for English (the lab's statistics text measures $0.0654$) and
 $1/26 \approx 0.038$ for uniformly random letters.
 
 **Worked example.** `AABBC` has $N = 5$ and counts $n_A = 2$, $n_B = 2$,
@@ -220,7 +220,7 @@ independent and uniformly random. What index should the ciphertext have, on
 average over keys?
 
 **Formula.** Split the $N(N-1)$ ordered pairs of positions in two. A pair whose
-positions are a multiple of $L$ apart shares a key letter, so it matches
+positions are a multiple of $L$ apart shares a key position, so it matches
 exactly when the plaintext letters match, with probability
 $\kappa_{\mathrm{plain}}$; there are $N(N - L)/L$ such pairs (when $L$ divides
 $N$). Any other pair uses two independent key letters, and matches with
@@ -249,15 +249,17 @@ A realistic one: $N = 4000$, $L = 5$, $\kappa_{\mathrm{plain}} = 0.0667$,
 $n = 26$ gives $0.19980 \cdot 0.0667 + 0.80020 \cdot 0.03846 \approx 0.0441$.
 These are the seed-1 Vigenère session's values: 4000 letters, a key of length
 5, and 0.0667 is the index of that session's own plaintext (the
-`theory-index-period-1` line of `make verify`). The whole corpus measures
-0.0654; a 4000-letter excerpt of it differs a little.
+`theory-index-period-1` line of `make verify`). The statistics corpus
+measures 0.0654; these 4000 letters, twenty messages drawn from the other part
+of the book, measure a little higher.
 `make break-vigenere` measured 0.0447 for the ciphertext as a whole (its row
 for length 1). The formula is an average over all keys of length 5, and any
 one key sits a little off it. AURAM, $(0, 20, 17, 0, 12)$, repeats A, so two
 of its columns share a shift and pairs across them match at the English rate,
 which pushes the index up; the other column pairs and this particular
-plaintext move it a little too. The gap, 0.0006, is a tenth of the 0.006 the
-verifier allows.
+plaintext move it a little too. The gap, 0.0006, is under 2% of the predicted
+0.0441. The verifier's 0.006 tolerance is for the mean of 32 keys at lengths
+1, 2, 4, 8 and 16, not for one key, so it is not the yardstick here.
 
 ## 8. Kasiski examination
 
