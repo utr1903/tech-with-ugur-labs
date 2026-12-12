@@ -38,12 +38,16 @@ def _read_text(path: Path) -> str:
 def load_english(path: Path, *, log: Logger) -> English:
     """Learns the statistics of English from the text file at `path`."""
     try:
+        # Log the entry so a slow or failing load can be traced to its file.
         log.info("Loading English statistics...", path=str(path), order=NGRAM_ORDER)
         # Keep only A-Z so the counts match the symbols the attacks see.
         symbols = to_symbols(normalise(_read_text(path)))
         english = English(
+            # Letter shares let the Caesar attack compare with chi-squared.
             letters=build_letter_model(symbols),
+            # n-gram scores let the substitution climber rank decryptions.
             ngrams=build_ngram_model(symbols, NGRAM_ORDER),
+            # The index of English is the yardstick for the Vigenere attack.
             index=index_of_coincidence(symbols, LETTERS),
         )
     except Exception:

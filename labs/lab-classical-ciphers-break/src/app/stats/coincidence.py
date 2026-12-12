@@ -14,6 +14,7 @@ from app.stats.frequencies import counts
 
 def index_of_coincidence(symbols: Sequence[int], n: int) -> float:
     """Returns the probability that two distinct positions match."""
+    # N is the text length, the basis of the N(N-1) ordered pairs.
     total = len(symbols)
     # A pair of distinct positions needs N >= 2, else N(N-1) = 0.
     if total < 2:
