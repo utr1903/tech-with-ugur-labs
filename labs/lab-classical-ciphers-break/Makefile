@@ -11,11 +11,12 @@ COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
 .PHONY: help up check-up keys caesar break-caesar substitution break-substitution \
-	vigenere break-vigenere disk break-disk control break-control test clean
+	vigenere break-vigenere disk break-disk control break-control verify isolation e2e \
+	test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | grep -v '^help' | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | grep -v '^help' | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
 # Why: builds the one shared image and starts bob and the wire, which
 # every later step talks to. Run it once, before anything else.
@@ -78,6 +79,23 @@ control: check-up ## Send one message under a one-time key
 # Why: the attacks that work above must fail here.
 break-control: check-up ## Try to break the one-time key (fails)
 	$(COMPOSE) run --rm eve app break control
+
+# Why: Eve's attacks only count if the verifier, who alone holds both
+# the truth and her findings, confirms each one succeeded (or, for the
+# control, failed).
+verify: check-up ## Judge every break against the real keys
+	$(COMPOSE) run --rm verifier app verify
+
+# Why: Eve is only fair if she really sees nothing but ciphertext; this
+# audits the rendered Compose file for any key, plaintext, seed or
+# network she could reach.
+isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
+	$(COMPOSE) config --format json | $(COMPOSE) run --rm -T verifier app check-isolation
+
+# Why: one command that walks the whole lecture on five seeds and
+# fails loudly if any break, check or wall does not hold.
+e2e: ## Run every step on five seeds and verify them (about ten minutes)
+	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

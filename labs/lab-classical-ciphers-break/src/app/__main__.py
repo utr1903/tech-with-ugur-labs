@@ -8,7 +8,16 @@ from __future__ import annotations
 import argparse
 import sys
 
-from app.commands import break_network, keys, listen, relay, seal, send
+from app.commands import (
+    break_network,
+    check_isolation,
+    keys,
+    listen,
+    relay,
+    seal,
+    send,
+    verify,
+)
 from app.commands import open as open_command
 from app.errors import LabError
 from app.logging_setup import configure_logging, install_global_error_handlers
@@ -18,7 +27,17 @@ from app.settings import load_settings
 APP_NAME = "classical-ciphers-break"
 
 # Each module registers its own command; the order is the lecture's.
-COMMAND_MODULES = (keys, listen, relay, send, seal, open_command, break_network)
+COMMAND_MODULES = (
+    keys,
+    listen,
+    relay,
+    send,
+    seal,
+    open_command,
+    break_network,
+    verify,
+    check_isolation,
+)
 
 
 def main() -> int:
