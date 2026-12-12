@@ -11,9 +11,11 @@ from app.ciphers.alphabet import LETTERS, to_letters
 from app.ciphers.periodicity import smallest_period
 from app.keys.generate import generate_keys
 from app.keys.store import Sent
+from app.stats.coincidence import index_of_coincidence
 from app.stats.english import English
 from app.tuning import IC_EXPERIMENT_TOLERANCE
 from app.verify.theory import (
+    KEYS_PER_PERIOD,
     PERIODS,
     IndexPoint,
     check_theory,
@@ -172,3 +174,20 @@ def test_theory_without_points_names_the_vigenere_step(
     missing = next(c for c in checks if c.name == "theory-index-experiment")
     assert not missing.passed
     assert "make vigenere" in missing.detail
+
+
+def test_each_point_is_the_mean_over_independent_keys(
+    messages: tuple[tuple[int, ...], ...],
+) -> None:
+    # Property: a point is the mean index over KEYS_PER_PERIOD keys from one rng.
+    plain = _plaintext(messages)
+    rng = random.Random("replay")
+    expected = [
+        index_of_coincidence(
+            vigenere.encrypt(plain, draw_key(1, rng), LETTERS), LETTERS
+        )
+        for _ in range(KEYS_PER_PERIOD)
+    ]
+    first = index_experiment(plain, rng=random.Random("replay"))[0]
+    assert KEYS_PER_PERIOD == 32
+    assert first.measured == sum(expected) / KEYS_PER_PERIOD

@@ -26,10 +26,16 @@ from app.verify.checks import Check
 # The key periods of the experiment: each doubles the one before.
 PERIODS = (1, 2, 4, 8, 16)
 
+# Independent random keys drawn per period. The formula is an expectation
+# over random keys, so a single key can stray from it by chance (about
+# one standard deviation at the longer periods); the mean of many keys
+# sits close to the expectation, so a healthy lab does not fail by luck.
+KEYS_PER_PERIOD = 32
+
 
 @dataclass(frozen=True)
 class IndexPoint:
-    """One period of the experiment: the measured and predicted index."""
+    """One period of the experiment: the mean measured and predicted index."""
 
     period: int
     measured: float
@@ -49,20 +55,25 @@ def draw_key(period: int, rng: random.Random) -> tuple[int, ...]:
 def index_experiment(
     plaintext: Sequence[int], *, rng: random.Random
 ) -> tuple[IndexPoint, ...]:
-    """Measures the index of `plaintext` as one stream under each period."""
+    """Measures the mean index of `plaintext` as one stream under each period."""
     length = len(plaintext)
     # kappa_plain is the plaintext's own index, the input of the formula.
     kappa_plain = index_of_coincidence(plaintext, LETTERS)
     points: list[IndexPoint] = []
     for period in PERIODS:
-        key = draw_key(period, rng)
-        # One continuous stream: c_i = (m_i + k_{i mod L}) mod 26 with no
-        # restart, so the formula's N and L describe the whole text.
-        cipher = vigenere.encrypt(plaintext, key, LETTERS)
+        # One continuous stream per key: c_i = (m_i + k_{i mod L}) mod 26
+        # with no restart, so the formula's N and L describe the whole text.
+        indices = [
+            index_of_coincidence(
+                vigenere.encrypt(plaintext, draw_key(period, rng), LETTERS), LETTERS
+            )
+            for _ in range(KEYS_PER_PERIOD)
+        ]
         points.append(
             IndexPoint(
                 period,
-                index_of_coincidence(cipher, LETTERS),
+                # The formula is an expectation over keys, so compare the mean.
+                sum(indices) / KEYS_PER_PERIOD,
                 # E[kappa] = (N-L)/(L(N-1)) kappa_plain + (L-1)N/(L(N-1)) (1/26)
                 expected_index(length, period, kappa_plain, LETTERS),
             )
