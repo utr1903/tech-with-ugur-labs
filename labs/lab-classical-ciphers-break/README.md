@@ -590,7 +590,7 @@ to be trusted. The recovered text is noise.
 On short text a column can look English by chance: at $L = 16$ each column
 holds only 12 or 13 of the 200 letters, and a few chance repeats can push its
 index over 0.058. So the attack only trusts a key length whose columns hold at
-least 25 letters each; on a seed where a length crosses by chance (26 is one),
+least 25 letters on average; on a seed where a length crosses by chance (26 is one),
 it names that length and its column size and still says not to trust it.
 
 How much noise? `make verify` below measures that this guess agrees with the
@@ -718,8 +718,9 @@ Read the two small rows with care. A session of 50 or 100 letters is one short
 sample, and those rows change from seed to seed: with `make keys SEED=2` the
 substitution cells read 94.0% and 58.0% and the Vigenère cells 0.0% and 20.0%
 (Caesar stays at 100%), and across seeds 1 to 5 the substitution and Vigenère
-cells of those rows ranged from 0% to 100%. From 200 letters on, every attack recovered every
-letter on each seed whose full table I read (1, 2 and 5). These are
+cells of those rows ranged from 0% to 100%. From 200 letters on, every
+attack recovered every letter on each seed whose full table I read (1, 2
+and 5). These are
 measurements, reported and not asserted; nothing fails if they move.
 
 ### The walls around Eve: make isolation
