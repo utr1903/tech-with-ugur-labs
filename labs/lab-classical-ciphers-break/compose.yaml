@@ -23,6 +23,13 @@ services:
       context: .
       target: runtime
     command: ["app", "listen"]
+    # Python as PID 1 ignores SIGTERM (the kernel gives PID 1 no default
+    # action), so a stop would wait out the grace period. A tiny init
+    # process becomes PID 1 instead, passes SIGTERM on, and Python then
+    # exits at once.
+    init: true
+    # Backstop only: with init the server stops in well under a second.
+    stop_grace_period: 3s
     environment:
       # Long-running: its JSON log is read with `docker compose logs bob`.
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -36,6 +43,10 @@ services:
   wire:
     <<: *app
     command: ["app", "relay"]
+    # Same reason as bob: let SIGTERM reach Python so `make keys` and
+    # `make clean` do not wait out the default ten seconds.
+    init: true
+    stop_grace_period: 3s
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on: [bob]
