@@ -36,7 +36,7 @@ def _check_image(image: bytes) -> None:
     # The attacks read the first and the last sector of the image.
     if len(image) == 0 or len(image) % SECTOR != 0:
         raise AttackError(
-            f"a disk image is a whole number of {SECTOR}-byte sectors, "
+            f"a disk image must be a whole number of {SECTOR}-byte sectors, "
             f"got {len(image)} bytes"
         )
 

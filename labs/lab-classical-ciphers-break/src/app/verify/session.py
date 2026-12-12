@@ -57,6 +57,8 @@ def _network_check(ev: Evidence, cipher: str, log: Logger) -> Check:
 
 def _control_check(ev: Evidence, log: Logger) -> Check:
     """Judges Eve's failed attempt on the one-time key."""
+    # Guarded like every check: before `make control` has run, the table
+    # still gets a control row, a FAIL that names the missing step.
     return _guarded(
         "control",
         lambda: check_control(ev.sent("control"), ev.finding("control")),
@@ -66,6 +68,8 @@ def _control_check(ev: Evidence, log: Logger) -> Check:
 
 def _disk_check(ev: Evidence, disk: str, log: Logger) -> Check:
     """Judges Eve's break of one sealed image against the true disk key."""
+    # The archive travels with the image and key: a key that matches but
+    # does not reopen the original archive would still be a failed break.
     return _guarded(
         f"disk-{disk}",
         lambda: check_disk(
@@ -114,6 +118,8 @@ def _collect[T](load: Callable[[str], T], log: Logger) -> dict[str, T]:
     """Loads one input per letter cipher, leaving out those not yet produced."""
     found: dict[str, T] = {}
     for cipher in _LETTER_CIPHERS:
+        # A step not yet run is simply absent, so each theory check can
+        # report its own missing step instead of the whole group failing.
         value = _attempt(partial(load, cipher), log)
         if value is not None:
             found[cipher] = value

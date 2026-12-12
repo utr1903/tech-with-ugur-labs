@@ -56,7 +56,8 @@ def index_experiment(
     plaintext: Sequence[int], *, rng: random.Random
 ) -> tuple[IndexPoint, ...]:
     """Measures the mean index of `plaintext` as one stream under each period."""
-    length = len(plaintext)
+    # N, the letters of the whole stream (L is the period below).
+    total = len(plaintext)
     # kappa_plain is the plaintext's own index, the input of the formula.
     kappa_plain = index_of_coincidence(plaintext, LETTERS)
     points: list[IndexPoint] = []
@@ -75,7 +76,7 @@ def index_experiment(
                 # The formula is an expectation over keys, so compare the mean.
                 sum(indices) / KEYS_PER_PERIOD,
                 # E[kappa] = (N-L)/(L(N-1)) kappa_plain + (L-1)N/(L(N-1)) (1/26)
-                expected_index(length, period, kappa_plain, LETTERS),
+                expected_index(total, period, kappa_plain, LETTERS),
             )
         )
     return tuple(points)

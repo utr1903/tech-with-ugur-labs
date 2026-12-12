@@ -30,7 +30,8 @@ def _check(data: bytes, cipher: str, key: Sequence[int]) -> None:
     # others; the vault only handles whole sectors.
     if len(data) % SECTOR != 0:
         raise VaultError(
-            f"data is a whole number of {SECTOR}-byte sectors, got {len(data)} bytes"
+            f"data must be a whole number of {SECTOR}-byte sectors, "
+            f"got {len(data)} bytes"
         )
 
 

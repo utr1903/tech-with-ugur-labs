@@ -58,10 +58,14 @@ def _sequence(value: object, what: str) -> Sequence[object]:
 def _mount(raw: object, where: str) -> Mount:
     """Parses one rendered volume object."""
     entry = _mapping(raw, f"a volume of {where}")
+    # An anonymous volume renders without a source, so "" stands for it;
+    # a mount with no readable target cannot be audited and must not pass.
     source, target = entry.get("source", ""), entry.get("target")
     if not isinstance(source, str) or not isinstance(target, str):
         raise VerificationError(f"a volume of {where} lacks a text source or target")
     kind = entry.get("type", "")
+    # Only an explicit `read_only: true` counts: anything Compose leaves
+    # out is writable, so the audit assumes the worst.
     return Mount(
         kind if isinstance(kind, str) else "",
         source,
@@ -97,9 +101,14 @@ def _argv(raw: Mapping[str, object]) -> tuple[str, ...]:
 def _service(raw: object, name: str) -> Service:
     """Parses one service of the rendered configuration."""
     entry = _mapping(raw, f"service {name}")
+    # A service without network_mode joins a network, so None is kept
+    # apart from "none" rather than defaulted to it.
     mode = entry.get("network_mode")
+    # Compose leaves the environment out when it is empty.
     env = _mapping(entry.get("environment") or {}, f"environment of {name}")
     argv = _argv(entry)
+    # `words` joins environment and command, so a seed is caught wherever
+    # it hides; `inherited` keeps only the fields that are actually set.
     return Service(
         mode if isinstance(mode, str) else None,
         tuple(f"{k}={v}" for k, v in env.items()) + argv,

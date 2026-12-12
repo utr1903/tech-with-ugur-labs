@@ -26,21 +26,21 @@ def index_of_coincidence(symbols: Sequence[int], n: int) -> float:
     return matches / (total * (total - 1))
 
 
-def expected_index(length: int, period: int, kappa_plain: float, n: int) -> float:
-    """Predicts the index of a Vigenere text of key length `period`."""
+def expected_index(total: int, period: int, kappa_plain: float, n: int) -> float:
+    """Predicts the index of `total` letters under a Vigenere key of length `period`."""
     # The formula divides by L(N-1), which needs at least two letters.
-    if length < 2:
-        raise AttackError(f"a text of {length} letters has no pair of positions")
+    if total < 2:
+        raise AttackError(f"a text of {total} letters has no pair of positions")
     # Positions L apart share a key letter; the period must fit the text.
-    if not 1 <= period <= length:
+    if not 1 <= period <= total:
         raise AttackError(
-            f"period {period} is not between 1 and the text length {length}"
+            f"period {period} is not between 1 and the text's {total} letters"
         )
     # L(N-1) is the shared denominator of both shares below.
-    denominator = period * (length - 1)
+    denominator = period * (total - 1)
     # Same key letter: the pair matches like English, with kappa_plain.
-    same = (length - period) / denominator
+    same = (total - period) / denominator
     # Different key letters: the pair matches like random text, with 1/n.
-    different = (period - 1) * length / denominator
+    different = (period - 1) * total / denominator
     # E[kappa] = (N-L)/(L(N-1)) kappa_plain + (L-1)N/(L(N-1)) (1/n)
     return same * kappa_plain + different * (1 / n)
