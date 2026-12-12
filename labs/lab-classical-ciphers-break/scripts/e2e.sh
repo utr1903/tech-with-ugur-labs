@@ -34,7 +34,7 @@ PASSED_SEEDS=0
 REPEATABLE="not reached"
 
 # Why: the last line must always say how the run went, whether it
-# finished or died halfway, and the lab must be cleaned up either way.
+# finished or died halfway. The lab is cleaned up only on success.
 finish() {
   local status=$?
   trap - EXIT
@@ -121,7 +121,7 @@ CURRENT_STEP="delete the findings"
 docker compose --profile steps run --rm -T eve sh -c 'rm -f /app/findings/*.json'
 CURRENT_STEP="confirm the findings are gone"
 docker compose --profile steps run --rm -T verifier \
-  sh -c 'test -z "$(ls -A /app/findings)"'
+  sh -c 'test -d /app/findings && test -z "$(ls -A /app/findings)"'
 for step in "${BREAKS[@]}"; do
   CURRENT_STEP="make ${step} (second run)"
   make "$step" >/dev/null
