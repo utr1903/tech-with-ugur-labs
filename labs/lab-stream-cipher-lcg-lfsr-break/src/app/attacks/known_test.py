@@ -8,12 +8,14 @@ from app.attacks.known import (
     MAX_CAPTURE_OFFSET,
     check_offsets,
     header_keystream,
+    tail_keystream,
     whole_words,
 )
 from app.errors import AttackError
 from app.generators.lcg import LcgKey, lcg_bytes, lcg_words
 from app.net.capture import Captured
 from app.net.format import HEADER
+from app.tuning import ZERO_TAIL_BYTES
 from app.xor.core import xor_bytes
 
 # A small key with a modulus below 2^32, so words have a varied top byte.
@@ -56,3 +58,12 @@ def test_an_offset_outside_the_bound_is_refused(offset: int) -> None:
     # Property: a negative offset, or one ending past the bound, is refused.
     with pytest.raises(AttackError, match="not one this lab produces"):
         check_offsets((Captured(0, b"ab"), Captured(offset, b"cd")))
+
+
+def test_the_tail_is_the_last_bytes_and_where_they_start() -> None:
+    # Property: offset + length is the end of the image, and the bytes
+    # returned are the image's own last ZERO_TAIL_BYTES.
+    image = bytes(range(256)) * 12
+    offset, tail = tail_keystream(image)
+    assert offset == len(image) - ZERO_TAIL_BYTES
+    assert tail == image[offset:] and len(tail) == ZERO_TAIL_BYTES

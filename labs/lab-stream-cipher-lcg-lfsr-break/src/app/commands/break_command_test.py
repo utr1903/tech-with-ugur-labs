@@ -70,6 +70,9 @@ def test_eve_never_imports_the_keys_or_a_clock_or_entropy() -> None:
     assert any(f.name == "break_lcg.py" for f in sources)
     assert any(f.name == "break_lfsr.py" for f in sources)
     assert any(f.name == "lfsr_solve.py" for f in sources)
+    assert any(f.name == "break_disk.py" for f in sources)
+    assert any(f.name == "disk_break.py" for f in sources)
+    assert any(f.name == "disk_solve.py" for f in sources)
     reachable = _reachable(sources)
     bad = sorted(
         name
@@ -85,3 +88,11 @@ def test_eve_never_reads_the_keys_the_corpus_or_the_sample_folder() -> None:
         text = path.read_text(encoding="utf-8")
         for field in ("keys_dir", "messages_file", "sample_dir"):
             assert field not in text, f"{path.name} reads {field}"
+
+
+def test_eve_never_reads_the_seal_record() -> None:
+    # Property: she works from the image bytes alone; the vault's seal
+    # record and the module that reads it are never named in her code.
+    for path in _eve_sources():
+        text = path.read_text(encoding="utf-8")
+        assert "sealed.json" not in text and "disk_plan" not in text, path.name

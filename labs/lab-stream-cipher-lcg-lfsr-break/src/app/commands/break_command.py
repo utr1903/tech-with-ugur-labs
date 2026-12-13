@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 
+from app.commands.break_disk import break_disk_target
 from app.commands.break_lcg import break_lcg_secret_target, break_lcg_target
 from app.commands.break_lfsr import break_lfsr_target
 from app.commands.render import Subparsers
@@ -20,6 +21,7 @@ ATTACKS: dict[str, Callable[[Settings, Logger], None]] = {
     "lcg": break_lcg_target,
     "lcg-secret": break_lcg_secret_target,
     "lfsr": break_lfsr_target,
+    "disk": break_disk_target,
 }
 
 

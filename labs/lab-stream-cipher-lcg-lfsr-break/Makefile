@@ -87,9 +87,11 @@ disk: check-up ## Seal the folder under the LCG and under the LFSR, then open bo
 	$(COMPOSE) run --rm vault app open disk
 
 # Why: eve reads the keystream off the zero blocks at the end of each
-# image and runs the generator backwards to the first byte.
-break-disk: ## Eve reads the keystream at the end of each image and runs it backwards
-	$(NOT_BUILT)
+# image, solves the generator there and runs it backwards to the first
+# byte. She runs in her own container, which sees the sealed images
+# (read-only) and nothing that holds a key or the original files.
+break-disk: check-up ## Eve reads the keystream at the end of each image and runs it backwards
+	$(COMPOSE) run --rm eve app break disk
 
 # Why: step 5, exact counting that backs the attacks with theory. It is
 # pure arithmetic with nothing to read or keep, so it runs as eve, who

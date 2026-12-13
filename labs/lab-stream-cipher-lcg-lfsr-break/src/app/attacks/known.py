@@ -1,9 +1,11 @@
-"""Steps 1 to 3 of the lecture: what one known header gives Eve.
+"""Steps 1 to 4 of the lecture: what known plaintext gives Eve.
 
 Every message starts with the public header, so under the first
 captured message z = c XOR m is keystream for as many bytes as the
 header is long. The frame's offset travels in clear, so she also knows
-where in the keystream those bytes sit.
+where in the keystream those bytes sit. On a disk image the known
+plaintext is the zero blocks that end every tar archive: there
+z = c XOR 0 = c.
 """
 
 from __future__ import annotations
@@ -13,6 +15,8 @@ from collections.abc import Sequence
 from app.errors import AttackError
 from app.generators.lcg import WORD_BYTES
 from app.net.capture import Captured
+from app.tuning import ZERO_TAIL_BYTES
+from app.vault.sectors import SECTOR
 from app.xor.core import xor_bytes
 
 # The furthest keystream byte a capture may reach before Eve refuses it.
@@ -70,3 +74,25 @@ def whole_words(keystream: bytes, offset: int) -> tuple[int, tuple[int, ...]]:
         for i in range(count)
     )
     return first, words
+
+
+def tail_keystream(image: bytes) -> tuple[int, bytes]:
+    """Returns (offset, bytes): the last ZERO_TAIL_BYTES of a sealed image.
+
+    The archive under the image ends in zeros, and c = m XOR z with
+    m = 0 gives c = z, so these bytes are keystream bytes at `offset`.
+    """
+    # An image is whole sectors, and the tail must leave at least one
+    # sector of archive in front of it, or there is nothing to read.
+    if len(image) % SECTOR != 0:
+        raise AttackError(
+            f"the image is {len(image)} bytes, not a whole number of "
+            f"{SECTOR}-byte sectors"
+        )
+    if len(image) < ZERO_TAIL_BYTES + SECTOR:
+        raise AttackError(
+            f"the image is {len(image)} bytes; at least {ZERO_TAIL_BYTES + SECTOR} "
+            f"are needed (the {ZERO_TAIL_BYTES}-byte zero tail and a sector before it)"
+        )
+    offset = len(image) - ZERO_TAIL_BYTES
+    return offset, image[offset:]

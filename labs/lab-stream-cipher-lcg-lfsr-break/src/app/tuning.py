@@ -93,3 +93,13 @@ MIN_PUBLIC_WORDS = 3
 # of 512 bits, far above the 224 at which a register is accepted; every
 # LFSR of the lab's lengths was accepted from its header.
 BM_MARGIN_BITS = 64
+
+# Eve, disk: how many bytes at the end of an image she treats as keystream.
+# A tar archive ends with at least two 512-byte blocks of zeros, and
+# anything XORed with zeros is the keystream itself, so the last 1,024
+# bytes are the part of the keystream she can rely on for any archive.
+# (The lab's own archive has a longer zero tail, but that is a fact about
+# this folder, not about the format.) 1,024 bytes were enough to solve
+# every secret-modulus LCG (205 of 205 tried) and every LFSR length (820
+# of 820) exactly.
+ZERO_TAIL_BYTES = 1024

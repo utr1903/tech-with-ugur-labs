@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.attacks.disk_break import DiskFinding, ImageFinding
 from app.attacks.findings import Payload
 from app.attacks.wire_break import WireFinding
 from app.errors import AttackError, CipherError
@@ -18,7 +19,7 @@ from app.generators.lcg import LcgKey
 from app.generators.lfsr import LfsrKey
 
 # Every kind of finding; later breaks add theirs to the union.
-type Finding = WireFinding
+type Finding = WireFinding | DiskFinding
 
 # The targets whose finding is a WireFinding: the three wire breaks.
 _WIRE_TARGETS = ("lcg", "lcg-secret", "lfsr")
@@ -86,11 +87,38 @@ def _decode_wire(raw: Payload) -> WireFinding:
     )
 
 
+def _encode_image(f: ImageFinding) -> Payload:
+    """Turns the finding of one disk image into JSON values."""
+    return {
+        "archive_sha256": f.archive_sha256,
+        "family": f.family,
+        "files": list(f.files),
+        "key": _encode_key(f.key),
+        "magic_ok": f.magic_ok,
+        "multipliers": f.multipliers,
+    }
+
+
+def _decode_image(raw: Payload) -> ImageFinding:
+    """Rebuilds the finding of one disk image from `_encode_image`'s output."""
+    return ImageFinding(
+        family=str(raw["family"]),
+        key=_decode_key(raw["key"]),
+        multipliers=int(raw["multipliers"]),
+        archive_sha256=str(raw["archive_sha256"]),
+        files=tuple(str(name) for name in raw["files"]),
+        magic_ok=bool(raw["magic_ok"]),
+    )
+
+
 def encode(target: str, finding: Finding) -> Payload:
     """Turns a finding into JSON values, checking it is the target's kind."""
     # Each target stores one kind; a mismatch is a bug worth a plain line.
     if target in _WIRE_TARGETS and isinstance(finding, WireFinding):
         return _encode_wire(finding)
+    # The disk finding holds one entry per image.
+    if target == "disk" and isinstance(finding, DiskFinding):
+        return {"lcg": _encode_image(finding.lcg), "lfsr": _encode_image(finding.lfsr)}
     raise AttackError(f"a {type(finding).__name__} is not a {target} finding")
 
 
@@ -99,6 +127,10 @@ def decode(target: str, payload: Payload) -> Finding:
     try:
         if target in _WIRE_TARGETS:
             return _decode_wire(payload)
+        if target == "disk":
+            return DiskFinding(
+                _decode_image(payload["lcg"]), _decode_image(payload["lfsr"])
+            )
     # A missing field, a wrong type, a bad hex digit or numbers that are
     # no key: the file was not written by this break, so it is run again.
     except (KeyError, TypeError, ValueError, CipherError) as err:

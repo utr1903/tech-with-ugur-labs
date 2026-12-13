@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from app.attacks.disk_break import DiskFinding, ImageFinding
 from app.attacks.findings import read_finding, write_finding
 from app.attacks.findings_codec import decode, encode
 from app.attacks.wire_break import WireFinding
@@ -59,9 +60,46 @@ def test_a_finding_stored_under_the_wrong_target_is_refused() -> None:
     # Property: a wire finding is not a disk finding, and the error says so.
     with pytest.raises(AttackError, match="is not a disk finding"):
         encode("disk", _finding(None))
+    disk = DiskFinding(_image("lcg", None), _image("lfsr", None))
+    with pytest.raises(AttackError, match="is not a lcg finding"):
+        encode("lcg", disk)
 
 
 def test_a_damaged_payload_names_the_step_to_rerun() -> None:
     # Property: a payload missing a field is a reader line, not a KeyError.
     with pytest.raises(AttackError, match="make break-lcg"):
         decode("lcg", {"session": "lcg"})
+
+
+def _image(family: str, key: LcgKey | LfsrKey | None) -> ImageFinding:
+    """A disk image finding with every field set to something recognisable."""
+    return ImageFinding(
+        family=family,
+        key=key,
+        multipliers=0 if key is None else 3,
+        archive_sha256="" if key is None else "ab" * 32,
+        files=() if key is None else ("notes.txt", "dir/a b.txt"),
+        magic_ok=key is not None,
+    )
+
+
+@pytest.mark.parametrize("found", [True, False])
+def test_a_disk_finding_round_trips_through_json(
+    found: bool, tmp_path: Path, log: Logger
+) -> None:
+    # Property: both images, with and without a key, survive the file, and
+    # writing the same finding again gives the same bytes.
+    lcg = LcgKey(5, 7, 2**32 - 5, 11) if found else None
+    lfsr = LfsrKey(127, (1 << 127) | (1 << 64) | 1, (1 << 126) | 3) if found else None
+    finding = DiskFinding(_image("lcg", lcg), _image("lfsr", lfsr))
+    write_finding("disk", encode("disk", finding), tmp_path, log=log)
+    first = (tmp_path / "disk.json").read_bytes()
+    assert decode("disk", read_finding("disk", tmp_path, log=log)) == finding
+    write_finding("disk", encode("disk", finding), tmp_path, log=log)
+    assert (tmp_path / "disk.json").read_bytes() == first
+
+
+def test_a_damaged_disk_payload_names_the_step_to_rerun() -> None:
+    # Property: a disk finding missing an image is a reader line.
+    with pytest.raises(AttackError, match="make break-disk"):
+        decode("disk", {"lcg": {}})
