@@ -115,10 +115,11 @@ control: check-up ## Send messages and seal the folder under a hash-counter keys
 break-control: check-up ## Eve aims both solvers at the hash-counter keystream
 	$(COMPOSE) run --rm eve app break control
 
-# Why: Eve cannot tell whether she succeeded; the verifier, the one role
-# that holds both the real keys and her findings, judges every break.
-verify: ## Judge every break against the real keys and check the theory
-	$(NOT_BUILT)
+# Why: Eve cannot compare her findings with the truth, because she never
+# sees it. The verifier, the one role that holds both the real keys and
+# her findings, prints each comparison and exits non-zero if any differs.
+verify: check-up ## Compare Eve's findings with the real keys, messages and folder
+	$(COMPOSE) run --rm verifier app verify
 
 # Why: the closing measurement, a plot and a table in ./output.
 report: ## Plot linear complexity profiles and tabulate recovery against known bytes

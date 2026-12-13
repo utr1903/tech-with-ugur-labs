@@ -119,21 +119,29 @@ services:
     # plaintext source), ./sample-folder (the plaintext files) and any
     # seed.
 
-  # The verifier, which compares Eve's findings with the truth. It is
-  # the only role allowed to see both sides.
+  # The verifier, which compares Eve's findings with the truth. It is the
+  # only role allowed to see both sides, and it may: it attacks nothing,
+  # it only compares, and its tables print the true values next to Eve's
+  # once she is done. Eve's service may not see any of the truth below,
+  # or her findings would prove nothing.
   verifier:
     <<: *app
     profiles: ["steps"]
+    # No network: everything it compares is in the mounts below.
     network_mode: none
     volumes:
-      # Everything below is read-only: the verifier judges, never alters.
+      # Read-only, like every input here: the verifier never alters what
+      # it judges. The keys volume holds the keys, how many keystream
+      # bytes each has used and alice's sent records.
       - keys:/app/keys:ro
-      - capture:/app/capture:ro
-      - disk:/app/disk:ro
+      # Eve's findings, the other side of every comparison.
       - findings:/app/findings:ro
-      - ./corpus/messages.txt:/app/corpus/messages.txt:ro
+      # The sealed images, as Eve saw them.
+      - disk:/app/disk:ro
+      # The folder the vault sealed; packed again here, it is the archive
+      # a decrypted image must equal.
       - ./sample-folder:/app/sample-folder:ro
-      # Read-write: the one place the verifier writes its report.
+      # Read-write: the one place the verifier writes a report.
       - ./output:/app/output
 
   # The quality gate: every check must pass, in this order.

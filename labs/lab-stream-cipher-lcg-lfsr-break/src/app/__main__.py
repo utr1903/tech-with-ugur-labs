@@ -18,6 +18,7 @@ from app.commands import (
     seal,
     send,
     theory,
+    verify,
 )
 from app.commands import open as open_command
 from app.errors import LabError
@@ -39,6 +40,7 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     open_command,
     check_isolation,
     theory,
+    verify,
 )
 
 

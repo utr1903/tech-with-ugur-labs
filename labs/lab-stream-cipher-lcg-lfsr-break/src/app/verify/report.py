@@ -1,48 +1,119 @@
-"""`make verify` and `make isolation`: one line per check and a summary.
+"""`make verify`: one row per comparison, a small table per target, the totals.
 
-`app check-isolation` prints a plain table, one line per wall; `app
-verify` prints the same verdicts with their group in front, aligned in
-columns so the README can show the table as it is.
+The verifier holds the truth and Eve's findings side by side. Every
+comparison it makes is a `Check` that carries both values, already
+written as short text, so the reader sees what was compared and not only
+whether it matched. Nothing here decides anything: the rows say yes or
+no, and the totals count them.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from app.output import write_line
-from app.verify.checks import Check
 
-# The column titles of the verify table, in order.
-_HEADER = ("group", "check", "result", "detail")
-
-
-def _verdict(check: Check) -> str:
-    """Names the outcome of one check."""
-    return "PASS" if check.passed else "FAIL"
+# The column titles of each target's table, in order.
+_HEADER = ("check", "expected", "found", "match")
 
 
-def _summary(checks: Sequence[Check]) -> int:
-    """Writes "N of M checks passed" and returns the number that failed."""
-    # The summary doubles as the verdict: all passed, or how many did not.
-    passed = sum(check.passed for check in checks)
-    write_line(f"{passed} of {len(checks)} checks passed")
-    return len(checks) - passed
+@dataclass(frozen=True)
+class Check:
+    """One comparison: the true value next to Eve's, both as short text."""
+
+    target: str
+    name: str
+    expected: str
+    found: str
+    passed: bool
 
 
-def write_table(checks: Sequence[Check]) -> int:
-    """Writes one PASS/FAIL line per check and a summary; returns the failures."""
-    # One line per check, so the reader can scan down the left edge for FAIL.
-    for check in checks:
-        write_line(f"{_verdict(check)}  {check.name}  {check.detail}")
-    return _summary(checks)
+@dataclass(frozen=True)
+class TargetResult:
+    """Every comparison made for one target, plus lines that explain them."""
+
+    target: str
+    checks: tuple[Check, ...]
+    notes: tuple[str, ...]  # computed sentences printed under the table
+    ran: bool  # False: no findings file, so nothing was compared
 
 
-def write_verdicts(checks: Sequence[Check]) -> int:
-    """Writes a header, one aligned row per check, a summary; returns the failures."""
-    rows = [_HEADER, *((c.group, c.name, _verdict(c), c.detail) for c in checks)]
-    # Each column as wide as its widest cell; the detail is last and free.
-    widths = [max(len(row[i]) for row in rows) for i in range(3)]
+@dataclass(frozen=True)
+class VerifyReport:
+    """The results of every target, in lecture order."""
+
+    results: tuple[TargetResult, ...]
+
+    @property
+    def checks(self) -> tuple[Check, ...]:
+        """Every check of every target that ran."""
+        return tuple(check for result in self.results for check in result.checks)
+
+    @property
+    def passed(self) -> int:
+        """How many checks matched."""
+        return sum(check.passed for check in self.checks)
+
+    @property
+    def not_run(self) -> tuple[str, ...]:
+        """The targets that had no findings file."""
+        return tuple(result.target for result in self.results if not result.ran)
+
+    @property
+    def ran(self) -> bool:
+        """Whether any target had findings to compare."""
+        return any(result.ran for result in self.results)
+
+    @property
+    def all_matched(self) -> bool:
+        """True only if something was compared and every comparison matched."""
+        # An empty comparison is not a match: nothing was shown to agree.
+        return self.ran and self.passed == len(self.checks)
+
+
+def not_run(target: str) -> TargetResult:
+    """The result of a target whose break has left no findings file yet."""
+    return TargetResult(target, (), (), ran=False)
+
+
+def stale_hint(target: str) -> str:
+    """The line printed when a target's findings look older than the truth."""
+    return (
+        "these findings may be from before the last `make keys` or send; "
+        f"run make break-{target} again"
+    )
+
+
+def _row(check: Check) -> tuple[str, str, str, str]:
+    """The four cells of one check."""
+    return (check.name, check.expected, check.found, "yes" if check.passed else "no")
+
+
+def _table(checks: Sequence[Check]) -> None:
+    """Writes the header and one row per check, every column aligned."""
+    rows = [_HEADER, *(_row(check) for check in checks)]
+    # Each column is as wide as its widest cell; the last one is free.
+    widths = [max(len(row[i]) for row in rows) for i in range(len(_HEADER) - 1)]
     for row in rows:
         cells = [cell.ljust(width) for cell, width in zip(row, widths, strict=False)]
-        write_line("  ".join([*cells, row[3]]).rstrip())
-    return _summary(checks)
+        write_line("  " + "  ".join([*cells, row[-1]]))
+
+
+def write_report(report: VerifyReport) -> None:
+    """Writes each target's table or "not run" line, then the totals."""
+    for result in report.results:
+        # A target without findings has nothing to compare: one line
+        # naming the step that writes them.
+        if not result.ran:
+            write_line(f"{result.target}: not run (make break-{result.target})")
+            continue
+        write_line(result.target)
+        _table(result.checks)
+        for note in result.notes:
+            write_line(f"  {note}")
+    skipped = ", ".join(report.not_run) or "none"
+    write_line(
+        f"checks passed: {report.passed} of {len(report.checks)}; "
+        f"targets not run: {skipped}"
+    )

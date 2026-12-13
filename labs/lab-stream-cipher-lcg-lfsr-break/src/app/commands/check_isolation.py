@@ -14,9 +14,8 @@ from app.commands.render import Subparsers
 from app.errors import VerificationError
 from app.logging_setup import Logger
 from app.settings import Settings
-from app.verify.checks import Check
 from app.verify.isolation import check_isolation
-from app.verify.report import write_table
+from app.verify.walls import Wall, write_walls
 
 
 def register(subparsers: Subparsers) -> None:
@@ -27,16 +26,16 @@ def register(subparsers: Subparsers) -> None:
     parser.set_defaults(run=run)
 
 
-def _audit(text: str) -> tuple[Check, ...]:
+def _audit(text: str) -> tuple[Wall, ...]:
     """Audits the JSON text of a rendered configuration."""
     # Text that is not JSON, or JSON that is not an object, cannot be
     # audited, and an audit that cannot run must fail.
     try:
         config = json.loads(text)
     except json.JSONDecodeError as err:
-        return (Check("compose-config", False, f"input is not JSON: {err.msg}"),)
+        return (Wall("compose-config", False, f"input is not JSON: {err.msg}"),)
     if not isinstance(config, dict):
-        return (Check("compose-config", False, "input is not a JSON object"),)
+        return (Wall("compose-config", False, "input is not a JSON object"),)
     return check_isolation(config)
 
 
@@ -47,6 +46,6 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     del settings
     log.info("Checking isolation...", command=args.command)
     checks = _audit(sys.stdin.read())
-    failed = write_table(checks)
+    failed = write_walls(checks)
     if failed:
         raise VerificationError(f"{failed} of {len(checks)} isolation checks failed")

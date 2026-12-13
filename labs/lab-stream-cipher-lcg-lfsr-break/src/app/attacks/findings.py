@@ -23,7 +23,7 @@ TARGETS: tuple[str, ...] = ("lcg", "lcg-secret", "lfsr", "disk", "control")
 type Payload = dict[str, Any]
 
 
-def _path(target: str, directory: Path) -> Path:
+def finding_path(target: str, directory: Path) -> Path:
     """Returns the file of one target, refusing names outside TARGETS."""
     # The target becomes a file name, so only known names are allowed.
     if target not in TARGETS:
@@ -54,7 +54,7 @@ def write_finding(
     target: str, payload: Payload, directory: Path, *, log: Logger
 ) -> None:
     """Writes `payload` to `<target>.json` in `directory`."""
-    path = _path(target, directory)
+    path = finding_path(target, directory)
     try:
         log.info("Saving finding...", path=str(path))
         # Sorted keys and a newline keep the file stable between runs.
@@ -86,7 +86,7 @@ def _parse(target: str, path: Path) -> Payload:
 
 def read_finding(target: str, directory: Path, *, log: Logger) -> Payload:
     """Reads `<target>.json` from `directory`."""
-    path = _path(target, directory)
+    path = finding_path(target, directory)
     # No file means the break has not run yet.
     if not path.is_file():
         raise AttackError(f"no {target} finding, run {_step(target)} first")

@@ -11,8 +11,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from app.errors import VerificationError
-from app.verify.checks import Check
 from app.verify.compose_model import Service, mounts_of, parse_services, volume_names
+from app.verify.walls import Wall
 
 # Eve's output folder: the only mount of hers that may be writable.
 _FINDINGS = "findings"
@@ -29,15 +29,15 @@ _EVE_MOUNTS = {"capture": True, "disk": True, "findings": False}
 _EVE_ENVIRONMENT = ("LOG_LEVEL", "CAPTURE_DIR", "DISK_DIR", "FINDINGS_DIR")
 
 
-def _verdict(name: str, problems: list[str], fine: str) -> Check:
+def _verdict(name: str, problems: list[str], fine: str) -> Wall:
     """Builds a check that passes exactly when `problems` is empty."""
     # Every wall reports the same way: the problems found, or one line of reassurance.
-    return Check(name, not problems, "; ".join(problems) or fine)
+    return Wall(name, not problems, "; ".join(problems) or fine)
 
 
 def _no_keys(
     who: str, services: Mapping[str, Service], config: Mapping[str, object]
-) -> Check:
+) -> Wall:
     """Checks that `who` mounts no keys volume."""
     # With the keys, Eve could read the answer and the wire could decrypt
     # what it carries; either would void the lecture's premise.
@@ -51,7 +51,7 @@ def _no_keys(
     )
 
 
-def _no_plaintext(eve: Service) -> Check:
+def _no_plaintext(eve: Service) -> Wall:
     """Checks that Eve mounts no message source or sample folder."""
     # The message source and the sample folder are the truth she must
     # not see.
@@ -65,7 +65,7 @@ def _no_plaintext(eve: Service) -> Check:
     )
 
 
-def _no_seed(eve: Service) -> Check:
+def _no_seed(eve: Service) -> Wall:
     """Checks that no command, entrypoint or environment entry names a seed."""
     # The keys never depend on the seed, but the scenario does: with it she
     # could redraw which messages were sent and the LFSR's length L.
@@ -73,7 +73,7 @@ def _no_seed(eve: Service) -> Check:
     return _verdict("eve-no-seed", [f"{w} mentions a seed" for w in bad], "no seed")
 
 
-def _no_network(eve: Service) -> Check:
+def _no_network(eve: Service) -> Wall:
     """Checks that Eve has no network and publishes no port."""
     # Without a network she cannot ask alice, bob or anyone else for help.
     mode = eve.network_mode
@@ -82,7 +82,7 @@ def _no_network(eve: Service) -> Check:
     return _verdict("eve-no-network", problems, "network_mode is none")
 
 
-def _no_inheritance(eve: Service) -> Check:
+def _no_inheritance(eve: Service) -> Wall:
     """Checks that Eve borrows no access from another service or a file."""
     # `volumes_from` would copy alice's keys mount; secrets, configs and
     # env files would bring in values that are not in her listed settings.
@@ -90,7 +90,7 @@ def _no_inheritance(eve: Service) -> Check:
     return _verdict("eve-no-inherited-access", problems, "nothing inherited")
 
 
-def _environment(eve: Service) -> Check:
+def _environment(eve: Service) -> Wall:
     """Checks that Eve's environment holds only allow-listed variables."""
     bad = [n for n in eve.env_names if n not in _EVE_ENVIRONMENT]
     return _verdict(
@@ -100,7 +100,7 @@ def _environment(eve: Service) -> Check:
     )
 
 
-def _mount_allow_list(eve: Service, config: Mapping[str, object]) -> Check:
+def _mount_allow_list(eve: Service, config: Mapping[str, object]) -> Wall:
     """Checks that Eve has exactly the capture, disk and findings volumes."""
     # An allow-list, not a deny-list: any bind, tmpfs or other volume is
     # a leak by default, whatever it is called or wherever it points.
@@ -128,7 +128,7 @@ def _mount_allow_list(eve: Service, config: Mapping[str, object]) -> Check:
     )
 
 
-def _inputs_read_only(eve: Service, names: frozenset[str]) -> Check:
+def _inputs_read_only(eve: Service, names: frozenset[str]) -> Wall:
     """Checks that every mount of Eve's except the findings is read-only."""
     # The findings exemption goes by the volume's own name, never by a
     # target path that any mount could imitate. A writable input would
@@ -143,7 +143,7 @@ def _inputs_read_only(eve: Service, names: frozenset[str]) -> Check:
 
 def _findings_holders(
     services: Mapping[str, Service], config: Mapping[str, object]
-) -> Check:
+) -> Wall:
     """Checks that only Eve (read-write) and the verifier (read-only) mount findings."""
     held = dict(mounts_of(services, _FINDINGS, volume_names(config, _FINDINGS)))
     # Eve must write her findings, the verifier may only read them, and
@@ -160,15 +160,13 @@ def _findings_holders(
     )
 
 
-def check_isolation(config: Mapping[str, object]) -> tuple[Check, ...]:
+def check_isolation(config: Mapping[str, object]) -> tuple[Wall, ...]:
     """Audits the rendered Compose configuration against every wall."""
     try:
         services = parse_services(config)
     except VerificationError as err:
         # Unreadable input must fail loudly rather than pass by default.
-        return (
-            Check("compose-config", False, f"cannot read the configuration: {err}"),
-        )
+        return (Wall("compose-config", False, f"cannot read the configuration: {err}"),)
     eve = services["eve"]
     findings = volume_names(config, _FINDINGS)
     return (

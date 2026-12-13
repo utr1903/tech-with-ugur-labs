@@ -68,10 +68,8 @@ def real_config() -> Config:
                 "environment": {"LOG_LEVEL": "critical"},
                 "volumes": [
                     mount("keys", read_only=True),
-                    mount("capture", read_only=True),
-                    mount("disk", read_only=True),
                     mount("findings", read_only=True),
-                    bind("corpus/messages.txt", "/app/corpus/messages.txt"),
+                    mount("disk", read_only=True),
                     bind("sample-folder", "/app/sample-folder"),
                 ],
             },

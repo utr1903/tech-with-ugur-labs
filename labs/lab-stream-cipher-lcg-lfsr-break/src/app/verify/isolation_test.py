@@ -7,7 +7,6 @@ from collections.abc import Callable
 
 import pytest
 
-from app.verify.checks import Check
 from app.verify.compose_sample_test import (
     Config,
     bind,
@@ -17,9 +16,10 @@ from app.verify.compose_sample_test import (
     volumes,
 )
 from app.verify.isolation import check_isolation
+from app.verify.walls import Wall
 
 
-def _failed(checks: tuple[Check, ...]) -> set[str]:
+def _failed(checks: tuple[Wall, ...]) -> set[str]:
     """The names of the checks that failed."""
     return {c.name for c in checks if not c.passed}
 
@@ -46,7 +46,7 @@ def _alice_mounts_findings(config: Config) -> None:
 
 def _verifier_writes_findings(config: Config) -> None:
     """A fault that makes the verifier's findings mount writable."""
-    volumes(config, "verifier")[3] = mount("findings", read_only=False)
+    volumes(config, "verifier")[1] = mount("findings", read_only=False)
 
 
 def _wire_mounts_keys(config: Config) -> None:
