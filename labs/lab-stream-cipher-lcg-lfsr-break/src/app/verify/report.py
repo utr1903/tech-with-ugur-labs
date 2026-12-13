@@ -43,6 +43,6 @@ def write_verdicts(checks: Sequence[Check]) -> int:
     # Each column as wide as its widest cell; the detail is last and free.
     widths = [max(len(row[i]) for row in rows) for i in range(3)]
     for row in rows:
-        cells = [row[i].ljust(widths[i]) for i in range(3)]
+        cells = [cell.ljust(width) for cell, width in zip(row, widths, strict=False)]
         write_line("  ".join([*cells, row[3]]).rstrip())
     return _summary(checks)

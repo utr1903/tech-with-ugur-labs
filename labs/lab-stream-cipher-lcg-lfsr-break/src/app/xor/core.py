@@ -17,7 +17,7 @@ def xor_bytes(a: bytes, b: bytes) -> bytes:
     if len(a) != len(b):
         raise CipherError(f"cannot XOR {len(a)} bytes with {len(b)} bytes")
     # out[i] = a[i] XOR b[i]
-    return bytes(a[i] ^ b[i] for i in range(len(a)))
+    return bytes(x ^ y for x, y in zip(a, b, strict=True))
 
 
 def xor_cycle(data: bytes, key: bytes) -> bytes:

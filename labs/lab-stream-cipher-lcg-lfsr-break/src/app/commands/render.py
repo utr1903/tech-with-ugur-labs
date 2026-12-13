@@ -48,11 +48,10 @@ def hex_key(key: Sequence[int]) -> str:
 
 def table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> None:
     """Writes `rows` under `header`, each column as wide as its widest cell."""
-    # Width per column = the longest cell, header included; every row
-    # has one cell per header column.
-    lines = (header, *rows)
-    columns = range(len(header))
-    widths = [max(len(line[i]) for line in lines) for i in columns]
-    for line in lines:
-        cells = (line[i].rjust(widths[i]) for i in columns)
+    # Width per column = the longest cell, header included.
+    widths = [
+        max(len(cell) for cell in column) for column in zip(header, *rows, strict=True)
+    ]
+    for row in (header, *rows):
+        cells = (cell.rjust(w) for cell, w in zip(row, widths, strict=True))
         write_line("  " + "  ".join(cells).rstrip())

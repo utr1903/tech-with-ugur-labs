@@ -1,7 +1,5 @@
 """Tuning constants for the generators, the attacks and the checks.
 
-Each value is backed by a measurement, taken on five different random
-seeds and accepted only if it held on all five, so the lecture demos
-are repeatable. Used by the steps of the lecture that draw keys, send,
-seal and break, and by the checks of `make verify`.
+This lab's tuning constants live here, each with the measurement behind
+it, and are added alongside the steps of the lecture that use them.
 """
