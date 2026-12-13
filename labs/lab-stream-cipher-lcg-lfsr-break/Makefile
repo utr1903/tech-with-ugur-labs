@@ -33,10 +33,14 @@ check-up:
 	@docker image inspect stream-cipher-lcg-lfsr:local >/dev/null 2>&1 || \
 		{ echo "The lab is not built: run \`make up\` first."; exit 1; }
 
-# Why: new keys mean a new session. Every volume is cleared first, so
-# nothing from an earlier run can be mistaken for this one.
-keys: ## Start a clean slate and draw every generator key (scenario from SEED, default 1)
-	$(NOT_BUILT)
+# Why: new keys mean a new session. Every volume (keys, captures, disk
+# images, findings) is removed first, so nothing from an earlier run can
+# be mistaken for this one; bob and the wire then start fresh.
+keys: check-up ## Start a clean slate and draw every generator key (scenario from SEED, default 1)
+	docker compose --profile steps down --volumes --remove-orphans
+	docker compose up -d --wait
+	$(COMPOSE) run --rm alice app keys --seed $(SEED)
+	@echo "Previous captures, images and findings were cleared."
 
 # Why: step 1, the LCG with the public modulus 2^32 on the wire.
 lcg: ## Send messages under an LCG with the public modulus 2^32

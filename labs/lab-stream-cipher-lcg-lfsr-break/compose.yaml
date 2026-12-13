@@ -66,9 +66,10 @@ services:
     depends_on: [wire]
     networks: [lab]
     volumes:
-      # Read-write: alice draws the keys and records what she sent.
+      # Read-write: alice draws the keys and records what she sent and
+      # how many keystream bytes each key has used.
       - keys:/app/keys
-      # Read-only: the book her messages are cut from.
+      # Read-only: the book her message bodies are cut from.
       - ./corpus/messages.txt:/app/corpus/messages.txt:ro
 
   # The vault, which seals a folder into encrypted disk images.

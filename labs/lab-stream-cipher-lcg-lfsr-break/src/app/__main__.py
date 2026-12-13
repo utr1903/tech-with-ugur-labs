@@ -9,7 +9,7 @@ import argparse
 import sys
 from types import ModuleType
 
-from app.commands import check_isolation, listen, relay, theory
+from app.commands import check_isolation, keys, listen, relay, theory
 from app.errors import LabError
 from app.logging_setup import configure_logging, install_global_error_handlers
 from app.output import write_line
@@ -20,6 +20,7 @@ APP_NAME = "stream-cipher-lcg-lfsr-break"
 # Each module registers its own command; the order is the lecture's.
 # Every module here has `register(subparsers)`, which adds its parser.
 COMMAND_MODULES: tuple[ModuleType, ...] = (
+    keys,
     listen,
     relay,
     check_isolation,

@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from math import gcd
 
 from app.errors import CipherError
-from app.generators.lcg import MAX_MODULUS, LcgKey, lcg_words
-from app.tuning import SECRET_MODULUS_MIN
+from app.generators.lcg import LcgKey, lcg_words
+from app.generators.lcg_draw import draw_secret_lcg
 
 # zeta(s) = sum k^-s is added up to this k, and the rest is estimated.
 ZETA_TERMS = 1000
@@ -42,17 +42,6 @@ def zeta(s: int) -> float:
     return head + 1 / (n ** (s - 1) * (s - 1)) - 0.5 / n**s + s / (12 * n ** (s + 1))
 
 
-def _draw_key(rng: random.Random) -> LcgKey:
-    """Draws a key as the secret-modulus key is drawn, without the period check."""
-    # mu uniform strictly between 2^31 and 2^32.
-    modulus = rng.randrange(SECRET_MODULUS_MIN + 1, MAX_MODULUS)
-    # alpha uniform in [2, mu - 1] and coprime to mu (alpha = 1 is excluded).
-    multiplier = rng.randrange(2, modulus)
-    while gcd(multiplier, modulus) != 1:
-        multiplier = rng.randrange(2, modulus)
-    return LcgKey(multiplier, rng.randrange(modulus), modulus, rng.randrange(modulus))
-
-
 def gcd_of_terms(key: LcgKey, terms: int) -> int:
     """Returns the gcd of Delta_i * Delta_{i+2} - Delta_{i+1}^2 for i < `terms`."""
     if terms < 2:
@@ -71,7 +60,8 @@ def gcd_rate(terms: int, trials: int, seed: int) -> GcdRate:
     rng = random.Random(seed)
     exact = 0
     for _ in range(trials):
-        key = _draw_key(rng)
+        # The rule is Alice's: the shared helper draws the key.
+        key = draw_secret_lcg(rng.randrange)
         # g = gcd(Delta_0, mu): the part of mu the first difference shares.
         words = lcg_words(key, 0, 2)
         shared = gcd(words[1] - words[0], key.modulus)
