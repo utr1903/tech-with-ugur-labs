@@ -25,6 +25,7 @@ class Settings:
     findings_dir: Path
     output_dir: Path
     sample_dir: Path
+    sample_addition_dir: Path
     statistics_file: Path
     messages_file: Path
     bob_host: str
@@ -55,6 +56,7 @@ def load_settings() -> Settings:
         findings_dir=Path(env("FINDINGS_DIR", "/app/findings")),
         output_dir=Path(env("OUTPUT_DIR", "/app/output")),
         sample_dir=Path(env("SAMPLE_DIR", "/app/sample-folder")),
+        sample_addition_dir=Path(env("SAMPLE_ADDITION_DIR", "/app/sample-addition")),
         statistics_file=Path(env("STATISTICS_FILE", "/app/corpus/statistics.txt")),
         messages_file=Path(env("MESSAGES_FILE", "/app/corpus/messages.txt")),
         bob_host=env("BOB_HOST", "bob"),

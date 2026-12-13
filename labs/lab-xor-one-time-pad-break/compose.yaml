@@ -83,6 +83,9 @@ services:
       - disk:/app/disk
       # Read-only: the folder to seal is only ever read.
       - ./sample-folder:/app/sample-folder:ro
+      # Read-only: the one file added before the second snapshot is only
+      # ever read, and it holds nothing but a harmless note.
+      - ./sample-addition:/app/sample-addition:ro
 
   # Eve, the attacker. She sees what a real attacker could: ciphertext
   # on the wire and a stolen disk image. No keys, no plaintext, no seed.
@@ -102,8 +105,8 @@ services:
       # nothing she was not already allowed to compute from the above.
       - findings:/app/findings
     # Deliberately absent: the keys volume, ./corpus/messages.txt (the
-    # plaintext source), ./sample-folder (the plaintext files) and any
-    # seed. Eve's statistics come from the image's public corpus copy.
+    # plaintext source), ./sample-folder (the plaintext files),
+    # ./sample-addition (the added note) and any seed. Eve's statistics come from the image's public corpus copy.
 
   # The verifier, which compares Eve's findings with the truth. It is
   # the only role allowed to see both sides.
@@ -119,6 +122,9 @@ services:
       - findings:/app/findings:ro
       - ./corpus/messages.txt:/app/corpus/messages.txt:ro
       - ./sample-folder:/app/sample-folder:ro
+      # Read-only: the verifier needs the added note to know what the
+      # second snapshot should hold.
+      - ./sample-addition:/app/sample-addition:ro
       # Read-write: the one place the verifier writes its report.
       - ./output:/app/output
 
@@ -136,6 +142,8 @@ services:
       MESSAGES_FILE: /app/corpus/messages.txt
       # Tests pack the sample folder into a disk image to attack it.
       SAMPLE_DIR: /app/sample-folder
+      # Tests append the note to the archive to build the second snapshot.
+      SAMPLE_ADDITION_DIR: /app/sample-addition
     volumes:
       # Read-only: the tests only read the book. Safe because this
       # service has no network role and the file is public-domain text.
@@ -143,6 +151,8 @@ services:
       # Read-only too: the tests only pack it, and it holds nothing but
       # the lab's own harmless sample files.
       - ./sample-folder:/app/sample-folder:ro
+      # Read-only too: the tests only read the note added in step 4.
+      - ./sample-addition:/app/sample-addition:ro
     # Fail fast: later checks run only if the earlier ones passed.
     command:
       - sh

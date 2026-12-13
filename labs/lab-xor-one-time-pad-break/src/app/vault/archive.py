@@ -1,7 +1,9 @@
 """Steps 1, 4 and 5 of the lecture: packing a folder into a tar archive and back.
 
 The archive is the "disk image" of the lecture. Its format fixes the
-bytes at both ends, which is what the disk attacks rely on.
+bytes at both ends, which is what the disk attacks rely on. Step 4
+also appends one file to an existing archive, writing it over the
+zeros that end the archive so no earlier byte changes.
 """
 
 from __future__ import annotations
@@ -17,17 +19,22 @@ from app.logging_setup import Logger
 _MODE = 0o644
 
 
-def _entry(folder: Path, path: Path) -> tarfile.TarInfo:
+def _header(name: str, size: int) -> tarfile.TarInfo:
     """Builds a header that depends only on the file's name and size."""
     # Name, owner and time are fixed so the same folder always gives the
     # same bytes, whoever packs it and whenever.
-    info = tarfile.TarInfo(path.relative_to(folder).as_posix())
-    info.size = path.stat().st_size
+    info = tarfile.TarInfo(name)
+    info.size = size
     info.mode = _MODE
     info.mtime = 0
     info.uid = info.gid = 0
     info.uname = info.gname = ""
     return info
+
+
+def _entry(folder: Path, path: Path) -> tarfile.TarInfo:
+    """Builds the header of one file of `folder`."""
+    return _header(path.relative_to(folder).as_posix(), path.stat().st_size)
 
 
 def pack_folder(folder: Path, *, log: Logger) -> bytes:
@@ -76,3 +83,40 @@ def unpack_archive(data: bytes, destination: Path, *, log: Logger) -> None:
         raise
     else:
         log.info("Unpacking archive succeeded.", destination=str(destination))
+
+
+def zero_tail(archive: bytes) -> int:
+    """Counts the zero bytes at the very end of `archive`."""
+    # The end-of-archive blocks and the record padding are all zeros, so
+    # this is the room an added file can be written into.
+    return len(archive) - len(archive.rstrip(b"\0"))
+
+
+def append_file(archive: bytes, name: str, content: bytes, *, log: Logger) -> bytes:
+    """Adds one file to `archive` over its end zeros, leaving earlier bytes alone."""
+    # A sector is the unit of the image, so the entry costs its 512-byte
+    # header plus the content rounded up to whole 512-byte blocks.
+    needed = 512 + -(-len(content) // 512) * 512
+    room = zero_tail(archive)
+    if needed > room:
+        raise VaultError(
+            f"{name} needs {needed} bytes but the archive ends in only "
+            f"{room} zero bytes"
+        )
+    try:
+        log.info("Appending file...", name=name, bytes=len(content), room=room)
+        buffer = io.BytesIO(archive)
+        # Append mode finds where the last entry ends, writes the new
+        # entry there, then writes the two end blocks again.
+        with tarfile.open(fileobj=buffer, mode="a", format=tarfile.USTAR_FORMAT) as tar:
+            tar.addfile(_header(name, len(content)), io.BytesIO(content))
+        data = buffer.getvalue()
+    except Exception:
+        log.exception("Appending file failed.", name=name)
+        raise
+    # The snapshots are sealed under one pad, so they must stay the same
+    # size; an entry that pushed the end blocks past the end is refused.
+    if len(data) != len(archive):
+        raise VaultError(f"{name} does not fit before the end of the archive")
+    log.info("Appending file succeeded.", bytes=len(data))
+    return data

@@ -12,7 +12,7 @@ COMPOSE := docker compose --profile steps
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys otp proof restart test clean
+.PHONY: help up check-up keys otp proof restart snapshot disk test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -41,9 +41,13 @@ keys: check-up ## Start a clean slate and draw every pad (scenario from SEED, de
 # Why: the control comes first. Every message takes pad bytes never
 # used before, so when the pad runs out alice refuses the next message
 # instead of reusing a byte; running it again without `make keys`
-# sends only what still fits, or nothing.
-otp: check-up ## Send messages under a one-time pad until it runs out
+# sends only what still fits, or nothing. The disk half follows: the
+# vault seals the sample folder under a pad as long as itself, then
+# opens it again and compares a SHA-256 per file.
+otp: check-up ## Send messages under a one-time pad, then seal and open the disk
 	$(COMPOSE) run --rm alice app send otp
+	$(COMPOSE) run --rm vault app seal otp
+	$(COMPOSE) run --rm vault app open otp
 
 # Why: perfect secrecy is shown here, by counting every case with exact
 # fractions, in eve's container: she needs no key and no message, only
@@ -55,6 +59,20 @@ proof: check-up ## Check perfect secrecy by counting every case
 # so all twenty share the same key bytes; bob still reads them all.
 restart: check-up ## Send 20 messages that all start at pad offset 0
 	$(COMPOSE) run --rm alice app send restart
+
+# Why: the shortcut for disks. Two snapshots of the folder, before and
+# after one small file is added, are sealed under the SAME pad from
+# offset 0; opening them proves each is still a valid image on its own.
+snapshot: check-up ## Seal two snapshots of the folder under one pad, then open both
+	$(COMPOSE) run --rm vault app seal snapshot
+	$(COMPOSE) run --rm vault app open snapshot
+
+# Why: the last shortcut. A short key is cycled over every sector, so
+# the same key bytes meet the archive again and again; opening it shows
+# the disk still works, which is exactly why this mistake is easy to make.
+disk: check-up ## Seal the folder under a short repeating key, then open it
+	$(COMPOSE) run --rm vault app seal repeat
+	$(COMPOSE) run --rm vault app open repeat
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

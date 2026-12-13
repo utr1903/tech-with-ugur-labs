@@ -24,7 +24,11 @@ from app.settings import Settings, load_settings
 
 @pytest.fixture
 def settings(
-    tmp_path: Path, statistics_file: Path, messages_file: Path, sample_folder: Path
+    tmp_path: Path,
+    statistics_file: Path,
+    messages_file: Path,
+    sample_folder: Path,
+    sample_addition: Path,
 ) -> Settings:
     """Settings whose folders all live under the test's own directory."""
     return dataclasses.replace(
@@ -35,6 +39,7 @@ def settings(
         findings_dir=tmp_path / "findings",
         output_dir=tmp_path / "output",
         sample_dir=sample_folder,
+        sample_addition_dir=sample_addition,
         statistics_file=statistics_file,
         messages_file=messages_file,
         wire_host="127.0.0.1",
@@ -91,6 +96,7 @@ def invoke(monkeypatch: pytest.MonkeyPatch) -> Invoke:
             "FINDINGS_DIR": settings.findings_dir,
             "OUTPUT_DIR": settings.output_dir,
             "SAMPLE_DIR": settings.sample_dir,
+            "SAMPLE_ADDITION_DIR": settings.sample_addition_dir,
             "STATISTICS_FILE": settings.statistics_file,
             "MESSAGES_FILE": settings.messages_file,
             "BOB_HOST": settings.bob_host,

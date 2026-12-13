@@ -13,3 +13,5 @@ corpus/messages.txt
 # The plaintext files the vault seals stay out of every image too; the
 # vault and the verifier mount the folder at run time instead.
 sample-folder/
+# The note added in the snapshot step stays out of every image as well.
+sample-addition/

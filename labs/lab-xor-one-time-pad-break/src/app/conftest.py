@@ -3,7 +3,7 @@
 Resets logging between tests and provides the fixtures the tests share:
 a logger, the learned English statistics, the text of the sender's
 messages and the paths of the statistics corpus, the messages file and
-the sample folder.
+the sample folder and the added note.
 """
 
 from __future__ import annotations
@@ -70,6 +70,13 @@ def sample_folder() -> Path:
     """The folder the vault seals."""
     configured = load_settings().sample_dir
     return configured if configured.exists() else _LAB / "sample-folder"
+
+
+@pytest.fixture(scope="session")
+def sample_addition() -> Path:
+    """The folder holding the one file added in the snapshot step."""
+    configured = load_settings().sample_addition_dir
+    return configured if configured.exists() else _LAB / "sample-addition"
 
 
 @pytest.fixture(scope="session")
