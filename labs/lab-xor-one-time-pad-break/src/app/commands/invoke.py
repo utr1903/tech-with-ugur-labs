@@ -8,5 +8,5 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-# Called as `invoke(settings, "send", "caesar")`; returns the exit code.
+# Called as `invoke(settings, "<command>", *args)`; returns the exit code.
 type Invoke = Callable[..., int]

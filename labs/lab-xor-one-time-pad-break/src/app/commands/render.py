@@ -1,7 +1,7 @@
 """Shared formatting for the "what you should see" output of every step.
 
 Every step prints short, aligned, plain text; the helpers here keep that
-shape the same everywhere: shortened letters, labelled lines, tables.
+shape the same everywhere: shortened text, labelled lines, tables.
 """
 
 from __future__ import annotations
@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 
-from app.ciphers.alphabet import to_letters
 from app.output import write_line
 
 # What `add_subparsers` returns: each command module adds its parser here.
@@ -33,12 +32,6 @@ def preview(letters: str) -> str:
 def labelled(label: str, value: str, *, width: int = LABEL_WIDTH) -> None:
     """Writes `value` indented under a left-aligned `label` of `width`."""
     write_line(f"  {label:<{width}}{value}")
-
-
-def letters_key(key: Sequence[int]) -> str:
-    """Writes a key over A-Z as letters followed by its numbers."""
-    # k_j in 0..25 is the letter at position k_j of the alphabet.
-    return f"{to_letters(key)}   ({' '.join(str(k) for k in key)})"
 
 
 def hex_key(key: Sequence[int]) -> str:

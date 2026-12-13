@@ -1,4 +1,4 @@
-"""The network of steps 1, 2, 3 and 5: the accept loop of wire and bob.
+"""The network of steps 1 and 3: the accept loop of wire and bob.
 
 Both servers handle one session at a time and must outlive any single
 failed session, so the loop lives here once.
@@ -13,7 +13,11 @@ import time
 from collections.abc import Callable
 
 from app.logging_setup import Logger
-from app.net.protocol import SESSION_TIMEOUT
+
+# Seconds a peer may stay silent before its session is abandoned. It
+# keeps one stalled or malicious connection from hanging a server that
+# handles one session at a time.
+SESSION_TIMEOUT = 10.0
 
 # fileno() of a closed socket.
 _CLOSED = -1

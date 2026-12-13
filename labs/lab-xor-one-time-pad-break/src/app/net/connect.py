@@ -1,4 +1,4 @@
-"""The network of steps 1, 2, 3 and 5: reaching a peer still starting up.
+"""The network of steps 1 and 3: reaching a peer still starting up.
 
 When the lab starts, alice may dial the wire before it listens, and the
 wire may dial bob before he listens. A refusal in the first moments is

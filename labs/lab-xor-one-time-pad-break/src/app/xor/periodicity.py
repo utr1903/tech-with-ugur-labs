@@ -1,8 +1,8 @@
 """Periods of a byte sequence: when a key or a block repeats itself.
 
-Lecture: step 3 (a Vigenere key length L is well defined only if the
-key does not repeat itself) and step 4 (the disk attack reads L off a
-sector that is the key repeated).
+Lecture: step 5 (a short key of length L cycled over the disk image is
+well defined only if the key does not repeat itself, and the zero
+padding shows a sector that is the key repeated, whose period is L).
 """
 
 from __future__ import annotations

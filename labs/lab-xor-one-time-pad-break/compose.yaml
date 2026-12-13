@@ -22,7 +22,9 @@ services:
     build:
       context: .
       target: runtime
-    command: ["app", "listen"]
+    # Waits idle for now: the receiver that decrypts what arrives is
+    # added with the network step; until then bob only holds his place.
+    command: ["sleep", "infinity"]
     # Python as PID 1 ignores SIGTERM (the kernel gives PID 1 no default
     # action), so a stop would wait out the grace period. A tiny init
     # process becomes PID 1 instead, passes SIGTERM on, and Python then
@@ -42,9 +44,11 @@ services:
   # no keys: it sees ciphertext only, like a real network.
   wire:
     <<: *app
-    command: ["app", "relay"]
-    # Same reason as bob: let SIGTERM reach Python so `make keys` and
-    # `make clean` do not wait out the default ten seconds.
+    # Waits idle for now, like bob: the relay that records the traffic
+    # is added with the network step.
+    command: ["sleep", "infinity"]
+    # Same reason as bob: let SIGTERM reach the process so `make clean`
+    # does not wait out the default ten seconds.
     init: true
     stop_grace_period: 3s
     environment:

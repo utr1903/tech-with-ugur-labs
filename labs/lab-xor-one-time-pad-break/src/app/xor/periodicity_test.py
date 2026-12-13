@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.ciphers.periodicity import smallest_period
 from app.errors import AttackError
+from app.xor.periodicity import smallest_period
 
 
 def test_smallest_period() -> None:

@@ -7,19 +7,8 @@ from __future__ import annotations
 
 import argparse
 import sys
+from types import ModuleType
 
-from app.commands import (
-    break_network,
-    check_isolation,
-    keys,
-    listen,
-    relay,
-    report,
-    seal,
-    send,
-    verify,
-)
-from app.commands import open as open_command
 from app.errors import LabError
 from app.logging_setup import configure_logging, install_global_error_handlers
 from app.output import write_line
@@ -28,18 +17,8 @@ from app.settings import load_settings
 APP_NAME = "xor-one-time-pad-break"
 
 # Each module registers its own command; the order is the lecture's.
-COMMAND_MODULES = (
-    keys,
-    listen,
-    relay,
-    send,
-    seal,
-    open_command,
-    break_network,
-    verify,
-    report,
-    check_isolation,
-)
+# Every module here has `register(subparsers)`, which adds its parser.
+COMMAND_MODULES: tuple[ModuleType, ...] = ()
 
 
 def main() -> int:

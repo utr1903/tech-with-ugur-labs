@@ -7,9 +7,6 @@ import threading
 
 import pytest
 
-from app.errors import FrameError
-from app.logging_setup import Logger
-from app.net.alice import send_session
 from app.net.connect import connect_with_retry
 from app.net.listener import open_listener
 
@@ -49,9 +46,3 @@ def test_connect_to_a_port_that_never_opens_fails_after_the_deadline() -> None:
     # Property: a peer that never listens still ends in the refusal.
     with pytest.raises(ConnectionRefusedError):
         connect_with_retry(_HOST, _free_port(), timeout=1, deadline=0.3)
-
-
-def test_send_to_a_dead_port_is_a_frame_error(log: Logger) -> None:
-    # Property: the sender reports a dead relay as FrameError once the deadline passes.
-    with pytest.raises(FrameError, match="channel closed"):
-        send_session("caesar", ("A",), host=_HOST, port=_free_port(), log=log)
