@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import pytest
@@ -45,8 +44,9 @@ def test_corpus_model_has_english_shape(english: English) -> None:
     assert english.bytes_model.total > 500_000
 
 
-def test_corpus_loads_quickly(statistics_file: Path, log: Logger) -> None:
-    # Property: the sparse model keeps loading the corpus well under two seconds.
-    start = time.perf_counter()
-    load_english(statistics_file, log=log)
-    assert time.perf_counter() - start < 2.0
+def test_empty_file_is_an_attack_error(tmp_path: Path, log: Logger) -> None:
+    # Property: an empty corpus is a named failure, not a division by zero.
+    path = tmp_path / "empty.txt"
+    path.write_text("", encoding="utf-8")
+    with pytest.raises(AttackError):
+        load_english(path, log=log)

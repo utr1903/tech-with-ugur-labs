@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import math
 
+import pytest
+
+from app.errors import AttackError
 from app.stats.byte_model import (
     bit_probabilities,
     build_byte_model,
@@ -31,3 +34,9 @@ def test_expected_hamming_per_byte() -> None:
     # Property: sum_b 2 p_b (1 - p_b) is 4.0 for fair bits and 0.0 for constant ones.
     assert expected_hamming_per_byte(build_byte_model(bytes([0, 255]))) == 4.0
     assert expected_hamming_per_byte(build_byte_model(bytes([0]))) == 0.0
+
+
+def test_empty_text_is_refused() -> None:
+    # Property: no bytes means no frequencies, so it is a named failure.
+    with pytest.raises(AttackError):
+        build_byte_model(b"")

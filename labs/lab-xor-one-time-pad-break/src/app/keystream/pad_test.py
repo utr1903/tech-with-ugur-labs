@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.errors import PadExhaustedError
+from app.errors import CipherError, PadExhaustedError
 from app.keystream.pad import POLICIES, take_repeat, take_restart, take_strict
 
 
@@ -46,3 +46,15 @@ def test_repeat_cycles_a_short_key() -> None:
     take = take_repeat(b"abc", 7)
     assert take.key == b"abcabca"
     assert take.offset == 0
+
+
+def test_negative_sizes_are_refused() -> None:
+    # Property: a negative length or used count is a CipherError, never a slice.
+    with pytest.raises(CipherError):
+        take_strict(bytes(8), 0, -1)
+    with pytest.raises(CipherError):
+        take_strict(bytes(8), -1, 2)
+    with pytest.raises(CipherError):
+        take_restart(bytes(8), -1)
+    with pytest.raises(CipherError):
+        take_repeat(b"k", -1)

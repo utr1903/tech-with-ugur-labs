@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from app.errors import AttackError
 from app.tuning import UNSEEN_SHARE
 
 # Every byte value 0..255 is a possible symbol.
@@ -26,6 +27,10 @@ class ByteModel:
 
 def build_byte_model(data: bytes) -> ByteModel:
     """Counts each byte value in `data` and stores its log-probability."""
+    # p(b) = count / total needs a total above zero; an empty text has
+    # no frequencies to learn.
+    if not data:
+        raise AttackError("there is no text to count bytes in")
     # One slot per byte value, each starting at zero.
     tally = [0] * SYMBOLS
     for byte in data:
