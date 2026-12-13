@@ -15,8 +15,9 @@ from typing import Any
 from app.errors import AttackError
 from app.logging_setup import Logger
 
-# Every break leaves one finding under one of these names.
-TARGETS: tuple[str, ...] = ()
+# Every break leaves one finding under one of these names: the three wire
+# breaks, the disk break and the control.
+TARGETS: tuple[str, ...] = ("lcg", "lcg-secret", "lfsr", "disk", "control")
 
 # A finding as JSON-safe values: bytes are stored as hex strings.
 type Payload = dict[str, Any]

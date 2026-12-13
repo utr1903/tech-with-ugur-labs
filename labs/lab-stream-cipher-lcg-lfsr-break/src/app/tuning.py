@@ -63,3 +63,26 @@ PERIOD_BOUND_WORDS = 2**16
 MESSAGE_COUNT = 8
 MESSAGE_SHORTEST = 120
 MESSAGE_LONGEST = 240
+
+# Eve, both LCG breaks: how many keystream bytes past the end of the
+# capture she writes down, bytes alice has not used yet. The rebuilt
+# generator predicted all 64 exactly in every one of 6,150 sessions tried.
+PREDICTED_BYTES = 64
+
+# Eve, secret modulus: the gcd of the terms is mu times a small cofactor,
+# and she tries the divisors gcd / k from the largest down. From a whole
+# header she never needed more than 119 of them. The cap only binds when
+# gcd(Delta_0, mu) is about 2^20 or more, roughly one key in a million;
+# then she reports no modulus instead of searching for minutes.
+COFACTOR_CAP = 2**20
+
+# Eve, secret modulus: whole words the gcd rule needs at least. Five words
+# give four differences and two terms, the fewest a gcd can combine. On
+# 20,000 random keys five words were enough for 19,267 of them and the
+# rule never needed more than 10; a header holds 15 or 16.
+MIN_SECRET_WORDS = 5
+
+# Eve, public modulus: three words give the two differences that
+# Delta_1 = alpha * Delta_0 (mod 2^32) needs. Delta_0 is odd, so the
+# answer is unique; the other header words are left over as a check.
+MIN_PUBLIC_WORDS = 3

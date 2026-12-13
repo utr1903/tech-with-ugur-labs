@@ -50,18 +50,20 @@ lcg: check-up ## Send messages under an LCG with the public modulus 2^32
 	$(COMPOSE) run --rm alice app send lcg
 
 # Why: eve solves the multiplier and increment from the header of the
-# first message, then reads every other message.
-break-lcg: ## Eve rebuilds the LCG from one known header and reads the rest
-	$(NOT_BUILT)
+# first message, then reads every other message. She runs in her own
+# container, which sees the capture and nothing that holds a key.
+break-lcg: check-up ## Eve rebuilds the LCG from one known header and reads the rest
+	$(COMPOSE) run --rm eve app break lcg
 
 # Why: step 2, the same channel with the modulus kept secret too; only
 # the generator under the messages changes, not the way they travel.
 lcg-secret: check-up ## Send messages under an LCG with a secret modulus
 	$(COMPOSE) run --rm alice app send lcg-secret
 
-# Why: eve finds the modulus with a gcd first, then solves as in step 1.
-break-lcg-secret: ## Eve finds the secret modulus with a gcd, then the rest
-	$(NOT_BUILT)
+# Why: eve finds the modulus with a gcd first, then solves as in step 1,
+# from the same capture-only container.
+break-lcg-secret: check-up ## Eve finds the secret modulus with a gcd, then the rest
+	$(COMPOSE) run --rm eve app break lcg-secret
 
 # Why: step 3, an LFSR of secret length, taps and state on the wire,
 # sent the same way as the two LCGs so only the keystream differs.
