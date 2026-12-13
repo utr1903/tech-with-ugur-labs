@@ -44,7 +44,7 @@ def inverse(a: int, modulus: int) -> int:
 def solve_congruence(a: int, b: int, modulus: int) -> tuple[int, int] | None:
     """Solves a*x = b (mod modulus).
 
-    Returns (x0, step) with 0 <= x0 < step = modulus / gcd(a, modulus):
+    Returns (x0, step) with 0 <= x0 < step = modulus // gcd(a, modulus):
     the solutions are exactly x0 + j*step. Returns None if there is none.
     """
     if modulus < 1:

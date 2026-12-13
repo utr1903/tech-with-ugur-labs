@@ -62,6 +62,22 @@ def test_solve_congruence_reduces_a_negative_coefficient() -> None:
     assert solve_congruence(-3, 1, 7) == solve_congruence(4, 1, 7)
 
 
+def test_solve_congruence_with_negative_b_or_large_a_matches_brute_force() -> None:
+    # Property: b below 0 and a outside [0, modulus) give the same
+    # solutions as direct search, e.g. 6*x = -3 (mod 9) has x = 1, 4, 7.
+    cases = [(6, -3, 9), (-6, 3, 9), (15, 12, 9), (-4, -10, 14), (25, -1, 7)]
+    for a, b, modulus in cases:
+        brute = [x for x in range(modulus) if (a * x - b) % modulus == 0]
+        found = solve_congruence(a, b, modulus)
+        if not brute:
+            assert found is None
+            continue
+        assert found is not None
+        x0, step = found
+        assert brute == list(range(x0, modulus, step))
+    assert solve_congruence(6, -3, 9) == (1, 3)
+
+
 def test_solve_congruence_rejects_a_modulus_below_one() -> None:
     # Property: a modulus of zero is not a congruence.
     with pytest.raises(CipherError):

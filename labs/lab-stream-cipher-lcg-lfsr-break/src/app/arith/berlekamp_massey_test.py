@@ -115,14 +115,23 @@ def test_the_register_regenerates_its_input() -> None:
         assert _regenerates(berlekamp_massey(bits), bits)
 
 
-def test_eight_thousand_bits_regenerate_and_run_fast_enough_to_finish() -> None:
-    # Property: the integer-based loop handles 8192 bits and the
-    # register still reproduces every one of them.
+def test_the_register_regenerates_a_long_random_input() -> None:
+    # Property: for 8192 random bits the register still reproduces every
+    # bit from index Lambda on, and Lambda is close to half the length.
     rng = random.Random(9)
     bits = tuple(rng.randrange(2) for _ in range(8192))
     register = berlekamp_massey(bits)
-    assert _regenerates(register, bits)
-    # A random string has complexity close to half its length.
+    # Keep the last Lambda bits as an int with the newest bit lowest, so
+    # bit (j-1) is sigma_{i-j}; then sigma_i = XOR_j tau_j sigma_{i-j}
+    # is the parity of (window AND (T >> 1)), the whole recurrence at once.
+    taps = register.polynomial >> 1
+    mask = (1 << register.length) - 1
+    window = 0
+    for bit in bits[: register.length]:
+        window = ((window << 1) | bit) & mask
+    for bit in bits[register.length :]:
+        assert (window & taps).bit_count() & 1 == bit
+        window = ((window << 1) | bit) & mask
     assert abs(register.length - 4096) < 40
 
 
@@ -136,6 +145,15 @@ def test_complexity_profile_is_non_decreasing_and_ends_at_the_length() -> None:
         assert len(profile) == len(bits)
         assert all(a <= b for a, b in zip(profile, profile[1:], strict=False))
         assert profile[-1] == berlekamp_massey(bits).length
+
+
+def test_complexity_profile_matches_the_shortest_length_of_every_prefix() -> None:
+    # Property: Lambda after n bits is the brute-force shortest length of
+    # the first n bits, for every string up to length 10.
+    for n in range(1, 11):
+        for bits in product((0, 1), repeat=n):
+            expected = tuple(_shortest_registers(bits[:k])[0] for k in range(1, n + 1))
+            assert complexity_profile(bits) == expected
 
 
 def test_a_value_that_is_not_a_bit_is_refused() -> None:
