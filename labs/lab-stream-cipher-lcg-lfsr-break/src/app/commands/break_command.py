@@ -10,6 +10,7 @@ import argparse
 from collections.abc import Callable
 
 from app.commands.break_lcg import break_lcg_secret_target, break_lcg_target
+from app.commands.break_lfsr import break_lfsr_target
 from app.commands.render import Subparsers
 from app.logging_setup import Logger
 from app.settings import Settings
@@ -18,6 +19,7 @@ from app.settings import Settings
 ATTACKS: dict[str, Callable[[Settings, Logger], None]] = {
     "lcg": break_lcg_target,
     "lcg-secret": break_lcg_secret_target,
+    "lfsr": break_lfsr_target,
 }
 
 

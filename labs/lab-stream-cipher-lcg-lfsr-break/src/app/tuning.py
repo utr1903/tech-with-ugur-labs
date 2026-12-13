@@ -86,3 +86,10 @@ MIN_SECRET_WORDS = 5
 # Delta_1 = alpha * Delta_0 (mod 2^32) needs. Delta_0 is odd, so the
 # answer is unique; the other header words are left over as a check.
 MIN_PUBLIC_WORDS = 3
+
+# Eve, LFSR: bits beyond 2L that Berlekamp-Massey must have seen before
+# she trusts the register it found. The header bits of the hash-counter
+# keystream and of random bits gave a shortest register of at least 252
+# of 512 bits, far above the 224 at which a register is accepted; every
+# LFSR of the lab's lengths was accepted from its header.
+BM_MARGIN_BITS = 64

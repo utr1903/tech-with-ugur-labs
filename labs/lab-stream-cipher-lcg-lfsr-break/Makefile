@@ -70,9 +70,12 @@ break-lcg-secret: check-up ## Eve finds the secret modulus with a gcd, then the 
 lfsr: check-up ## Send messages under an LFSR of secret length, taps and state
 	$(COMPOSE) run --rm alice app send lfsr
 
-# Why: Berlekamp-Massey gives eve the length, taps and state at once.
-break-lfsr: ## Eve rebuilds the LFSR from the header with Berlekamp-Massey
-	$(NOT_BUILT)
+# Why: Berlekamp-Massey gives eve the length, taps and state from the
+# header bits of the first message, without her being told the length.
+# She runs in her own container, which sees the capture and nothing that
+# holds a key.
+break-lfsr: check-up ## Eve rebuilds the LFSR from the header with Berlekamp-Massey
+	$(COMPOSE) run --rm eve app break lfsr
 
 # Why: step 4, the folder packed into one tar archive and sealed once
 # under each generator. One keystream runs over the whole image from its

@@ -68,6 +68,8 @@ def test_eve_never_imports_the_keys_or_a_clock_or_entropy() -> None:
     # names the key store, the scenario, the sent record, randomness or time.
     sources = _eve_sources()
     assert any(f.name == "break_lcg.py" for f in sources)
+    assert any(f.name == "break_lfsr.py" for f in sources)
+    assert any(f.name == "lfsr_solve.py" for f in sources)
     reachable = _reachable(sources)
     bad = sorted(
         name
