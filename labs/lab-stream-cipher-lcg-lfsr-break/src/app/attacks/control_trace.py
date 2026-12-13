@@ -17,15 +17,16 @@ from app.arith.berlekamp_massey import Register
 from app.arith.bits import to_bits
 from app.attacks.known import header_keystream, tail_keystream
 from app.attacks.known_solve import KnownSolve, solve_known
+from app.generators.lcg import LcgKey
+from app.generators.lfsr import LfsrKey
 from app.keystream.generator import keystream
 from app.net.capture import Captured
 from app.net.format import HEADER
 from app.xor.core import xor_bytes
 
-# Bytes 257 to 262 of a ustar header are the format's name and a zero: a
-# fact about the file format that anyone knows, not about this folder.
-TAR_MAGIC = b"ustar\x00"
-TAR_MAGIC_AT = 257
+# Of the 1,024 known bytes at the end of an image, the solvers are fitted
+# on the first half and the second half is held out.
+DISK_FIT_BYTES = 512
 
 # How far past the known bits a register is run forward when it is the
 # only thing Eve has: 2^17 bits (16 KiB) covers every message of a
@@ -44,6 +45,7 @@ class SolverTrace:
     lfsr_accepted: bool
     held_out_bits: int  # bits compared that no solver was fitted on
     held_out_matched: int  # how many of them came out right
+    method: str  # what predicted them: "lcg", "lfsr" (accepted) or "none"
 
 
 @dataclass(frozen=True)
@@ -80,25 +82,34 @@ def extend_register(register: Register, bits: Sequence[int], count: int) -> list
     return out
 
 
-def _held_out_wire(solved: KnownSolve, frames: Sequence[Captured]) -> tuple[int, int]:
-    """Counts the header bits of the other frames the solvers reproduce."""
-    others = [(f.offset, header_keystream(f, HEADER)) for f in frames[1:]]
-    total = 8 * len(HEADER) * len(others)
+def held_out(
+    solved: KnownSolve,
+    known_at: int,
+    known_len: int,
+    segments: Sequence[tuple[int, bytes]],
+) -> tuple[int, int]:
+    """Returns (bits compared, bits matched) on keystream the solvers never saw.
+
+    `segments` are (byte offset, keystream bytes) after the known bytes,
+    which sit at `known_at` and are `known_len` long. With an accepted
+    generator every segment is regenerated and compared. Without one the
+    shortest register is run forward from the known bits; a segment more
+    than FORWARD_LIMIT_BITS away is out of reach and is left out of the
+    count, not scored as a miss.
+    """
     if solved.key is not None:
-        # The generator is run to each frame's own offset.
+        total = sum(8 * len(actual) for _, actual in segments)
         matched = sum(
-            _agreeing_bits(keystream(solved.key, offset, len(HEADER)), actual)
-            for offset, actual in others
+            _agreeing_bits(keystream(solved.key, offset, len(actual)), actual)
+            for offset, actual in segments
         )
         return total, matched
-    # No generator accepted: the shortest register for the first header,
-    # whether accepted or not, is run forward from where that header ends
-    # to each other header that lies within FORWARD_LIMIT_BITS.
-    start = 8 * (frames[0].offset + len(HEADER))
+    # Bits between the end of the known bytes and each segment's start.
+    start = 8 * (known_at + known_len)
     reach = [
         (8 * offset - start, to_bits(actual))
-        for offset, actual in others
-        if 8 * offset - start + 8 * len(HEADER) <= FORWARD_LIMIT_BITS
+        for offset, actual in segments
+        if 8 * (offset + len(actual)) - start <= FORWARD_LIMIT_BITS
     ]
     ahead = max((gap + len(bits) for gap, bits in reach), default=0)
     predicted = extend_register(solved.fit.register, solved.bits, ahead)
@@ -106,36 +117,31 @@ def _held_out_wire(solved: KnownSolve, frames: Sequence[Captured]) -> tuple[int,
         sum(p == a for p, a in zip(predicted[gap : gap + len(bits)], bits, strict=True))
         for gap, bits in reach
     )
-    return total, matched
+    return sum(len(bits) for _, bits in reach), matched
 
 
 def wire_trace(frames: Sequence[Captured]) -> SolverTrace:
-    """Aims both solvers at the first header of a capture."""
+    """Aims both solvers at the first header; the other headers are held out."""
     z = header_keystream(frames[0], HEADER)
     solved = solve_known(z, frames[0].offset, public_modulus=True)
-    total, matched = _held_out_wire(solved, frames)
+    others = [(f.offset, header_keystream(f, HEADER)) for f in frames[1:]]
+    total, matched = held_out(solved, frames[0].offset, len(z), others)
     return _trace(len(z), solved, total, matched)
 
 
 def disk_trace(image: bytes) -> SolverTrace:
-    """Aims both solvers at the zero tail of an image and checks the tar magic."""
+    """Fits both solvers on half of the zero tail; the other half is held out."""
     offset, tail = tail_keystream(image)
-    solved = solve_known(tail, offset, public_modulus=False)
-    seen = image[TAR_MAGIC_AT : TAR_MAGIC_AT + len(TAR_MAGIC)]
-    # m = c XOR z at the magic's bytes. With no generator Eve has no
-    # keystream for them, so the bytes are taken as they are (z = 0): the
-    # count is of ciphertext bits that happen to equal the magic's bits.
-    if solved.key is None:
-        guess = seen
-    else:
-        guess = xor_bytes(seen, keystream(solved.key, TAR_MAGIC_AT, len(TAR_MAGIC)))
-    return _trace(
-        len(tail), solved, 8 * len(TAR_MAGIC), _agreeing_bits(guess, TAR_MAGIC)
-    )
+    fit, rest = tail[:DISK_FIT_BYTES], tail[DISK_FIT_BYTES:]
+    solved = solve_known(fit, offset, public_modulus=False)
+    total, matched = held_out(solved, offset, len(fit), [(offset + len(fit), rest)])
+    return _trace(len(fit), solved, total, matched)
 
 
 def _trace(known: int, solved: KnownSolve, total: int, matched: int) -> SolverTrace:
     """Collects the numbers of one run into a trace."""
+    # Which generator was accepted follows from the key that was used.
+    method = {LfsrKey: "lfsr", LcgKey: "lcg"}.get(type(solved.key), "none")
     return SolverTrace(
         known_bytes=known,
         lcg_gcd=solved.modulus.gcd,
@@ -144,4 +150,5 @@ def _trace(known: int, solved: KnownSolve, total: int, matched: int) -> SolverTr
         lfsr_accepted=solved.fit.accepted,
         held_out_bits=total,
         held_out_matched=matched,
+        method=method,
     )

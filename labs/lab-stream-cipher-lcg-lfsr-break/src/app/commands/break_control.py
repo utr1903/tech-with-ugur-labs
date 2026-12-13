@@ -31,16 +31,27 @@ _CLOSING = (
     "These are the two attacks of this lab: the gcd rule and the congruence "
     "for the LCG, Berlekamp-Massey for the LFSR. What they returned for this "
     "keystream is the numbers above. Why this keystream is built differently, "
-    "and what else can be tried against a keystream, is the subject of the "
-    "next part of the series."
+    "and what else can be tried against a keystream, is the subject of part 4 "
+    "of the series."
 )
 
 
-def _show(title: str, held_out: str, trace: SolverTrace) -> None:
+def _accepted(trace: SolverTrace) -> str:
+    """Names the generator that was accepted, with its modulus or length."""
+    if trace.method == "lfsr":
+        return f"LFSR, L = {trace.lfsr_length}"
+    if trace.method == "lcg":
+        # The gcd rule found mu; otherwise the public modulus 2^32 solved it.
+        modulus = "2^32" if trace.lcg_modulus is None else str(trace.lcg_modulus)
+        return f"LCG, modulus {modulus}"
+    return "none"
+
+
+def _show(title: str, known: str, held_out: str, trace: SolverTrace) -> None:
     """Writes what both solvers returned on one medium."""
     bits = 8 * trace.known_bytes
     write_line(title)
-    labelled("known bytes", f"{trace.known_bytes} ({bits} bits)", width=_WIDTH)
+    labelled("known bytes", f"{trace.known_bytes} ({bits} bits); {known}", width=_WIDTH)
     labelled("gcd of the terms", str(trace.lcg_gcd), width=_WIDTH)
     modulus = "none" if trace.lcg_modulus is None else str(trace.lcg_modulus)
     labelled("modulus in range", modulus, width=_WIDTH)
@@ -51,12 +62,20 @@ def _show(title: str, held_out: str, trace: SolverTrace) -> None:
         f"a register is accepted at {(bits - BM_MARGIN_BITS) // 2} or below",
         width=_WIDTH,
     )
-    labelled("register accepted", "yes" if trace.lfsr_accepted else "no", width=_WIDTH)
+    labelled("generator accepted", _accepted(trace), width=_WIDTH)
     labelled("held out", held_out, width=_WIDTH)
+    source = (
+        "the accepted generator"
+        if trace.method != "none"
+        else "the shortest register, run forward from the known bits"
+    )
+    labelled("predicted by", source, width=_WIDTH)
+    # Guessing matches n/2 bits give or take sqrt(n)/2 (one standard deviation).
+    n = trace.held_out_bits
     labelled(
         "held-out bits matched",
-        f"{trace.held_out_matched} of {trace.held_out_bits}, where guessing "
-        f"gives about {trace.held_out_bits // 2}",
+        f"{trace.held_out_matched} of {n}, where guessing gives about "
+        f"{n // 2}, give or take {round(n**0.5 / 2)}",
         width=_WIDTH,
     )
 
@@ -72,17 +91,16 @@ def break_control_target(settings: Settings, log: Logger) -> None:
     write_finding("control", encode("control", finding), settings.findings_dir, log=log)
     _show(
         "Wire: the header of the first captured control message",
+        "the first header",
         f"the header keystream bits of the other {len(frames) - 1} messages",
         finding.wire,
     )
     write_line()
-    # With no generator accepted there is no keystream for the magic's
-    # bytes, so they are compared as they are.
-    held_out = "the 48 bits of the first tar header's magic, bytes 257 to 262"
-    if not finding.disk.lfsr_accepted and finding.disk.lcg_modulus is None:
-        held_out += (
-            "; no generator was accepted, so the image bytes are compared as they are"
-        )
-    _show("Disk: the last 1024 bytes of disk-control.img", held_out, finding.disk)
+    _show(
+        "Disk: the last 1024 bytes of disk-control.img",
+        "the first half of the image's last 1024",
+        "the other 512 bytes of that tail",
+        finding.disk,
+    )
     write_line()
     write_line(_CLOSING)

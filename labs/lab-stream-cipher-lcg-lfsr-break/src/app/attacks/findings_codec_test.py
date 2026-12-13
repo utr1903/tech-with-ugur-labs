@@ -111,8 +111,8 @@ def test_a_control_finding_round_trips_through_json(
 ) -> None:
     # Property: both traces survive the file, a missing modulus as null
     # and a 128-bit-sized gcd as an exact integer.
-    wire = SolverTrace(64, 1, None, 258, False, 3584, 1790)
-    disk = SolverTrace(1024, 2**100 + 7, 3_000_000_001, 4097, True, 48, 48)
+    wire = SolverTrace(64, 1, None, 258, False, 3584, 1790, "none")
+    disk = SolverTrace(512, 2**100 + 7, 3_000_000_001, 4097, True, 4096, 4096, "lfsr")
     finding = ControlFinding(wire, disk)
     write_finding("control", encode("control", finding), tmp_path, log=log)
     assert decode("control", read_finding("control", tmp_path, log=log)) == finding

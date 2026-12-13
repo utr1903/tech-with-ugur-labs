@@ -122,6 +122,7 @@ def _encode_trace(t: SolverTrace) -> Payload:
         "lcg_modulus": t.lcg_modulus,
         "lfsr_accepted": t.lfsr_accepted,
         "lfsr_length": t.lfsr_length,
+        "method": t.method,
     }
 
 
@@ -136,6 +137,7 @@ def _decode_trace(raw: Payload) -> SolverTrace:
         lfsr_accepted=bool(raw["lfsr_accepted"]),
         held_out_bits=int(raw["held_out_bits"]),
         held_out_matched=int(raw["held_out_matched"]),
+        method=str(raw["method"]),
     )
 
 
