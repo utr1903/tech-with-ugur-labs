@@ -7,10 +7,10 @@ Vigenère, broke all three, and ended on the one message its attacks could not
 read: a key as long as the message, used once. In this lab I build that
 cipher properly, as XOR over bytes, check Shannon's proof that it cannot be
 broken by counting every case of one-byte messages with exact fractions, and
-then show why nobody
-runs it: the pad runs out. Alice takes two shortcuts, starting the pad again
-and cycling a short key, and Eve, holding no key, reads both the tapped
-network and the encrypted disk image through each of them.
+then show why nobody runs it: the pad runs out. Alice takes two shortcuts,
+starting the pad again and cycling a short key, and Eve, holding no key,
+reads both the tapped network and the encrypted disk image through each of
+them.
 
 Everything attacked here is built by the lab itself, in containers on your
 own machine, with a public-domain novel as the plaintext. Nothing here targets
@@ -86,9 +86,9 @@ She never sees a pad, a key, the plaintext, the seed or the network; see
 ### Notation
 
 Used in this README, in [MATHS.md](MATHS.md) and in the code comments (in
-plain text there: `XOR`, `wt(u)`, `d_H(a, b)`, `p_b`, `c_1 XOR c_2`). The rows up to $M$,
-$C$ are part 1's, unchanged, and keep their meaning; the rest are new. In this
-part $N$ counts bytes, and $\log$ is the natural logarithm.
+plain text there: `XOR`, `wt(u)`, `d_H(a, b)`, `p_b`, `c_1 XOR c_2`). The
+rows up to $M$, $C$ are part 1's, unchanged, and keep their meaning; the rest
+are new. In this part $N$ counts bytes, and $\log$ is the natural logarithm.
 
 | Symbol | Meaning |
 | --- | --- |
@@ -245,11 +245,11 @@ she refused rather than use a pad byte twice: that is the whole practical
 problem of the one-time pad. On the disk, the 30720-byte archive (60 sectors
 of 512 bytes) opened again with every file's SHA-256 matching.
 
-Running `make otp` again without `make keys` reuses no pad byte: alice starts
-over from message 1 on the bytes left, and any messages that still fit are
-sent again under unused bytes and replace the capture (on seed 1 none fit).
-The vault refuses to seal again, printing that `disk-otp.img is already sealed
-under this pad`, and leaves the image as it is.
+A pad carries one session, so running `make otp` again sends nothing and
+seals nothing: alice prints `nothing sent, a session already went out under
+this pad`, the vault prints that `disk-otp.img is already sealed under this
+pad`, and the capture, the sent record and the image stay as they are. Only
+`make keys` starts over, with new pads.
 
 **Break it.** Eve runs step 3's two wire attacks on the capture and step 5's
 two disk attacks on the image, then builds a decoy key $k'$ that turns the
@@ -501,8 +501,8 @@ If a phrase sits in one of the two messages at its offset, the revealed text is 
 A hit is one offset that reads as English, well clear of the rest. A miss has
 none: plain `make cribdrag` drags the default phrase `' Elizabeth'`, which is
 on the list but in neither message on seed 1, and tops out at $-10.85$
-revealing `',_cut Ixub'`. The pad cancels, so you see exactly these lines. Phrases under 9 bytes fit too many
-wrong offsets by chance.
+revealing `',_cut Ixub'`. The pad cancels, so you see exactly these lines.
+Phrases under 9 bytes fit too many wrong offsets by chance.
 
 **Break it, all twenty messages.** Now Eve needs no guess. All bytes
 $c_{r,j}$ at position $j$ were XORed with the same pad byte, so she tries all
@@ -703,8 +703,9 @@ their values depend on the key) and the two key lines. The rows for 37 and 74
 do not: at a multiple of the key length the key cancels.*
 
 **Why it worked.** The ten smallest distances: 37 and 74 sit near 2.35 bits
-per byte (below 2.63 because tar headers and file tails hold zeros), every
-other shift above 3.6. Two routes that share no step print the same 37-byte
+per byte (below 2.63 because tar headers and file tails hold zeros); the
+other eight rows of this run sit between 3.61 and 3.76, near the 4 bits of
+unrelated bytes. Two routes that share no step print the same 37-byte
 key, which unseals the image. $2^{296}$ keys are far too many to try;
 repetition gave it away, as in part 1. Worked example:
 [MATHS.md, repeating-key XOR](MATHS.md#11-repeating-key-xor),

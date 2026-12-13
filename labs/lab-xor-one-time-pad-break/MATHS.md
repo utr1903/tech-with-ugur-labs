@@ -331,8 +331,9 @@ the lowest bit, and that is what rules out the 36 odd bytes. For a prior that
 gives all 256 bytes some probability, $\lvert \mathcal{M} \rvert = 256 > 128$
 and section 5 says perfect secrecy must fail; the unit test
 `test_even_keys_break_the_equality` uses such a prior and finds 0 of 65536
-pairs equal. (Fixing the top bit instead would show nothing here: the text is
-ASCII, so the top bit of every message is already known to be 0.)
+pairs equal. (Fixing the top bit instead would show almost nothing here: the
+text is almost entirely ASCII, so the top bit of a message is nearly always 0
+already.)
 
 ## 7. Key reuse
 
