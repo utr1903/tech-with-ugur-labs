@@ -1,13 +1,15 @@
 """Suite-wide test setup shared by every test under `app`.
 
 Resets logging between tests and provides the fixtures the tests share:
-a logger, the learned English statistics, the text of the sender's
-messages and the paths of the statistics corpus, the messages file and
-the sample folder and the added note.
+a logger, a silent logger for server threads, the learned English
+statistics, the text of the sender's messages and the paths of the
+statistics corpus, the messages file and the sample folder and the
+added note.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -44,6 +46,22 @@ def _corpus_file(configured: Path, name: str) -> Path:
 def log() -> Logger:
     """A logger that is safe to write to inside one test."""
     return get_logger()
+
+
+@pytest.fixture
+def silent_log() -> Logger:
+    """A logger that drops every call and never touches stdout."""
+    # Server threads log at moments no test controls: before the program
+    # configures logging (the default setup prints to stdout), or after
+    # the test has read its captured output. Any such line would land in
+    # the output a test asserts on. This logger has no output at all (its
+    # sink, ReturnLogger, returns the line instead of printing it), so
+    # what a thread does can never reach stdout.
+    logger: Logger = structlog.wrap_logger(
+        structlog.ReturnLogger(),
+        wrapper_class=structlog.make_filtering_bound_logger(logging.CRITICAL),
+    )
+    return logger
 
 
 @pytest.fixture(scope="session")

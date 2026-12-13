@@ -65,8 +65,10 @@ def store(tmp_path: Path, log: Logger, messages_file: Path) -> Store:
 
 
 @pytest.fixture
-def serve(log: Logger) -> Iterator[Serve]:
+def serve(silent_log: Logger) -> Iterator[Serve]:
     """Starts a session handler on an ephemeral port and returns the port."""
+    # Server threads log at moments no test controls, so they get the
+    # silent logger: none of their lines can reach a test's output.
     listeners: list[socket.socket] = []
 
     def start(handle: Callable[[socket.socket], None]) -> int:
@@ -74,7 +76,9 @@ def serve(log: Logger) -> Iterator[Serve]:
         listener = open_listener(0)
         listeners.append(listener)
         thread = threading.Thread(
-            target=accept_loop, args=(listener, handle), kwargs={"log": log}
+            target=accept_loop,
+            args=(listener, handle),
+            kwargs={"log": silent_log},
         )
         # Daemon: a server blocked in accept must not keep pytest alive.
         thread.daemon = True

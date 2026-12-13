@@ -154,7 +154,7 @@ report: check-up ## Plot how much a shared pad leaks as messages are added
 # Why: one command that walks the whole lecture on five seeds and fails
 # loudly if any step, break, check or wall does not hold, and that runs
 # the breaks twice to show Eve's findings are byte-identical.
-e2e: ## Run every step on five seeds and verify them (about 2 minutes)
+e2e: ## Run every step on five seeds and verify them (two to four minutes)
 	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)

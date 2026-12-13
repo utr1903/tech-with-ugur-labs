@@ -59,12 +59,15 @@ def _write_restricted(prior: tuple[Fraction, ...], short: SecrecyResult) -> None
     c = short.witness[1]
     gone = ruled_out(prior, EVEN_KEYS, c)
     risen = boosted(prior, EVEN_KEYS, c)
+    # The denominator: only bytes with prior above 0 could have been sent.
+    seen = sum(1 for p in prior if p > 0)
     # With the lowest key bit 0, the lowest bit of c is that of m: every
     # message with the other lowest bit is impossible.
     write_line("")
     write_line(
-        f"Take the ciphertext {c:#04x}. Of the messages that could have been "
-        f"sent, {len(gone)} are now ruled out, and {len(risen)} gain probability."
+        f"Take the ciphertext {c:#04x}. Of the {seen} byte values that occur "
+        f"in the text, {len(gone)} are now ruled out, and {len(risen)} gain "
+        "probability."
     )
     if gone:
         _write_pair(
@@ -80,6 +83,43 @@ def _write_restricted(prior: tuple[Fraction, ...], short: SecrecyResult) -> None
             c,
             "m XOR c is even, and the ruled-out probability moved here, "
             "so the posterior is above the prior.",
+        )
+
+
+def _write_full(prior: tuple[Fraction, ...], full: SecrecyResult) -> None:
+    """States the 256-key result, claiming only what the count found."""
+    # Pr[C = c] = 1/256 for every c is what hides m under the full key.
+    chances = {cipher_probability(prior, UNIFORM_KEYS, c) for c in range(256)}
+    opening = "With 256 keys"
+    if len(chances) == 1:
+        opening += f" every ciphertext has probability {next(iter(chances))}, and"
+    # The claim rests on the count itself, not on the 1/256 above.
+    if full.equal == full.pairs:
+        write_line(f"{opening} every pair is unchanged: c tells nothing about m.")
+    else:
+        write_line(f"With 256 keys {full.equal} of {full.pairs} pairs stay equal.")
+
+
+def _write_short(prior: tuple[Fraction, ...], short: SecrecyResult) -> None:
+    """Splits the 128-key equal pairs into unseen and seen messages."""
+    # Bytes that never occur keep prior 0 and posterior 0, so they stay
+    # equal: one such pair per unseen byte and per possible ciphertext.
+    unseen = sum(1 for p in prior if p == 0)
+    ciphertexts = short.pairs // 256
+    trivial = ciphertexts * unseen
+    rest = short.equal - trivial
+    head = f"With 128 keys {short.equal} of {short.pairs} pairs stay equal"
+    # No equal pair left over means c moves every message that can occur.
+    if rest == 0:
+        write_line(
+            f"{head}, and all of them have a message that never occurs in the "
+            f"text ({ciphertexts} x {unseen} = {trivial}; prior 0 stays 0)."
+        )
+    else:
+        write_line(
+            f"{head}: {ciphertexts} x {unseen} = {trivial} have a message that "
+            f"never occurs in the text (prior 0 stays 0), and {rest} have a "
+            "message that does occur."
         )
 
 
@@ -113,20 +153,8 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
         ],
     )
     write_line("")
-    # Pr[C = c] = 1/256 for every c is what hides m under the full key.
-    chances = {cipher_probability(prior, UNIFORM_KEYS, c) for c in range(256)}
-    if len(chances) == 1:
-        write_line(
-            f"With 256 keys every ciphertext has probability {chances.pop()}, "
-            "and every pair is unchanged: c tells nothing about m."
-        )
-    # Bytes that never occur keep prior 0 and posterior 0, so they stay equal.
-    unseen = sum(1 for p in prior if p == 0)
-    write_line(
-        f"With 128 keys {short.equal} of {short.pairs} pairs stay equal: "
-        f"256 x {unseen} = {256 * unseen} come from bytes that never occur "
-        f"(prior 0 stays 0), {short.equal - 256 * unseen} from elsewhere."
-    )
+    _write_full(prior, full)
+    _write_short(prior, short)
     _write_restricted(prior, short)
 
     # Two bytes under one one-byte key: the key repeats, so the count falls.
