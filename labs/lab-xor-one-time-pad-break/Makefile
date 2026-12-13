@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up test clean
+.PHONY: help up check-up proof test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -23,6 +23,12 @@ up: ## Build the lab image and start bob and the wire
 check-up:
 	@docker image inspect xor-one-time-pad:local >/dev/null 2>&1 || \
 		{ echo "The lab is not built: run \`make up\` first."; exit 1; }
+
+# Why: perfect secrecy is shown here, by counting every case with exact
+# fractions, in eve's container: she needs no key and no message, only
+# the English byte counts baked into the image.
+proof: check-up ## Check perfect secrecy by counting every case
+	$(COMPOSE) run --rm eve app proof
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

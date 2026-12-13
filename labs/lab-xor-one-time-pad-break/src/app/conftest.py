@@ -1,8 +1,9 @@
 """Suite-wide test setup shared by every test under `app`.
 
 Resets logging between tests and provides the fixtures the tests share:
-a logger, the text of the sender's messages and the paths of the
-statistics corpus, the messages file and the sample folder.
+a logger, the learned English statistics, the text of the sender's
+messages and the paths of the statistics corpus, the messages file and
+the sample folder.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import structlog
 
 from app.logging_setup import Logger, get_logger
 from app.settings import load_settings
+from app.stats.english import English, load_english
 
 # The lab folder, two levels above this file: app -> src -> lab.
 _LAB = Path(__file__).resolve().parents[2]
@@ -68,3 +70,9 @@ def sample_folder() -> Path:
     """The folder the vault seals."""
     configured = load_settings().sample_dir
     return configured if configured.exists() else _LAB / "sample-folder"
+
+
+@pytest.fixture(scope="session")
+def english(statistics_file: Path) -> English:
+    """The statistics corpus, learned once per test run."""
+    return load_english(statistics_file, log=get_logger())
