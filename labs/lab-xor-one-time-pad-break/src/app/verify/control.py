@@ -10,37 +10,67 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from app.attacks.cribdrag import Placement
 from app.attacks.findings import ColumnFinding, ControlFinding, CribFinding, DiskFinding
-from app.tuning import CONTROL_MAX_ACCURACY
+from app.tuning import CONTROL_MAX_ACCURACY, CRIBS
 from app.verify.checks import Check, accuracy, same_shape
 from app.xor.core import xor_bytes
 
 
-def _reveals(revealed: bytes, offset: int, message: bytes) -> bool:
-    """Tells whether `revealed` equals `message`'s bytes at `offset`."""
-    window = message[offset : offset + len(revealed)]
-    # Past a message's end there is nothing to reveal, so no match.
-    return len(window) == len(revealed) and window == revealed
+def _placement_problems(placements: Sequence[Placement], common: int) -> list[str]:
+    """Lists why `placements` do not show one honest try of every listed phrase."""
+    problems: list[str] = []
+    # Exactly one placement per phrase of CRIBS: Eve tried every phrase.
+    if sorted(p.crib for p in placements) != sorted(CRIBS):
+        problems.append(
+            f"{len(placements)} placements, not one for each of the "
+            f"{len(CRIBS)} listed phrases"
+        )
+    # A drag is defined only where both messages exist (c_1 XOR c_2 over
+    # the common length); a placement outside reveals nothing, so it
+    # cannot count as a failure to reveal.
+    outside = [
+        p
+        for p in placements
+        if len(p.revealed) != len(p.crib)
+        or p.offset < 0
+        or p.offset + len(p.crib) > common
+    ]
+    if outside:
+        problems.append(f"{len(outside)} placements lie outside the two messages")
+    return problems
 
 
 def check_crib_fails(finding: CribFinding, messages: Sequence[bytes]) -> Check:
-    """Checks that no placement revealed true bytes of either first message."""
+    """Checks that every phrase was tried and none revealed true message bytes."""
     name = "crib-drag fails"
-    # A finding that dragged nothing tried nothing; it cannot count as a failure.
-    if not finding.placements:
-        return Check(name, False, "the control finding holds no placement")
+    if len(messages) < 2:
+        return Check(name, False, "fewer than two one-time-pad messages were sent")
+    first, second = messages[0], messages[1]
+    placements = finding.placements
+    problems = _placement_problems(placements, min(len(first), len(second)))
+    if problems:
+        return Check(name, False, "; ".join(problems))
+    # m_i[offset, offset + l) = revealed would mean the drag worked.
     hits = [
         p
-        for p in finding.placements
-        if any(_reveals(p.revealed, p.offset, m) for m in messages[:2])
+        for p in placements
+        if p.revealed
+        in (
+            first[p.offset : p.offset + len(p.revealed)],
+            second[p.offset : p.offset + len(p.revealed)],
+        )
     ]
-    count = len(finding.placements)
     if hits:
         return Check(
-            name, False, f"{len(hits)} of {count} placements reveal true message bytes"
+            name,
+            False,
+            f"{len(hits)} of {len(placements)} placements reveal true message bytes",
         )
     return Check(
-        name, True, f"none of {count} placements reveals either message's bytes"
+        name,
+        True,
+        f"none of {len(placements)} placements reveals either message's bytes",
     )
 
 

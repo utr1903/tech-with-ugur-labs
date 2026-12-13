@@ -98,7 +98,14 @@ def check_pad_cancels(frames: Sequence[Captured], messages: Sequence[bytes]) -> 
     """Checks c_1 XOR c_2 = m_1 XOR m_2 on the first two restart frames."""
     if len(frames) < 2 or len(messages) < 2:
         return Check("pad cancels", False, "fewer than two restart frames")
-    n = min(len(frames[0].ciphertext), len(frames[1].ciphertext))
+    # Each frame must carry its whole message, or the check would only
+    # compare a prefix; and comparing zero bytes proves nothing.
+    lengths = [len(f.ciphertext) for f in frames[:2]]
+    if lengths != [len(m) for m in messages[:2]]:
+        return Check("pad cancels", False, "a frame's length differs from its message")
+    n = min(lengths)
+    if n == 0:
+        return Check("pad cancels", False, "an empty message leaves nothing to compare")
     c = xor_bytes(frames[0].ciphertext[:n], frames[1].ciphertext[:n])
     # c_1 XOR c_2 = m_1 XOR m_2: the pad cancels
     m = xor_bytes(messages[0][:n], messages[1][:n])
@@ -154,11 +161,22 @@ def check_hamming(points: Sequence[HammingPoint]) -> Check:
     """Checks every point within HAMMING_TOLERANCE of E[d] and of 4 bits."""
     if not points:
         return Check("Hamming distance", False, "no measurement")
-    passed = all(
+    # The two claims can only be told apart if their targets lie further
+    # apart than the two tolerances: 4 - E[d] > 2 x HAMMING_TOLERANCE.
+    apart = all(RANDOM_DISTANCE - p.expected > 2 * HAMMING_TOLERANCE for p in points)
+    within = all(
         abs(p.on_multiples - p.expected) <= HAMMING_TOLERANCE
         and abs(p.elsewhere - RANDOM_DISTANCE) <= HAMMING_TOLERANCE
         for p in points
     )
+    if not apart:
+        return Check(
+            "Hamming distance",
+            False,
+            f"expected {points[0].expected:.3f} and {RANDOM_DISTANCE:.0f} are not "
+            f"{2 * HAMMING_TOLERANCE:.2f} apart: the plaintext has no structure",
+        )
+    passed = within
     measured = ", ".join(
         f"L={p.length} {p.on_multiples:.3f}/{p.elsewhere:.3f}" for p in points
     )

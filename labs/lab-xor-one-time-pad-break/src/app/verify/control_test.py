@@ -7,6 +7,7 @@ import random
 from app.attacks.cribdrag import Placement
 from app.attacks.decoy import decoy_key
 from app.attacks.findings import ColumnFinding, ControlFinding, CribFinding, DiskFinding
+from app.tuning import CRIBS
 from app.verify.control import (
     check_column_fails,
     check_crib_fails,
@@ -36,31 +37,46 @@ def _control(key: bytes | None = None) -> ControlFinding:
     )
 
 
+def _tried(*changed: Placement) -> CribFinding:
+    """One placement per listed phrase at offset 0, revealing control bytes,
+    with `changed` replacing the placement of the same phrase."""
+    by_crib = {c: Placement(c, 0, b"\x01" * len(c), -9.0) for c in CRIBS}
+    by_crib.update({p.crib: p for p in changed})
+    return CribFinding(tuple(by_crib.values()))
+
+
 def test_crib_drag_fails_when_no_placement_reveals_true_bytes() -> None:
-    # Property: revealed bytes unlike both messages at their offsets pass.
-    placements = (Placement(b" Mr. Darcy", 3, b"q#!zz0j..k", -9.0),)
-    result = check_crib_fails(CribFinding(placements), _MESSAGES)
-    assert result.passed
+    # Property: every phrase tried, none revealing either message, passes.
+    result = check_crib_fails(_tried(), _MESSAGES)
+    assert result.passed, result.detail
     assert result.name == "crib-drag fails"
+    assert f"none of {len(CRIBS)}" in result.detail
 
 
 def test_crib_drag_fails_is_failed_by_a_true_reveal_in_either_message() -> None:
     # Property: a placement whose bytes equal either message at its offset fails.
     for message in _MESSAGES:
         hit = Placement(b" Mr. Darcy", 5, message[5:15], -1.0)
-        assert not check_crib_fails(CribFinding((hit,)), _MESSAGES).passed
+        assert not check_crib_fails(_tried(hit), _MESSAGES).passed
 
 
-def test_crib_drag_fails_ignores_a_message_too_short_for_the_offset() -> None:
-    # Property: past a message's end there is nothing to compare with.
-    tail = _MESSAGES[0][25:]
-    placement = Placement(b" Mr. Darcy", 25, tail + b"...", -1.0)
-    assert check_crib_fails(CribFinding((placement,)), (_MESSAGES[0], b"short")).passed
-
-
-def test_crib_drag_fails_needs_a_placement() -> None:
-    # Property: a finding without placements tried nothing, so it cannot pass.
+def test_crib_drag_fails_needs_one_placement_per_listed_phrase() -> None:
+    # Property: a phrase missing, or tried twice, means Eve did not try every one.
+    every = _tried().placements
+    assert not check_crib_fails(CribFinding(every[1:]), _MESSAGES).passed
+    assert not check_crib_fails(CribFinding((*every, every[0])), _MESSAGES).passed
     assert not check_crib_fails(CribFinding(()), _MESSAGES).passed
+
+
+def test_crib_drag_fails_refuses_a_placement_outside_the_two_messages() -> None:
+    # Property: a placement past the shorter message's end compares nothing,
+    # so it cannot count as a failure to reveal; nor can a wrong-sized one.
+    outside = Placement(b" Mr. Darcy", 25, b"\x01" * 10, -1.0)
+    result = check_crib_fails(_tried(outside), _MESSAGES)
+    assert not result.passed
+    assert "outside" in result.detail
+    short = Placement(b" Mr. Darcy", 0, b"\x01" * 3, -1.0)
+    assert not check_crib_fails(_tried(short), _MESSAGES).passed
 
 
 def test_column_solve_fails_at_chance_and_not_above() -> None:

@@ -8,7 +8,14 @@ from collections.abc import Callable
 import pytest
 
 from app.verify.checks import Check
-from app.verify.compose_sample import Config, bind, mount, real_config, service, volumes
+from app.verify.compose_sample_test import (
+    Config,
+    bind,
+    mount,
+    real_config,
+    service,
+    volumes,
+)
 from app.verify.isolation import check_isolation
 
 

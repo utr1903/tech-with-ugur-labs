@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from app.errors import LabError
-from app.keys.store import Sent
+from app.keys.store import Refusal, Sent
 from app.net.capture import Captured
 from app.net.encrypt import decrypt_frame
 from app.vault.sectors import apply_pad, apply_repeat
@@ -54,6 +54,24 @@ def _offset_problems(sent: Sent, frames: Sequence[Captured]) -> list[str]:
     return problems
 
 
+def _refusal_problems(refusal: Refusal | None, left: int) -> list[str]:
+    """Lists every way the refusal disagrees with the pad that ran out."""
+    if refusal is None:
+        return ["no refusal was recorded"]
+    problems: list[str] = []
+    # left = len(pad) - used: alice must report the bytes really left.
+    if refusal.left != left:
+        problems.append(
+            f"refusal reports {refusal.left} bytes left, the pad has {left} left"
+        )
+    # A message that fit would have been sent, so it must need more than is left.
+    if refusal.needed <= refusal.left:
+        problems.append(
+            f"refused {refusal.needed} bytes although {refusal.left} were left"
+        )
+    return problems
+
+
 def check_otp_wire(
     sent: Sent, frames: Sequence[Captured], pad: bytes, used: int
 ) -> Check:
@@ -70,8 +88,7 @@ def check_otp_wire(
     if used != total:
         problems.append(f"{used} pad bytes marked used for {total} bytes sent")
     refusal = sent.refusal
-    if refusal is None:
-        problems.append("no refusal was recorded")
+    problems += _refusal_problems(refusal, len(pad) - used)
     if problems or refusal is None:
         return Check("otp wire", False, "; ".join(problems))
     return Check(

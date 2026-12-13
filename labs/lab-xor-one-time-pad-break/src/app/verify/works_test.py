@@ -56,6 +56,18 @@ def test_otp_wire_fails_without_a_refusal_or_with_a_wrong_count() -> None:
     assert not check_otp_wire(sent, frames, _PAD, used + 1).passed
 
 
+def test_otp_wire_fails_on_a_refusal_that_does_not_match_the_pad() -> None:
+    # Property: the refusal must report left = len(pad) - used, and a
+    # message that needed more than that.
+    sent, frames, used = _strict()
+    wrong_left = Sent("otp", sent.messages, sent.offsets, Refusal(needed=40, left=35))
+    result = check_otp_wire(wrong_left, frames, _PAD, used)
+    assert not result.passed
+    assert "36 left" in result.detail
+    fitted = Sent("otp", sent.messages, sent.offsets, Refusal(needed=36, left=36))
+    assert not check_otp_wire(fitted, frames, _PAD, used).passed
+
+
 def test_otp_wire_fails_when_a_message_differs() -> None:
     # Property: one decrypted message unlike the record fails.
     sent, frames, used = _strict()

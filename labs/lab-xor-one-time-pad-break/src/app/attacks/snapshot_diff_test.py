@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 
 from app.attacks.snapshot_diff import diff_snapshots
-from app.commands.disk_plan import ADDITION
 from app.errors import AttackError
 from app.logging_setup import Logger
 from app.vault.archive import append_file
+from app.vault.contents import ADDITION
 from app.vault.sectors import SECTOR
 
 

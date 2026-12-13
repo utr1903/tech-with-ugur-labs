@@ -92,10 +92,14 @@ CONFIDENT_DISTANCE = 3.3
 # chance agreement, so 0.10 is never exceeded by luck.
 CONTROL_MAX_ACCURACY = 0.10
 
-# How far the average Hamming distance may stray from the value the byte
-# statistics predict, in bits per byte. Over 200 further seeds the worst
-# gap was 0.214. Prose sits near 2.6 bits per byte against 4 for random
-# bytes, so 0.3 still tells them apart.
+# How far the mean Hamming distance may stray from its prediction, in
+# bits per byte: sum_b 2 p_b (1 - p_b) at shifts that are multiples of
+# L, 4 at the others. Averaged over the shifts and 32 random keys, on
+# the twenty messages of seeds 1 to 200, the worst gap at multiples was
+# 0.052 (L = 32) and at the other shifts 0.169 (L = 4, where each key
+# offers only four distinct byte differences). Twice the worst would be
+# 0.34; the value is capped at 0.3 so that the two predictions, about
+# 2.65 and 4, stay more than twice the tolerance apart (1.31 at least).
 HAMMING_TOLERANCE = 0.3
 
 # Bytes of prose in the disk image. The file is 20,011 bytes; 11,979

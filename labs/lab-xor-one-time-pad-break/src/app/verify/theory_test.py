@@ -42,8 +42,8 @@ def test_counting_checks_pass_on_the_corpus_prior(english: English) -> None:
     assert check_one_byte_key().passed
 
 
-def test_one_bit_fixed_fails_if_no_byte_is_ever_unseen() -> None:
-    # Property: with a prior on every byte the count must still match 256 x 0.
+def test_one_bit_fixed_passes_with_no_pair_equal_when_every_byte_occurs() -> None:
+    # Property: with a prior on every byte no pair keeps its prior (256 x 0).
     result = check_one_bit_fixed(tuple(range(1, 257)))
     assert result.passed
     assert "0 of 65536" in result.detail
@@ -68,6 +68,17 @@ def test_pad_cancels_fails_when_the_frames_use_different_pads() -> None:
     moved = (frames[0], Captured(1, xor_bytes(_MESSAGES[1], _PAD[1:24])))
     assert not check_pad_cancels(moved, _MESSAGES).passed
     assert not check_pad_cancels(frames[:1], _MESSAGES[:1]).passed
+
+
+def test_pad_cancels_never_passes_on_nothing_or_on_a_truncated_frame() -> None:
+    # Property: zero bytes compared, or a frame shorter than its message, fails.
+    empty = (b"", _MESSAGES[1])
+    assert not check_pad_cancels(_frames(empty), empty).passed
+    frames = _frames(_MESSAGES)
+    cut = (frames[0], Captured(0, frames[1].ciphertext[:10]))
+    result = check_pad_cancels(cut, _MESSAGES)
+    assert not result.passed
+    assert "length" in result.detail
 
 
 @pytest.fixture(scope="module")
@@ -100,3 +111,14 @@ def test_hamming_check_fails_outside_the_tolerance() -> None:
     assert not check_hamming((HammingPoint(4, far, 4.0, 2.62),)).passed
     assert not check_hamming((HammingPoint(4, 2.6, 3.5, 2.62),)).passed
     assert not check_hamming(()).passed
+
+
+def test_hamming_check_fails_when_the_two_claims_cannot_be_told_apart() -> None:
+    # Property: 4 - E[d] must exceed 2 x HAMMING_TOLERANCE; a plaintext with
+    # no structure (random bytes) has E[d] near 4, so its check fails.
+    noise = random.Random("noise").randbytes(3500)
+    points = hamming_experiment(noise, 1)
+    assert all(abs(p.on_multiples - p.expected) <= HAMMING_TOLERANCE for p in points)
+    result = check_hamming(points)
+    assert not result.passed
+    assert "apart" in result.detail

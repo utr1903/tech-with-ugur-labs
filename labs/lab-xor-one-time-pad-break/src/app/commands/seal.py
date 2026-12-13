@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import argparse
 
-from app.commands.disk_plan import TARGETS, archives, key_name, transform
+from app.commands.disk_plan import TARGETS, key_name, plain_archives, transform
 from app.commands.render import Subparsers, labelled
 from app.logging_setup import Logger
 from app.output import write_line
@@ -31,7 +31,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     target: str = args.target
     log.info("Sealing...", target=target)
     # The archives are the plaintexts m; the key never leaves the store.
-    plain = archives(target, settings, log)
+    plain = plain_archives(target, settings, log)
     sealed = {
         name: transform(target, archive, settings, log)
         for name, archive in plain.items()

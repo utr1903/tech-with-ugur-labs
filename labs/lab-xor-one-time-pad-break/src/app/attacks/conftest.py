@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from app.commands.disk_plan import ADDITION
 from app.keys.scenario import draw_scenario
 from app.logging_setup import Logger, get_logger
 from app.tuning import REPEAT_LENGTHS
 from app.vault.archive import append_file, pack_folder
+from app.vault.contents import ADDITION
 from app.vault.sectors import apply_pad, apply_repeat
 from app.xor.periodicity import smallest_period
 

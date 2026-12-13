@@ -1,8 +1,9 @@
 """A rendered Compose configuration shaped like `docker compose config`.
 
-Test support for `make isolation`: the audit's tests start from this
-mirror of the lab's compose.yaml and break one wall at a time. The
-real file is audited by `make isolation` itself.
+Test support for `make isolation`, kept on the test side (it holds no
+tests of its own): the audit's tests start from this mirror of the
+lab's compose.yaml and break one wall at a time. The real file is
+audited by `make isolation` itself.
 """
 
 from __future__ import annotations
@@ -96,7 +97,7 @@ def real_config() -> Config:
 
 
 def service(config: Config, name: str) -> dict[str, object]:
-    """The mutable service `name` of a configuration built by `_real`."""
+    """The mutable service `name` of a configuration built by `real_config`."""
     services = config["services"]
     assert isinstance(services, dict)
     service = services[name]

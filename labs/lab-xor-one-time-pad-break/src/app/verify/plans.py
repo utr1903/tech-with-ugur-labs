@@ -16,7 +16,7 @@ from app.attacks.findings import (
     DiskFinding,
     SnapshotFinding,
 )
-from app.commands.disk_plan import ADDITION
+from app.vault.contents import ADDITION
 from app.verify import checks, control, theory, works
 from app.verify.checks import Check
 from app.verify.evidence import Evidence

@@ -12,7 +12,6 @@ from __future__ import annotations
 from functools import cache, cached_property
 
 from app.attacks.findings import read_finding
-from app.commands.disk_plan import ADDITION, archives
 from app.errors import VerificationError
 from app.keys.scenario import Scenario
 from app.keys.store import Sent, load_pad, load_scenario, load_sent, load_used
@@ -20,6 +19,7 @@ from app.logging_setup import Logger
 from app.net.capture import Captured, read_capture
 from app.settings import Settings
 from app.stats.english import English, load_english
+from app.vault.contents import archives, read_addition
 from app.vault.images import read_image
 
 
@@ -56,11 +56,7 @@ class Evidence:
     def addition(self) -> bytes:
         """The bytes of the note added before the second snapshot."""
         # The same folder the vault read it from, mounted read-only here.
-        path = self._settings.sample_addition_dir / ADDITION
-        try:
-            return path.read_bytes()
-        except OSError as err:
-            raise VerificationError(f"cannot read {path}: {err.strerror}") from err
+        return read_addition(self._settings.sample_addition_dir)
 
     def _pad(self, name: str) -> bytes:
         """One pad, or the short key, from the key store."""
@@ -80,7 +76,12 @@ class Evidence:
 
     def _archives(self, target: str) -> dict[str, bytes]:
         """The plaintext archives of `target`, packed exactly as the vault did."""
-        return archives(target, self._settings, self._log)
+        return archives(
+            target,
+            self._settings.sample_dir,
+            self._settings.sample_addition_dir,
+            log=self._log,
+        )
 
     def finding[T](self, target: str, kind: type[T]) -> T:
         """Eve's finding for `target`, which must be of `kind`."""

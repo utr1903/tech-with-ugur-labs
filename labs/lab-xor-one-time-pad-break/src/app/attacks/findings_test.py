@@ -61,7 +61,7 @@ def test_damaged_and_unknown_findings_are_refused(tmp_path: Path, log: Logger) -
     with pytest.raises(AttackError, match="damaged"):
         read_finding("restart", tmp_path, log=log)
     with pytest.raises(AttackError, match="unknown target"):
-        read_finding("caesar", tmp_path, log=log)
+        read_finding("unknown", tmp_path, log=log)
     with pytest.raises(AttackError, match="not a cribdrag finding"):
         write_finding("cribdrag", ColumnFinding((b"a",)), tmp_path, log=log)
     assert "restart" in TARGETS
