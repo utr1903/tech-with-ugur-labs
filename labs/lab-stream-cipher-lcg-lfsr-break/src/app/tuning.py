@@ -34,8 +34,10 @@ RANDOM_TRIALS = 200
 COMPLEXITY_TOLERANCE = 0.5
 
 # Section 5: how many difference terms feed the gcd, and the keys per row.
-# With 2000 keys the measured rate moved by about 0.01 between seeds,
-# small next to the 0.02 to 0.09 gap to 1/zeta(h) that the table shows.
+# With 2000 keys the measured rate over eight seeds moved by up to 0.034
+# (h = 2), 0.013 (h = 3) and 0.016 (h = 4); the mean gap to 1/zeta(h) was
+# 0.088, 0.034 and 0.017, so the rows read as below it, but the h = 4 gap
+# is close to the spread between seeds.
 GCD_TERMS = (2, 3, 4)
 GCD_TRIALS = 2000
 

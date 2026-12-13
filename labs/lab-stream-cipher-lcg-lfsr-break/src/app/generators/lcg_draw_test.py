@@ -5,7 +5,10 @@ from __future__ import annotations
 import random
 from math import gcd
 
-from app.generators.lcg_draw import draw_secret_lcg
+import pytest
+
+from app.errors import CipherError
+from app.generators.lcg_draw import MAX_MULTIPLIER_DRAWS, draw_secret_lcg
 
 
 def test_the_rule_gives_a_coprime_multiplier_below_a_wide_modulus() -> None:
@@ -22,3 +25,20 @@ def test_the_rule_is_repeatable_for_one_source() -> None:
     # Property: the same source of integers gives the same key.
     first = draw_secret_lcg(random.Random(9).randrange)
     assert first == draw_secret_lcg(random.Random(9).randrange)
+
+
+def test_a_source_that_never_gives_a_coprime_multiplier_is_stopped() -> None:
+    # Property: the coprimality redraw is capped and ends in CipherError.
+    calls = 0
+
+    def stuck(n: int) -> int:
+        """Gives modulus 2^31 + 1 + 0, then multipliers that share its factor 3."""
+        nonlocal calls
+        calls += 1
+        # n is large only for the modulus draw; the multiplier draws then
+        # ask below(mu - 2). Value 1 gives alpha = 3, and 3 divides 2^31 + 1.
+        return 0 if n > 2**31 - 5 and calls == 1 else 1
+
+    with pytest.raises(CipherError, match="no multiplier coprime"):
+        draw_secret_lcg(stuck)
+    assert calls == 1 + MAX_MULTIPLIER_DRAWS

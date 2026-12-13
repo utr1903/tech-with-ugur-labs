@@ -76,5 +76,10 @@ def key_from_payload(payload: dict[str, object], file: str) -> GeneratorKey:
         return _build(payload, file)
     # The key types refuse impossible numbers; to the reader a hand-edited
     # file is a store problem with one remedy.
-    except CipherError as err:
-        raise KeyStoreError(f"{file}: {err}; run `make keys` again") from err
+    except CipherError:
+        # The key types quote the offending number in their message; a
+        # key number must never reach the console or the log, so the
+        # chain carries only a neutral cause.
+        raise KeyStoreError(
+            f"{file} is not a valid key; run `make keys` again"
+        ) from CipherError("a number of the key is out of range")

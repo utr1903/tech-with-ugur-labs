@@ -10,7 +10,7 @@ import pytest
 
 from app.arith.berlekamp_massey import berlekamp_massey
 from app.arith.gf2 import is_irreducible
-from app.errors import KeyStoreError
+from app.errors import CipherError, KeyStoreError
 from app.generators.lcg import LcgKey, hull_dobell
 from app.generators.lfsr import LfsrKey, lfsr_bits
 from app.keys import draw
@@ -150,3 +150,28 @@ def test_draw_keys_names_all_seven_and_uses_the_scenario_length() -> None:
     public, secret = keys["lcg-wire"], keys["lcg-disk"]
     assert isinstance(public, LcgKey) and public.modulus == 2**32
     assert isinstance(secret, LcgKey) and secret.modulus < 2**32
+
+
+def test_the_real_secret_draw_keeps_the_state_away_for_the_injected_bound() -> None:
+    # Property: with a small bound and no patching, the returned key does
+    # not come back to rho_0 within that bound.
+    entropy = make_entropy("bound")
+    for _ in range(10):
+        key = draw_lcg_secret(entropy, bound=2**10)
+        assert not returns_within(key, 2**10)
+
+
+def test_a_source_with_no_coprime_multiplier_ends_in_a_key_store_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Property: the shared rule's CipherError reaches the reader as a
+    # KeyStoreError, with the cause chained.
+    monkeypatch.setattr(draw, "draw_secret_lcg", _raise_cipher_error)
+    with pytest.raises(KeyStoreError, match="no usable") as caught:
+        draw_lcg_secret(make_entropy("x"))
+    assert isinstance(caught.value.__cause__, CipherError)
+
+
+def _raise_cipher_error(_below: object) -> LcgKey:
+    """Stands in for the shared rule when it gives up."""
+    raise CipherError("no multiplier coprime to the modulus in the draws given")

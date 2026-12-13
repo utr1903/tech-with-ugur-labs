@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -148,3 +149,20 @@ def test_draw_counts_from_zero(tmp_path: Path, log: Logger) -> None:
 def test_wire_key_names_follow_the_session() -> None:
     # Property: "<session>-wire".
     assert wire_key_name("lcg-secret") == "lcg-secret-wire"
+
+
+def test_a_bad_key_file_error_carries_no_number_of_the_file(
+    tmp_path: Path, log: Logger
+) -> None:
+    # Property: the reader line names the file only; no digit run of the
+    # edited value appears in the message or in the chained cause.
+    save_key("lcg", _KEYS["lcg"], tmp_path, log=log)
+    path = tmp_path / "key-lcg.json"
+    path.write_text(
+        json.dumps({**json.loads(path.read_text()), "start": 9876543210123})
+    )
+    with pytest.raises(KeyStoreError) as caught:
+        load_key("lcg", tmp_path, log=log)
+    text = str(caught.value) + str(caught.value.__cause__)
+    assert "key-lcg.json" in text
+    assert not re.search(r"\d{4,}", text)

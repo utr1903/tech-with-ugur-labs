@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from app.arith.gf2 import is_irreducible
-from app.errors import KeyStoreError
+from app.errors import CipherError, KeyStoreError
 from app.generators.hashctr import BLOCK_BYTES, HashKey
 from app.generators.lcg import LcgKey, lcg_next
 from app.generators.lcg_draw import draw_secret_lcg
@@ -88,7 +88,10 @@ def draw_lcg_secret(entropy: Entropy, *, bound: int = PERIOD_BOUND_WORDS) -> Lcg
     # All four numbers are redrawn together: the lab claims a period
     # longer than `bound` words, and no more.
     for _ in range(MAX_REDRAWS):
-        key = draw_secret_lcg(lambda n: below(entropy, n))
+        try:
+            key = draw_secret_lcg(lambda n: below(entropy, n))
+        except CipherError as err:
+            raise KeyStoreError(f"no usable secret-modulus key: {err}") from err
         if not returns_within(key, bound):
             return key
     raise KeyStoreError(f"no key with a period above {bound} in {MAX_REDRAWS} draws")
