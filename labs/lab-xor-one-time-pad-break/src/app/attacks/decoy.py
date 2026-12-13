@@ -23,5 +23,8 @@ def fit(text: bytes, length: int) -> bytes:
 
 def decoy_key(ciphertext: bytes, decoy: bytes) -> bytes:
     """Returns the key that opens `ciphertext` to `decoy`."""
+    # This returns the real pad bytes exactly when the decoy equals the
+    # real message, which is why the decoy is a fixed sentence unrelated
+    # to the traffic: Eve never has to guess the message.
     # k' = c XOR m', so c XOR k' = c XOR c XOR m' = m'
     return xor_bytes(ciphertext, decoy)

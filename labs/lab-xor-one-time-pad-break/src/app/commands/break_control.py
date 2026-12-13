@@ -23,8 +23,8 @@ from app.attacks.findings import (
 from app.attacks.hamming_length import estimate_key_length
 from app.attacks.key_bytes import recover_key
 from app.attacks.zero_padding import key_from_padding
+from app.commands.break_wire import read_pair
 from app.commands.render import as_text, hex_key, labelled, preview
-from app.errors import AttackError
 from app.logging_setup import Logger
 from app.net.capture import read_capture
 from app.output import write_line
@@ -43,20 +43,14 @@ _RANDOM_DISTANCE = 4
 def break_control_target(settings: Settings, log: Logger) -> None:
     """Runs every attack on the one-time pad, shows the decoy, saves it all."""
     # Eve's only inputs: what the wire carried and the stolen image.
+    first, second = read_pair(settings, _SESSION)
     frames = read_capture(settings.capture_dir, _SESSION)
-    if len(frames) < 2:
-        raise AttackError(
-            f"the {_SESSION} capture holds {len(frames)} message, "
-            f"two are needed: run `make {_SESSION}` first"
-        )
     image = read_image(settings.disk_dir, _SESSION, log=log)
     english = load_english(settings.statistics_file, log=log)
     # Every ciphertext is aligned at position 0, exactly as against the
-    # restarted pad; here that alignment is simply wrong for every message.
+    # restarted pad: Eve cannot tell whether that alignment is right.
     ciphertexts = tuple(f.ciphertext for f in frames)
-    crib = CribFinding(
-        best_placements(ciphertexts[0], ciphertexts[1], CRIBS, english.ngrams)
-    )
+    crib = CribFinding(best_placements(first, second, CRIBS, english.ngrams))
     columns = ColumnFinding(solve_columns(ciphertexts, english.bytes_model).plaintexts)
     disk, lowest = _attack_disk(image, english.bytes_model)
     decoy = fit(DECOY_TEXT, len(ciphertexts[0]))
@@ -68,6 +62,7 @@ def break_control_target(settings: Settings, log: Logger) -> None:
     _show_wire(crib, columns, len(ciphertexts))
     _show_disk(disk, lowest)
     _show_decoy(finding)
+    _show_summary(disk)
 
 
 def _attack_disk(image: bytes, model: ByteModel) -> tuple[DiskFinding, float]:
@@ -82,15 +77,21 @@ def _attack_disk(image: bytes, model: ByteModel) -> tuple[DiskFinding, float]:
 
 
 def _show_wire(crib: CribFinding, columns: ColumnFinding, count: int) -> None:
-    """Prints what the crib drag and the column solve made of the capture."""
+    """Prints what the crib drag and the column solve produced, unjudged."""
     best = crib.placements[0]
+    score = "not text" if best.score == float("-inf") else f"{best.score:.2f}"
     write_line(f"Attacking {count} one-time-pad messages, no key")
-    write_line("Crib drag on the first two messages found nothing:")
-    labelled("best guess", f"{as_text(best.crib)!r} at offset {best.offset}", width=12)
+    write_line("Crib drag on the first two messages, best placement:")
+    labelled("phrase", repr(as_text(best.crib)), width=12)
+    labelled("offset", str(best.offset), width=12)
+    labelled("score", score, width=12)
     labelled("revealed", repr(as_text(best.revealed)), width=12)
-    write_line("Column solve, each message under its own pad bytes, found nothing:")
+    write_line("Column solve, its guess for the first message:")
     labelled("message 1", preview(as_text(columns.plaintexts[0])), width=12)
-    write_line("Neither guess is English: every message used pad bytes no other did.")
+    write_line(
+        "Compare both with the restart steps, where the same attacks printed "
+        "readable English; judge these two for yourself."
+    )
 
 
 def _show_disk(disk: DiskFinding, lowest: float) -> None:
@@ -113,6 +114,17 @@ def _show_decoy(finding: ControlFinding) -> None:
         "c XOR k' is exactly that message, so the ciphertext is consistent "
         "with every message of its length."
     )
+
+
+def _show_summary(disk: DiskFinding) -> None:
+    """Counts the checks Eve can evaluate that came out empty, and closes."""
+    # Only these two verdicts come from Eve's own results.
+    empty = (not disk.confident) + (disk.padding_key is None)
     write_line(
-        "Every attack found nothing; the reason is in the proof step (`make proof`)."
+        f"{empty} of 2 checks Eve can evaluate came out empty (key length not "
+        "confident; no short period in the last sector)."
+    )
+    write_line(
+        "The lab gave every message its own pad bytes; why that leaves "
+        "nothing to find is the subject of `make proof`."
     )

@@ -33,14 +33,14 @@ SYMMETRY_NOTE = (
 )
 
 
-def read_pair(settings: Settings) -> tuple[bytes, bytes]:
-    """Returns the ciphertexts of the first two captured restart messages."""
+def read_pair(settings: Settings, session: str = _SESSION) -> tuple[bytes, bytes]:
+    """Returns the ciphertexts of the first two messages captured in `session`."""
     # Eve's only input is the capture, as anyone tapping the wire sees it.
-    frames = read_capture(settings.capture_dir, _SESSION)
+    frames = read_capture(settings.capture_dir, session)
     if len(frames) < 2:
         raise AttackError(
-            f"the {_SESSION} capture holds {len(frames)} message, "
-            f"two are needed: run `make {_SESSION}` first"
+            f"the {session} capture holds {len(frames)} message, "
+            f"two are needed: run `make {session}` first"
         )
     return frames[0].ciphertext, frames[1].ciphertext
 

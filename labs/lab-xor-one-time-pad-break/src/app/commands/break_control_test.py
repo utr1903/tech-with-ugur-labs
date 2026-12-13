@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from app.attacks.decoy import DECOY_TEXT, fit
@@ -12,6 +14,9 @@ from app.logging_setup import Logger
 from app.net.capture import read_capture
 from app.settings import Settings
 from app.tuning import CONTROL_MAX_ACCURACY
+from app.vault.archive import pack_folder
+from app.vault.images import IMAGE_NAMES
+from app.vault.sectors import apply_repeat
 from app.xor.core import xor_bytes
 
 
@@ -56,6 +61,9 @@ def test_every_attack_fails_and_the_decoy_works(
     assert "no short period" in out
     assert finding.decoy_key.hex()[:20] in out
     assert "accuracy" not in out and "perfect secrecy" not in out
+    # Eve states no verdict she did not compute.
+    assert "found nothing" not in out
+    assert "2 of 2 checks" in out
 
 
 @pytest.mark.parametrize("missing", ["capture", "image"])
@@ -78,3 +86,28 @@ def test_without_the_capture_or_the_image_one_line_names_make_otp(
     out = capsys.readouterr().out
     assert len(out.splitlines()) == 1
     assert "make otp" in out
+
+
+def test_a_confident_length_is_reported_and_the_summary_agrees(
+    live: Settings,
+    invoke: Invoke,
+    log: Logger,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: with a short repeating key under the otp image name the
+    # output says a length stands out, and no line claims otherwise.
+    _run(live, invoke, 1)
+    archive = pack_folder(live.sample_dir, log=log)
+    key = random.Random("control-key").randbytes(13)
+    sealed = apply_repeat(archive, key)
+    (live.disk_dir / IMAGE_NAMES["otp"]).write_bytes(sealed)
+    capsys.readouterr()
+    assert invoke(live, "break", "otp") == 0
+    out = capsys.readouterr().out
+    finding = read_finding("otp", live.findings_dir, log=log)
+    assert isinstance(finding, ControlFinding)
+    assert finding.disk.confident and finding.disk.key == key
+    assert "a length stands out" in out
+    assert "no key length stands out" not in out
+    assert "found nothing" not in out
+    assert "0 of 2 checks" in out
