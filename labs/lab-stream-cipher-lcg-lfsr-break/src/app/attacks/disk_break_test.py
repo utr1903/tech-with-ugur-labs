@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import random
 from collections.abc import Callable
@@ -11,7 +12,12 @@ from pathlib import Path
 import pytest
 
 from app.attacks import disk_break
-from app.attacks.disk_break import ImageFinding, break_image, decrypt_backwards
+from app.attacks.disk_break import (
+    ImageFinding,
+    break_image,
+    decrypt_backwards,
+    read_archive,
+)
 from app.attacks.disk_solve import solve_tail
 from app.attacks.known import tail_keystream
 from app.errors import AttackError
@@ -214,6 +220,14 @@ def test_a_key_found_over_data_that_is_no_archive_gives_no_names() -> None:
     assert finding.key == key
     assert finding.archive_sha256 == _digest(plain)
     assert finding.files == () and not finding.magic_ok
+
+
+def test_a_compressed_archive_is_not_unpacked(sample_folder: Path, log: Logger) -> None:
+    # Property: only a plain tar is read; gzip bytes, which a decrypted
+    # image could be made to hold, are never decompressed.
+    archive = pack_folder(sample_folder, log=log)
+    assert read_archive(archive)[0]
+    assert read_archive(gzip.compress(archive, mtime=0)) == ((), False)
 
 
 @pytest.mark.parametrize("size", [SECTOR, ZERO_TAIL_BYTES, 3 * SECTOR - 1])

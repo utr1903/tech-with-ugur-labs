@@ -105,8 +105,10 @@ def decrypt_backwards(image: bytes, tail_key: LcgKey | LfsrKey) -> bytes:
 def read_archive(plain: bytes) -> tuple[tuple[str, ...], bool]:
     """Returns the entry names of a tar archive and whether it says ustar."""
     # The standard library reads the names; nothing is extracted to disk.
+    # Mode "r:" reads a plain tar only: the decrypted bytes come from an
+    # image Eve did not write, so nothing in them is ever decompressed.
     try:
-        with tarfile.open(fileobj=io.BytesIO(plain), mode="r") as tar:
+        with tarfile.open(fileobj=io.BytesIO(plain), mode="r:") as tar:
             names = tuple(member.name for member in tar.getmembers())
     except (tarfile.TarError, EOFError):
         return (), False

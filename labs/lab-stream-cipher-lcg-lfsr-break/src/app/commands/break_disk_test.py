@@ -7,10 +7,12 @@ import json
 
 import pytest
 
-from app.attacks.disk_break import DiskFinding
+from app.attacks.disk_break import DiskFinding, ImageFinding
 from app.attacks.findings import read_finding
 from app.attacks.findings_codec import decode
+from app.commands.break_disk_show import show_archive
 from app.commands.invoke import Invoke
+from app.generators.lfsr import LfsrKey
 from app.keys.store import load_key
 from app.keystream.generator import keystream
 from app.logging_setup import Logger
@@ -130,3 +132,16 @@ def test_a_hash_counter_image_gives_no_key_for_either_solver(
             payload[family]["archive_sha256"] == "" and payload[family]["files"] == []
         )
         assert payload[family]["multipliers"] == 0 and not payload[family]["magic_ok"]
+
+
+def test_file_names_are_printed_without_terminal_escapes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: a name holding an escape byte is shown with a dot instead,
+    # so a decrypted archive cannot send control sequences to the terminal.
+    key = LfsrKey(3, 0b1011, 1)
+    finding = ImageFinding("lfsr", key, 1, "00" * 32, ("\x1b[2Jnotes.txt",), True)
+    show_archive(finding)
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert "1: .[2Jnotes.txt" in out

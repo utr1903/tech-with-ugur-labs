@@ -21,8 +21,8 @@ from app.commands.break_disk_show import (
     show_archive,
     show_backwards,
     show_public_fact,
-    show_solved,
 )
+from app.commands.break_disk_solved import show_solved
 from app.logging_setup import Logger
 from app.output import write_line
 from app.settings import Settings
