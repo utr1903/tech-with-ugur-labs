@@ -48,8 +48,3 @@ addopts = "--import-mode=importlib"
 [tool.deptry]
 known_first_party = ["app"]
 extend_exclude = [".*_test\\.py", ".*conftest\\.py"]
-
-[tool.deptry.per_rule_ignores]
-# matplotlib is pinned for the report plot; no module imports it until
-# the report is drawn again, so its "unused" warning is expected here.
-DEP002 = ["matplotlib"]

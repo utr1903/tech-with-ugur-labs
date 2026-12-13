@@ -20,7 +20,7 @@ CRIB ?= $(space)Elizabeth$(space)
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk verify isolation test clean
+.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk verify isolation report e2e test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -139,6 +139,13 @@ verify: check-up ## Judge every break against the real pads and check the theory
 # network she could reach.
 isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
 	$(COMPOSE) config --format json | $(COMPOSE) run --rm -T verifier app check-isolation
+
+# Why: the closing step. The verifier alone holds the message source
+# and the output folder, so it runs the column solve on 2 to 20 messages
+# that share one test pad and writes a plot and a table to ./output for
+# the reader to read; nothing asserts them.
+report: check-up ## Plot how much a shared pad leaks as messages are added
+	$(COMPOSE) run --rm verifier app report
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

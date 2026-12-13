@@ -17,6 +17,7 @@ from app.commands import (
     listen,
     proof,
     relay,
+    report,
     seal,
     send,
     verify,
@@ -42,6 +43,7 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     cribdrag,
     proof,
     verify,
+    report,
     check_isolation,
 )
 
