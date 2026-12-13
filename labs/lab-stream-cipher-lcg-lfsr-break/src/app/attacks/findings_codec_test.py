@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from app.attacks.control_trace import ControlFinding, SolverTrace
 from app.attacks.disk_break import DiskFinding, ImageFinding
 from app.attacks.findings import read_finding, write_finding
 from app.attacks.findings_codec import decode, encode
@@ -103,3 +104,21 @@ def test_a_damaged_disk_payload_names_the_step_to_rerun() -> None:
     # Property: a disk finding missing an image is a reader line.
     with pytest.raises(AttackError, match="make break-disk"):
         decode("disk", {"lcg": {}})
+
+
+def test_a_control_finding_round_trips_through_json(
+    tmp_path: Path, log: Logger
+) -> None:
+    # Property: both traces survive the file, a missing modulus as null
+    # and a 128-bit-sized gcd as an exact integer.
+    wire = SolverTrace(64, 1, None, 258, False, 3584, 1790)
+    disk = SolverTrace(1024, 2**100 + 7, 3_000_000_001, 4097, True, 48, 48)
+    finding = ControlFinding(wire, disk)
+    write_finding("control", encode("control", finding), tmp_path, log=log)
+    assert decode("control", read_finding("control", tmp_path, log=log)) == finding
+
+
+def test_a_damaged_control_finding_is_refused() -> None:
+    # Property: a payload without the traces is named damaged, with the step.
+    with pytest.raises(AttackError, match="make break-control"):
+        decode("control", {"wire": {}})

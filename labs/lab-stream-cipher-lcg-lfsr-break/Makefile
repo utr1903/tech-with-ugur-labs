@@ -109,9 +109,11 @@ control: check-up ## Send messages and seal the folder under a hash-counter keys
 	$(COMPOSE) run --rm vault app seal control
 	$(COMPOSE) run --rm vault app open control
 
-# Why: both solvers run against the control and print what they produced.
-break-control: ## Eve aims both solvers at the hash-counter keystream
-	$(NOT_BUILT)
+# Why: both solvers run against the control's capture and image and print
+# what they returned. She runs in her own container, which sees the
+# capture and the sealed images (read-only) and nothing that holds a key.
+break-control: check-up ## Eve aims both solvers at the hash-counter keystream
+	$(COMPOSE) run --rm eve app break control
 
 # Why: Eve cannot tell whether she succeeded; the verifier, the one role
 # that holds both the real keys and her findings, judges every break.

@@ -73,6 +73,9 @@ def test_eve_never_imports_the_keys_or_a_clock_or_entropy() -> None:
     assert any(f.name == "break_disk.py" for f in sources)
     assert any(f.name == "disk_break.py" for f in sources)
     assert any(f.name == "disk_solve.py" for f in sources)
+    assert any(f.name == "break_control.py" for f in sources)
+    assert any(f.name == "control_trace.py" for f in sources)
+    assert any(f.name == "known_solve.py" for f in sources)
     reachable = _reachable(sources)
     bad = sorted(
         name

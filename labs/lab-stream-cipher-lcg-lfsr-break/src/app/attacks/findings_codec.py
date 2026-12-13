@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.attacks.control_trace import ControlFinding, SolverTrace
 from app.attacks.disk_break import DiskFinding, ImageFinding
 from app.attacks.findings import Payload
 from app.attacks.wire_break import WireFinding
@@ -19,7 +20,7 @@ from app.generators.lcg import LcgKey
 from app.generators.lfsr import LfsrKey
 
 # Every kind of finding; later breaks add theirs to the union.
-type Finding = WireFinding | DiskFinding
+type Finding = WireFinding | DiskFinding | ControlFinding
 
 # The targets whose finding is a WireFinding: the three wire breaks.
 _WIRE_TARGETS = ("lcg", "lcg-secret", "lfsr")
@@ -111,6 +112,33 @@ def _decode_image(raw: Payload) -> ImageFinding:
     )
 
 
+def _encode_trace(t: SolverTrace) -> Payload:
+    """Turns what the two solvers returned on one medium into JSON values."""
+    return {
+        "held_out_bits": t.held_out_bits,
+        "held_out_matched": t.held_out_matched,
+        "known_bytes": t.known_bytes,
+        "lcg_gcd": t.lcg_gcd,
+        "lcg_modulus": t.lcg_modulus,
+        "lfsr_accepted": t.lfsr_accepted,
+        "lfsr_length": t.lfsr_length,
+    }
+
+
+def _decode_trace(raw: Payload) -> SolverTrace:
+    """Rebuilds a trace from `_encode_trace`'s output."""
+    modulus = raw["lcg_modulus"]
+    return SolverTrace(
+        known_bytes=int(raw["known_bytes"]),
+        lcg_gcd=int(raw["lcg_gcd"]),
+        lcg_modulus=None if modulus is None else int(modulus),
+        lfsr_length=int(raw["lfsr_length"]),
+        lfsr_accepted=bool(raw["lfsr_accepted"]),
+        held_out_bits=int(raw["held_out_bits"]),
+        held_out_matched=int(raw["held_out_matched"]),
+    )
+
+
 def encode(target: str, finding: Finding) -> Payload:
     """Turns a finding into JSON values, checking it is the target's kind."""
     # Each target stores one kind; a mismatch is a bug worth a plain line.
@@ -119,6 +147,11 @@ def encode(target: str, finding: Finding) -> Payload:
     # The disk finding holds one entry per image.
     if target == "disk" and isinstance(finding, DiskFinding):
         return {"lcg": _encode_image(finding.lcg), "lfsr": _encode_image(finding.lfsr)}
+    if target == "control" and isinstance(finding, ControlFinding):
+        return {
+            "disk": _encode_trace(finding.disk),
+            "wire": _encode_trace(finding.wire),
+        }
     raise AttackError(f"a {type(finding).__name__} is not a {target} finding")
 
 
@@ -130,6 +163,10 @@ def decode(target: str, payload: Payload) -> Finding:
         if target == "disk":
             return DiskFinding(
                 _decode_image(payload["lcg"]), _decode_image(payload["lfsr"])
+            )
+        if target == "control":
+            return ControlFinding(
+                _decode_trace(payload["wire"]), _decode_trace(payload["disk"])
             )
     # A missing field, a wrong type, a bad hex digit or numbers that are
     # no key: the file was not written by this break, so it is run again.
