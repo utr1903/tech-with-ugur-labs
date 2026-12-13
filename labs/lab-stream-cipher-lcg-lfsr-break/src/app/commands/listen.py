@@ -1,7 +1,7 @@
 """Bob's side of steps 1 to 3 and 6: the receiver listens for sessions.
 
-Runs for as long as the lab is up, reading every session that arrives
-and sending back a receipt.
+Runs for as long as the lab is up, decrypting every session that
+arrives and sending back a receipt.
 """
 
 from __future__ import annotations
@@ -22,4 +22,4 @@ def register(subparsers: Subparsers) -> None:
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     """Serves the receiver on the configured port until stopped."""
     log.info("Listening...", command=args.command)
-    serve_receiver(port=settings.bob_port, log=log)
+    serve_receiver(port=settings.bob_port, keys_dir=settings.keys_dir, log=log)

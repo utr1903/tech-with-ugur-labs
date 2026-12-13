@@ -19,6 +19,10 @@ class CipherError(LabError):
     """A key or symbol is outside what the cipher is defined over."""
 
 
+class KeystreamExhaustedError(LabError):
+    """A key's checked keystream is used up, so no more is sent under it."""
+
+
 class FrameError(LabError):
     """A message on the network channel is malformed or truncated."""
 

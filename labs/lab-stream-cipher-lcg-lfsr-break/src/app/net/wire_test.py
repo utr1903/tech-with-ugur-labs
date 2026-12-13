@@ -45,7 +45,7 @@ def test_session_end_to_end(channel: Channel, session: str, log: Logger) -> None
     # Property: bob receives every message, and the capture is exactly
     # the frames sent, offsets included.
     frames = channel.frames[session]
-    assert _send(channel, session, frames, log) == Receipt(len(frames), 0)
+    assert _send(channel, session, frames, log) == Receipt(len(frames), len(frames))
     assert read_capture(channel.capture_dir, session) == frames
 
 
@@ -80,7 +80,7 @@ def test_captures_of_different_sessions_are_independent(
 def _good_session_works(channel: Channel, log: Logger) -> None:
     """Asserts that a normal session still succeeds on the relay."""
     frames = channel.frames["lcg"]
-    assert _send(channel, "lcg", frames, log) == Receipt(len(frames), 0)
+    assert _send(channel, "lcg", frames, log) == Receipt(len(frames), len(frames))
 
 
 def test_relay_survives_a_broken_session(channel: Channel, log: Logger) -> None:

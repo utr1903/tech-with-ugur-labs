@@ -24,5 +24,8 @@ class Channel:
 
     wire_port: int
     capture_dir: Path
-    # Per session, stand-in ciphertext frames at consecutive offsets.
+    # Where the keys and the sent records of the sessions are stored.
+    keys_dir: Path
+    # Per session, frames encrypted under the session's real key, at
+    # consecutive offsets; their plaintexts are in the sent record.
     frames: dict[str, tuple[Captured, ...]]

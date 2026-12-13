@@ -59,7 +59,7 @@ def live(settings: Settings, silent_log: Logger) -> Iterator[Settings]:
     # The shared silent logger for both servers and their threads: a
     # thread's line must never land in the output a command test checks.
     bob_port, bob_listener = _serve(
-        partial(bob.handle_session, log=silent_log),
+        partial(bob.handle_session, keys_dir=settings.keys_dir, log=silent_log),
         silent_log,
     )
     wire_port, wire_listener = _serve(

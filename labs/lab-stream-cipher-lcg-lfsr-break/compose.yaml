@@ -22,8 +22,9 @@ services:
     build:
       context: .
       target: runtime
-    # Reads each session the wire forwards and answers alice with a
-    # receipt: how many messages arrived and how many matched.
+    # Reads each session the wire forwards, decrypts every message with
+    # the session's key and answers alice with a receipt: how many
+    # messages arrived and how many matched what she sent.
     command: ["app", "listen"]
     # Python as PID 1 ignores SIGTERM (the kernel gives PID 1 no default
     # action), so a stop would wait out the grace period. A tiny init
@@ -37,7 +38,8 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
     networks: [lab]
     volumes:
-      # Read-only: bob only reads the keys and alice's sent record.
+      # Read-only: bob reads the session's key and alice's sent record to
+      # check what he decrypts, and never changes either.
       - keys:/app/keys:ro
 
   # The wire, a relay that Eve can tap. Starts with `up -d`. It holds
@@ -60,6 +62,8 @@ services:
       - capture:/app/capture
 
   # Alice, the sender. A one-shot step: `docker compose run alice ...`.
+  # She encrypts each message with the next keystream bytes of the
+  # session's key and sends it through the wire to bob.
   alice:
     <<: *app
     profiles: ["steps"]

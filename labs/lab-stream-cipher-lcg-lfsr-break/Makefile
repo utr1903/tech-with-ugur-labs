@@ -42,26 +42,31 @@ keys: check-up ## Start a clean slate and draw every generator key (scenario fro
 	$(COMPOSE) run --rm alice app keys --seed $(SEED)
 	@echo "Previous captures, images and findings were cleared."
 
-# Why: step 1, the LCG with the public modulus 2^32 on the wire.
-lcg: ## Send messages under an LCG with the public modulus 2^32
-	$(NOT_BUILT)
+# Why: step 1, the LCG with the public modulus 2^32 on the wire. Alice
+# encrypts every message with the next keystream bytes and bob checks
+# each one decrypts; run it twice and the second run continues where
+# the first stopped, because a keystream byte is never used again.
+lcg: check-up ## Send messages under an LCG with the public modulus 2^32
+	$(COMPOSE) run --rm alice app send lcg
 
 # Why: eve solves the multiplier and increment from the header of the
 # first message, then reads every other message.
 break-lcg: ## Eve rebuilds the LCG from one known header and reads the rest
 	$(NOT_BUILT)
 
-# Why: step 2, the same channel with the modulus kept secret too.
-lcg-secret: ## Send messages under an LCG with a secret modulus
-	$(NOT_BUILT)
+# Why: step 2, the same channel with the modulus kept secret too; only
+# the generator under the messages changes, not the way they travel.
+lcg-secret: check-up ## Send messages under an LCG with a secret modulus
+	$(COMPOSE) run --rm alice app send lcg-secret
 
 # Why: eve finds the modulus with a gcd first, then solves as in step 1.
 break-lcg-secret: ## Eve finds the secret modulus with a gcd, then the rest
 	$(NOT_BUILT)
 
-# Why: step 3, an LFSR of secret length, taps and state on the wire.
-lfsr: ## Send messages under an LFSR of secret length, taps and state
-	$(NOT_BUILT)
+# Why: step 3, an LFSR of secret length, taps and state on the wire,
+# sent the same way as the two LCGs so only the keystream differs.
+lfsr: check-up ## Send messages under an LFSR of secret length, taps and state
+	$(COMPOSE) run --rm alice app send lfsr
 
 # Why: Berlekamp-Massey gives eve the length, taps and state at once.
 break-lfsr: ## Eve rebuilds the LFSR from the header with Berlekamp-Massey
@@ -83,9 +88,10 @@ break-disk: ## Eve reads the keystream at the end of each image and runs it back
 theory: check-up ## Count and measure what the attacks rely on
 	$(COMPOSE) run --rm eve app theory
 
-# Why: step 6, the same channel and image under a hash-counter keystream.
-control: ## Send messages and seal the folder under a hash-counter keystream
-	$(NOT_BUILT)
+# Why: step 6, the same channel under a hash-counter keystream, the
+# control that the two solvers are aimed at later. This is its wire half.
+control: check-up ## Send messages under a hash-counter keystream
+	$(COMPOSE) run --rm alice app send control
 
 # Why: both solvers run against the control and print what they produced.
 break-control: ## Eve aims both solvers at the hash-counter keystream

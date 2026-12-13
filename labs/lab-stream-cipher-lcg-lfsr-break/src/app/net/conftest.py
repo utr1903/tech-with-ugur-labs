@@ -16,10 +16,15 @@ from pathlib import Path
 
 import pytest
 
+from app.keys.draw import draw_keys
+from app.keys.scenario import draw_scenario
+from app.keys.store import Sent, save_key, save_sent, wire_key_name
+from app.keystream.generator import GeneratorKey
 from app.logging_setup import Logger
 from app.net import bob, connect, wire
 from app.net.capture import Captured
 from app.net.channel_types import Channel, Serve
+from app.net.encrypt import encrypt_session
 from app.net.listener import accept_loop, open_listener, stop_listener
 from app.net.sessions import SESSIONS
 
@@ -33,18 +38,19 @@ def _short_connect_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(connect, "CONNECT_DEADLINE", 0.3)
 
 
-def _frames(session: str) -> tuple[Captured, ...]:
-    """Stand-in ciphertext for one session, each message where the last ended."""
-    # A generator seeded by the session name keeps the frames repeatable;
-    # the bytes only have to look like ciphertext to the network.
-    rng = random.Random(f"frames:{session}")
-    frames: list[Captured] = []
-    offset = 0
-    for _ in range(_MESSAGES):
-        ciphertext = rng.randbytes(rng.randint(20, 60))
-        frames.append(Captured(offset, ciphertext))
-        offset += len(ciphertext)
-    return tuple(frames)
+def _store_session(
+    session: str, key: GeneratorKey, keys_dir: Path, log: Logger
+) -> tuple[Captured, ...]:
+    """Stores the session's key and sent record; returns its encrypted frames."""
+    # A generator seeded by the session name keeps the messages
+    # repeatable; they only have to look like text of varying length.
+    rng = random.Random(f"messages:{session}")
+    messages = tuple(rng.randbytes(rng.randint(20, 60)) for _ in range(_MESSAGES))
+    encrypted = encrypt_session(key, 0, messages)
+    save_key(wire_key_name(session), key, keys_dir, log=log)
+    offsets = tuple(f.offset for f in encrypted.frames)
+    save_sent(Sent(session, messages, offsets), keys_dir, log=log)
+    return encrypted.frames
 
 
 @pytest.fixture
@@ -76,8 +82,16 @@ def serve(silent_log: Logger) -> Iterator[Serve]:
 @pytest.fixture
 def channel(serve: Serve, tmp_path: Path, silent_log: Logger) -> Channel:
     """A relay forwarding to a receiver, with frames to send per session."""
+    # Real keys from a repeatable stream (never the operating system's),
+    # so bob can decrypt what the tests send.
+    keys_dir = tmp_path / "keys"
+    keys = draw_keys(draw_scenario(1), random.Random("channel-keys").randbytes)
+    frames = {
+        s: _store_session(s, keys[wire_key_name(s)], keys_dir, silent_log)
+        for s in SESSIONS
+    }
     # Both handlers run in server threads, so both log to the silent logger.
-    bob_port = serve(partial(bob.handle_session, log=silent_log))
+    bob_port = serve(partial(bob.handle_session, keys_dir=keys_dir, log=silent_log))
     capture_dir = tmp_path / "capture"
     wire_port = serve(
         partial(
@@ -88,4 +102,4 @@ def channel(serve: Serve, tmp_path: Path, silent_log: Logger) -> Channel:
             log=silent_log,
         )
     )
-    return Channel(wire_port, capture_dir, {s: _frames(s) for s in SESSIONS})
+    return Channel(wire_port, capture_dir, keys_dir, frames)
