@@ -1,4 +1,4 @@
-"""The key store of the lecture: pads, scenario, used offset, sent records.
+"""The key store of the lecture: pads, scenario, used offset, draw, sent records.
 
 The sender writes pads as raw binary files and everything else as JSON
 with bytes as hex strings; the receiver and the checks read them. Eve
@@ -19,10 +19,12 @@ __all__ = [
     "Refusal",
     "Sent",
     "has_sent",
+    "load_draw",
     "load_pad",
     "load_scenario",
     "load_sent",
     "load_used",
+    "save_draw",
     "save_pad",
     "save_scenario",
     "save_sent",
@@ -31,6 +33,7 @@ __all__ = [
 
 _SCENARIO_FILE = "scenario.json"
 _USED_FILE = "used.json"
+_DRAW_FILE = "draw.json"
 
 
 def save_pad(name: str, pad: bytes, directory: Path, *, log: Logger) -> None:
@@ -112,3 +115,18 @@ def save_used(used: int, directory: Path) -> None:
     # Atomic, because this offset is the only guard against reusing a pad
     # byte: a half-written file would lose it.
     write_json_atomic(directory / _USED_FILE, {"used": used})
+
+
+def load_draw(directory: Path) -> int:
+    """Returns which drawing of the pads this is, counting from 1; 0 if none."""
+    path = directory / _DRAW_FILE
+    # No file yet means the pads were never drawn here.
+    if not path.is_file():
+        return 0
+    return int_field(read_json(path, "keys"), "draw", path.name, "keys")
+
+
+def save_draw(draw: int, directory: Path) -> None:
+    """Persists the drawing number, so a seal can tell its pad was used."""
+    # Atomic for the same reason as the used offset: it guards a pad.
+    write_json_atomic(directory / _DRAW_FILE, {"draw": draw})

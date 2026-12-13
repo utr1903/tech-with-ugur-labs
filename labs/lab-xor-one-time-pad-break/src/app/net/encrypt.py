@@ -56,7 +56,7 @@ def encrypt_restart(pad: bytes, messages: Sequence[bytes]) -> Encrypted:
     frames: list[Captured] = []
     for m in messages:
         take = take_restart(pad, len(m))
-        # c_i = m_i XOR pad[0 : len(m_i)], the same key bytes every time.
+        # c_r = m_r XOR pad[0 : len(m_r)], the same key bytes every time.
         frames.append(Captured(take.offset, xor_bytes(m, take.key)))
     # Nothing is marked as spent: a restarting sender thinks it never is.
     return Encrypted(tuple(messages), tuple(frames), 0, None)

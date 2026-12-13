@@ -64,7 +64,7 @@ def drag(
     """Places `crib` at every offset of c_1 XOR c_2, best first, ties by offset."""
     common = min(len(first), len(second))
     _check(crib, common, model.order)
-    # The pad cancels: x = c_1 XOR c_2 = m_1 XOR m_2, over the common length.
+    # The pad cancels: c_1 XOR c_2 = m_1 XOR m_2, over the common length.
     x = xor_bytes(first[:common], second[:common])
     placements = []
     for i in range(common - len(crib) + 1):

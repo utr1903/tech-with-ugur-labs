@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import hashlib
 
-from app.keys.store import load_pad
+from app.keys.jsonfile import int_field, read_json, write_json_atomic
+from app.keys.store import load_draw, load_pad
 from app.logging_setup import Logger
 from app.settings import Settings
 from app.vault.contents import ADDITION, TARGET_IMAGES, archives, read_addition
@@ -18,6 +19,10 @@ from app.vault.sectors import apply_pad, apply_repeat
 
 # The three things a reader can seal, one per lecture step.
 TARGETS = ("otp", "snapshot", "repeat")
+
+# The record, kept beside the images, of which drawing of the pads
+# sealed disk-otp.img. It holds a counter, nothing secret.
+_OTP_RECORD = "otp-sealed.json"
 
 # The key file each target seals under; the snapshots share one pad.
 _KEY_NAMES = {"otp": "otp-disk", "snapshot": "snapshot-disk", "repeat": "repeat-disk"}
@@ -31,6 +36,28 @@ def image_names(target: str) -> tuple[str, ...]:
 def key_name(target: str) -> str:
     """Returns the name of the pad or key `target` seals under."""
     return _KEY_NAMES[target]
+
+
+def already_sealed(target: str, settings: Settings) -> bool:
+    """Says whether the current one-time pad has already sealed its image."""
+    # Only the one-time-pad image is guarded: the snapshots reuse their
+    # pad and the short key repeats, both on purpose.
+    if target != "otp":
+        return False
+    path = settings.disk_dir / _OTP_RECORD
+    # No record means this disk volume was never sealed under a pad.
+    if not path.is_file():
+        return False
+    sealed_under = int_field(read_json(path, "seal"), "draw", path.name, "seal")
+    # `make keys` draws a new pad and a new number; only a match refuses.
+    return sealed_under == load_draw(settings.keys_dir)
+
+
+def record_sealed(target: str, settings: Settings) -> None:
+    """Notes that the current one-time pad has now been used for its image."""
+    if target == "otp":
+        record: dict[str, object] = {"draw": load_draw(settings.keys_dir)}
+        write_json_atomic(settings.disk_dir / _OTP_RECORD, record)
 
 
 def plain_archives(target: str, settings: Settings, log: Logger) -> dict[str, bytes]:

@@ -25,6 +25,8 @@ def test_keys_command_stores_pads_and_prints_only_sizes(
         assert f"{name}" in out and f"{len(pad)} bytes" in out
         assert pad.hex() not in out
     assert f"{draw_scenario(5).repeat_length} bytes long" in out
+    # The vault reads the disk pads, so the output names it among the readers.
+    assert "the vault" in out
 
 
 def test_keys_output_is_the_same_for_one_seed(

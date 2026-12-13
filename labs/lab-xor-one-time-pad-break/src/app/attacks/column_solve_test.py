@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import math
 import random
 from pathlib import Path
 
 import pytest
 
-from app.attacks.column_solve import solve_columns
+from app.attacks.column_solve import best_pad_byte, solve_columns
 from app.errors import AttackError
 from app.keys.messages import read_source, select_messages
+from app.stats.byte_model import build_byte_model
 from app.stats.english import English
 from app.tuning import MIN_COLUMN_ACCURACY
 
@@ -71,3 +73,19 @@ def test_no_ciphertexts_is_refused(english: English) -> None:
     # Property: an empty list raises AttackError.
     with pytest.raises(AttackError, match="no ciphertexts"):
         solve_columns((), english.bytes_model)
+
+
+def test_toy_column_worked_example() -> None:
+    # Property: MATHS.md section 9, under p(space) = 0.5, p(e) = 0.3,
+    # p(t) = 0.2 the column 61 24 61 is solved as v = 0x41 (-2.590), ahead
+    # of v = 0x04 (-3.101).
+    model = build_byte_model(b"     eeett")
+    column = bytes.fromhex("612461")
+
+    def total(v: int) -> float:
+        """Sums log p(c XOR v) over the column."""
+        return sum(model.log_prob[c ^ v] for c in column)
+
+    assert best_pad_byte(column, model) == 0x41
+    assert math.isclose(total(0x41), -2.590, abs_tol=0.0005)
+    assert math.isclose(total(0x04), -3.101, abs_tol=0.0005)

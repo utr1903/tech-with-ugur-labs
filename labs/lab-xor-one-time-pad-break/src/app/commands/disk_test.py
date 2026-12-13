@@ -149,3 +149,38 @@ def test_snapshot_without_the_added_note_is_a_named_failure(
     capsys.readouterr()
     assert invoke(bare, "seal", "snapshot") == 1
     assert "new-entry.txt" in capsys.readouterr().out
+
+
+def test_otp_image_is_sealed_once_per_pad(
+    settings: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: a second seal under the same one-time pad refuses and leaves
+    # the image byte for byte as it was; new keys allow one seal again.
+    invoke(settings, "keys", "--seed", str(_SEED))
+    assert invoke(settings, "seal", "otp") == 0
+    path = settings.disk_dir / IMAGE_NAMES["otp"]
+    first = path.read_bytes()
+    capsys.readouterr()
+    assert invoke(settings, "seal", "otp") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1
+    assert "already sealed" in lines[0] and "never reused" in lines[0]
+    assert path.read_bytes() == first
+    invoke(settings, "keys", "--seed", str(_SEED))
+    capsys.readouterr()
+    assert invoke(settings, "seal", "otp") == 0
+    assert "already sealed" not in capsys.readouterr().out
+    assert path.read_bytes() != first
+
+
+def test_snapshot_and_repeat_seal_again_on_purpose(
+    settings: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: only the one-time-pad image is guarded; the shortcuts reuse
+    # their key by design, so a second seal goes through.
+    invoke(settings, "keys", "--seed", str(_SEED))
+    for target in ("snapshot", "repeat"):
+        assert invoke(settings, "seal", target) == 0
+        capsys.readouterr()
+        assert invoke(settings, "seal", target) == 0
+        assert "already sealed" not in capsys.readouterr().out

@@ -12,6 +12,7 @@ from app.errors import AttackError
 from app.keys.messages import crib_truth, read_source, select_messages
 from app.stats.english import English
 from app.tuning import CRIBS
+from app.xor.core import xor_bytes
 
 _FIRST = b"It is a truth universally acknowledged, that a single man in possession"
 _SECOND = b"Elizabeth was surprised at how quickly the letters from her sister came."
@@ -98,3 +99,11 @@ def test_bad_cribs_are_refused_naming_the_lengths(english: English) -> None:
         drag(first, second, "café au".encode(), english.ngrams)
     with pytest.raises(AttackError, match="at least 3"):
         drag(first, second, b"ab", english.ngrams)
+
+
+def test_dragging_go_worked_example() -> None:
+    # Property: MATHS.md section 8, m_2[i, i+l) = (c_1 XOR c_2)[i, i+l) XOR w
+    # for w = "go" over the we go / no it pair, offsets 0 to 3.
+    x = bytes.fromhex("190a000e1b")
+    revealed = [xor_bytes(x[i : i + 2], b"go") for i in range(4)]
+    assert revealed == [b"~e", b"mo", b"ga", b"it"]

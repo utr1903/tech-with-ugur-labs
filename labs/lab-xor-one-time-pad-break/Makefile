@@ -7,12 +7,12 @@
 COMPOSE := docker compose --profile steps
 
 # Why: the reader's own crib is a phrase whose leading and trailing
-# spaces matter (" Elizabeth " is not "Elizabeth"). Make drops leading
+# spaces matter (" Elizabeth" is not "Elizabeth"). Make drops leading
 # spaces after `?=`, so the default is built from a variable that holds
 # exactly one space.
 empty :=
 space := $(empty) $(empty)
-CRIB ?= $(space)Elizabeth$(space)
+CRIB ?= $(space)Elizabeth
 
 # Why: the one number the scenario is drawn from (which messages are
 # sent, how long the short key is). The pads themselves never depend on
@@ -20,7 +20,7 @@ CRIB ?= $(space)Elizabeth$(space)
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk verify isolation report e2e test clean
+.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk verify report isolation e2e test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -88,18 +88,19 @@ break-restart: check-up ## Eve solves all restarted messages column by column
 	$(COMPOSE) run --rm eve app break restart
 
 # Why: the reader's own guess. Make itself drops spaces at the start of
-# a value given on the command line, so `CRIB=" Elizabeth "` arrives as
-# "Elizabeth " and the leading space is lost. To keep it, wrap the phrase
-# in double quotes inside the single quotes: CRIB='" Elizabeth "'. The
+# a value given on the command line, so `CRIB=" Mr. Darcy"` arrives as
+# "Mr. Darcy" and the leading space is lost. To keep it, wrap the phrase
+# in double quotes inside the single quotes: CRIB='" Mr. Darcy"'. The
 # recipe removes that one pair of quotes, then hands the phrase to the
 # program in one quoted argument, so inner spaces survive and a leading
-# dash is not read as an option. The default phrase above is hardcoded:
-# it must match a phrase of the lab's list (CRIBS in src/app/tuning.py;
-# the default adds a trailing space to the first one), or the drag may
-# find nothing. A literal $$ in a phrase must be written $$$$, because
-# Make reads one $$ as the start of a variable.
+# dash is not read as an option. The default is the first phrase of the
+# lab's list (CRIBS in src/app/tuning.py); a listed phrase need not occur
+# in the two messages of your seed, and then the drag finds nothing (on
+# seed 1 the phrase that occurs is " Mr. Darcy"). A literal $$ in a
+# phrase must be written $$$$, because Make reads one $$ as the start of
+# a variable.
 export CRIB
-cribdrag: check-up ## Drag your own phrase: make cribdrag CRIB='" Elizabeth "'
+cribdrag: check-up ## Drag your own phrase: make cribdrag CRIB='" Mr. Darcy"'
 	@c="$$CRIB"; case "$$c" in \"*\") c="$${c#\"}"; c="$${c%\"}";; esac; \
 	$(COMPOSE) run --rm eve app cribdrag --crib="$$c"
 
@@ -138,18 +139,18 @@ break-disk: check-up ## Eve finds the repeating key from statistics and from the
 verify: check-up ## Judge every break against the real pads and check the theory
 	$(COMPOSE) run --rm verifier app verify
 
+# Why: the last measurement of the lecture. The verifier alone holds
+# the message source and the output folder, so it runs the column solve on 2 to 20 messages
+# that share one test pad and writes a plot and a table to ./output for
+# the reader to read; nothing asserts them.
+report: check-up ## Plot how much a shared pad leaks as messages are added
+	$(COMPOSE) run --rm verifier app report
+
 # Why: Eve is only fair if she really sees nothing but ciphertext; this
 # audits the rendered Compose file for any key, plaintext, seed or
 # network she could reach.
 isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
 	$(COMPOSE) config --format json | $(COMPOSE) run --rm -T verifier app check-isolation
-
-# Why: the closing step. The verifier alone holds the message source
-# and the output folder, so it runs the column solve on 2 to 20 messages
-# that share one test pad and writes a plot and a table to ./output for
-# the reader to read; nothing asserts them.
-report: check-up ## Plot how much a shared pad leaks as messages are added
-	$(COMPOSE) run --rm verifier app report
 
 # Why: one command that walks the whole lecture on five seeds and fails
 # loudly if any step, break, check or wall does not hold, and that runs

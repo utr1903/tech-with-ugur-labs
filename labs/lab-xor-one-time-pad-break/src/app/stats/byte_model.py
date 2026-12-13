@@ -27,7 +27,7 @@ class ByteModel:
 
 def build_byte_model(data: bytes) -> ByteModel:
     """Counts each byte value in `data` and stores its log-probability."""
-    # p(b) = count / total needs a total above zero; an empty text has
+    # p(x) = count / total needs a total above zero; an empty text has
     # no frequencies to learn.
     if not data:
         raise AttackError("there is no text to count bytes in")
@@ -36,7 +36,7 @@ def build_byte_model(data: bytes) -> ByteModel:
     for byte in data:
         tally[byte] += 1
     total = len(data)
-    # log p(b) = log(count of b / total); a byte never seen gets
+    # log p(x) = log(count of x / total); a byte never seen gets
     # log(UNSEEN_SHARE / total), below every seen byte.
     logs = tuple(
         math.log(c / total) if c else math.log(UNSEEN_SHARE / total) for c in tally
@@ -56,5 +56,5 @@ def bit_probabilities(model: ByteModel) -> tuple[float, ...]:
 def expected_hamming_per_byte(model: ByteModel) -> float:
     """Returns the mean bit distance between two independent prose bytes."""
     # Two independent bytes differ in bit b with chance 2 p_b (1 - p_b);
-    # E[d] = sum_b 2 p_b (1 - p_b)
+    # E[d_H] = sum_b 2 p_b (1 - p_b)
     return sum(2 * p * (1 - p) for p in bit_probabilities(model))

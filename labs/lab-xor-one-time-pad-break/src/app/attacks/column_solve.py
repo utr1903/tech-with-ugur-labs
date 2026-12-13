@@ -1,7 +1,7 @@
 """Step 3 of the lecture, the column solve: many messages, one pad.
 
 Every message starts at pad offset 0, so position j of every ciphertext
-used the same pad byte kappa_j. Wrong guesses of kappa turn that
+used the same pad byte k_j. Wrong guesses v of it turn that
 column into noise; the right one turns it into English letters.
 """
 
@@ -27,13 +27,13 @@ def best_pad_byte(column: bytes, model: ByteModel) -> int:
     log_prob = model.log_prob
     first = column[0]
 
-    def rank(kappa: int) -> tuple[float, int]:
+    def rank(v: int) -> tuple[float, int]:
         """Orders pad bytes: likelier columns first, then smaller first byte."""
-        # kappa_j = argmax over kappa of sum_i log p(c_ij XOR kappa)
-        score = sum(log_prob[c ^ kappa] for c in column)
-        # Ties go to the kappa whose first covered plaintext byte is
+        # k_j = argmax over v of sum_r log p(c_rj XOR v)
+        score = sum(log_prob[c ^ v] for c in column)
+        # Ties go to the v whose first covered plaintext byte is
         # smallest, a rule that does not depend on the pad itself.
-        return (score, -(first ^ kappa))
+        return (score, -(first ^ v))
 
     return max(range(256), key=rank)
 
@@ -49,7 +49,7 @@ def solve_columns(ciphertexts: Sequence[bytes], model: ByteModel) -> ColumnSolut
         # Column j: byte j of every message long enough to have one.
         column = bytes(c[j] for c in ciphertexts if len(c) > j)
         pad.append(best_pad_byte(column, model))
-    # m_i = c_i XOR pad: the guessed pad opens every message at once.
+    # m_r = c_r XOR pad: the guessed pad opens every message at once.
     plaintexts = tuple(
         bytes(b ^ k for b, k in zip(c, pad, strict=False)) for c in ciphertexts
     )

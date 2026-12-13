@@ -67,3 +67,29 @@ def test_cycle_repeats_the_key_from_its_start() -> None:
     assert xor_cycle(bytes(5), b"\x01\x02") == b"\x01\x02\x01\x02\x01"
     with pytest.raises(CipherError):
         xor_cycle(b"abc", b"")
+
+
+def test_key_reuse_worked_example() -> None:
+    # Property: MATHS.md section 7, c_1 XOR c_2 = m_1 XOR m_2 for these bytes.
+    pad = bytes.fromhex("3c5a119907")
+    c1, c2 = xor_bytes(b"we go", pad), xor_bytes(b"no it", pad)
+    assert c1 == bytes.fromhex("4b3f31fe68")
+    assert c2 == bytes.fromhex("523531f073")
+    assert xor_bytes(c1, c2) == xor_bytes(b"we go", b"no it")
+    assert xor_bytes(c1, c2) == bytes.fromhex("190a000e1b")
+
+
+def test_malleability_worked_example() -> None:
+    # Property: MATHS.md section 15, D_k(c XOR delta) = m XOR delta turns
+    # PAY 100 into PAY 900 without the pad.
+    pad = b"\xa7" * 7
+    c = xor_bytes(b"PAY 100", pad)
+    assert c[4] == 0x96
+    delta = bytes([0, 0, 0, 0, 0x08, 0, 0])
+    assert xor_bytes(xor_bytes(c, delta), pad) == b"PAY 900"
+
+
+def test_zero_plaintext_worked_example() -> None:
+    # Property: MATHS.md section 13, 0 XOR k = k, so zeros print the key.
+    key = bytes.fromhex("a6b85c")
+    assert xor_cycle(bytes(6), key) == bytes.fromhex("a6b85ca6b85c")

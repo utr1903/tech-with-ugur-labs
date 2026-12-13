@@ -66,9 +66,9 @@ def live(settings: Settings, silent_log: Logger) -> Iterator[Settings]:
     """Settings pointing at a running relay in front of a running receiver."""
     # The shared silent logger for both servers and their threads: a
     # thread's line must never land in the output a command test checks.
-    log = silent_log
     bob_port, bob_listener = _serve(
-        partial(bob.handle_session, keys_dir=settings.keys_dir, log=log), log
+        partial(bob.handle_session, keys_dir=settings.keys_dir, log=silent_log),
+        silent_log,
     )
     wire_port, wire_listener = _serve(
         partial(
@@ -76,9 +76,9 @@ def live(settings: Settings, silent_log: Logger) -> Iterator[Settings]:
             upstream_host="127.0.0.1",
             upstream_port=bob_port,
             capture_dir=settings.capture_dir,
-            log=log,
+            log=silent_log,
         ),
-        log,
+        silent_log,
     )
     yield dataclasses.replace(settings, bob_port=bob_port, wire_port=wire_port)
     stop_listener(bob_listener)

@@ -24,6 +24,6 @@ def recover_key(sectors: Sequence[bytes], length: int, model: ByteModel) -> byte
     for j in range(length):
         # Column j: every byte the key byte j was XORed with, in all sectors.
         column = b"".join(s[j::length] for s in sectors)
-        # k_j = argmax over k of sum log p(c XOR k), as in the column solve
+        # k_j = argmax over v of sum log p(c XOR v), as in the column solve
         key.append(best_pad_byte(column, model))
     return bytes(key)

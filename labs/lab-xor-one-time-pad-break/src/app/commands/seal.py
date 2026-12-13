@@ -10,7 +10,14 @@ from __future__ import annotations
 
 import argparse
 
-from app.commands.disk_plan import TARGETS, key_name, plain_archives, transform
+from app.commands.disk_plan import (
+    TARGETS,
+    already_sealed,
+    key_name,
+    plain_archives,
+    record_sealed,
+    transform,
+)
 from app.commands.render import Subparsers, labelled
 from app.logging_setup import Logger
 from app.output import write_line
@@ -30,6 +37,14 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     """Packs the sample folder and writes the sealed image or images."""
     target: str = args.target
     log.info("Sealing...", target=target)
+    # A pad seals once: sealing again would put a second plaintext, if the
+    # folder changed, under the same pad bytes (step 4's mistake).
+    if already_sealed(target, settings):
+        write_line(
+            "disk-otp.img is already sealed under this pad and stays as it is: "
+            "a pad byte is never reused (run `make keys` for a new pad)."
+        )
+        return
     # The archives are the plaintexts m; the key never leaves the store.
     plain = plain_archives(target, settings, log)
     sealed = {
@@ -45,3 +60,5 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
             f"{len(image)} bytes, {len(image) // SECTOR} sectors",
             width=22,
         )
+    # Recorded after the image is written, so a failed seal can be retried.
+    record_sealed(target, settings)

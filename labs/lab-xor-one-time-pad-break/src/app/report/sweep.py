@@ -41,7 +41,7 @@ def run_sweep(source: bytes, model: ByteModel, *, seed: int) -> tuple[SweepRow, 
     rows: list[SweepRow] = []
     for count in MESSAGE_COUNTS:
         chosen = messages[:count]
-        # c_i = m_i XOR pad[0:len(m_i)]: every message starts at offset 0.
+        # c_r = m_r XOR pad[0:len(m_r)]: every message starts at offset 0.
         ciphertexts = tuple(xor_bytes(m, pad[: len(m)]) for m in chosen)
         solution = solve_columns(ciphertexts, model)
         rows.append(SweepRow(count, accuracy(solution.plaintexts, chosen)))

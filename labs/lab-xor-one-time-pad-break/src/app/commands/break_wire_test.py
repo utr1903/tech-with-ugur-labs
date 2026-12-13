@@ -69,6 +69,9 @@ def test_break_cribdrag_finds_the_phrase_and_writes_a_finding(
     top = next(p for p in finding.placements if p.crib == truth.crib)
     assert top.offset == truth.offset
     assert "c_1 XOR c_2 is symmetric" in out
+    # The note is conditional: most rows of the table are noise.
+    assert "If a phrase sits in one of the two messages" in out
+    assert "Each phrase sits" not in out
     assert top.revealed.decode() in out
 
 

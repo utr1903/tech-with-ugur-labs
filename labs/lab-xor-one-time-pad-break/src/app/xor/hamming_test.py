@@ -21,7 +21,7 @@ def test_cryptopals_hamming_vector() -> None:
 
 
 def test_hamming_of_equal_strings_is_zero() -> None:
-    # Property: d(x, x) = 0 and d is symmetric.
+    # Property: d_H(u, u) = 0 and d_H is symmetric.
     assert hamming(b"abc", b"abc") == 0
     assert hamming(b"abc", b"abd") == hamming(b"abd", b"abc")
 

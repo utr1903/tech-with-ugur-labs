@@ -136,7 +136,7 @@ def boosted(prior: Sequence[Fraction], keys: Sequence[int], c: int) -> tuple[int
 
 def two_byte_consistent(ciphertext: tuple[int, int]) -> int:
     """Counts the two-byte messages one one-byte key maps to `ciphertext`."""
-    c1, c2 = ciphertext
-    # m = (c1 XOR k, c2 XOR k) for the one key k used on both bytes;
+    c = ciphertext
+    # m = (c[0] XOR k, c[1] XOR k) for the one key k used on both bytes;
     # distinct keys give distinct messages, so the set size is the count.
-    return len({(c1 ^ k, c2 ^ k) for k in range(SYMBOLS)})
+    return len({(c[0] ^ k, c[1] ^ k) for k in range(SYMBOLS)})

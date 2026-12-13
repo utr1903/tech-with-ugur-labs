@@ -43,7 +43,7 @@ RANDOM_DISTANCE = 4.0
 
 @dataclass(frozen=True)
 class HammingPoint:
-    """One key length: mean distance at multiples of L, elsewhere, and E[d]."""
+    """One key length: mean distance at multiples of L, elsewhere, and E[d_H]."""
 
     length: int
     on_multiples: float
@@ -71,7 +71,7 @@ def check_one_bit_fixed(counts: Sequence[int]) -> Check:
     except LabError as err:
         return Check("one bit fixed", False, f"cannot count: {err}")
     # A byte with prior 0 keeps posterior 0 for each of the 256 ciphertexts;
-    # every other pair moves, because |K| = 128 < |M| = 256.
+    # every other pair moves: the 128 keys keep the lowest bit of m in c.
     unseen = sum(1 for c in counts if c == 0)
     return Check(
         "one bit fixed",
@@ -124,7 +124,7 @@ def _draw_key(length: int, rng: random.Random) -> bytes:
 def _mean_distances(ciphertext: bytes) -> tuple[float, ...]:
     """Mean bits per byte between `ciphertext` and itself shifted by 1..MAX_SHIFT."""
     n = len(ciphertext)
-    # d(a, b) = wt(a XOR b), here on big integers: the same count, fast.
+    # d_H(a, b) = wt(a XOR b), here on big integers: the same count, fast.
     return tuple(
         (int.from_bytes(ciphertext[:-s]) ^ int.from_bytes(ciphertext[s:])).bit_count()
         / (n - s)
@@ -136,7 +136,7 @@ def hamming_experiment(plaintext: bytes, seed: int) -> tuple[HammingPoint, ...]:
     """Measures the mean distances of `plaintext` under random keys of each length."""
     # Its own generator keeps the experiment's keys independent of the lab's.
     rng = random.Random(f"{seed}:hamming")
-    # E[d] = sum_b 2 p_b (1 - p_b), with p_b from this same plaintext.
+    # E[d_H] = sum_b 2 p_b (1 - p_b), with p_b from this same plaintext.
     expected = expected_hamming_per_byte(build_byte_model(plaintext))
     points: list[HammingPoint] = []
     for length in LENGTHS:
@@ -158,11 +158,11 @@ def hamming_experiment(plaintext: bytes, seed: int) -> tuple[HammingPoint, ...]:
 
 
 def check_hamming(points: Sequence[HammingPoint]) -> Check:
-    """Checks every point within HAMMING_TOLERANCE of E[d] and of 4 bits."""
+    """Checks every point within HAMMING_TOLERANCE of E[d_H] and of 4 bits."""
     if not points:
         return Check("Hamming distance", False, "no measurement")
     # The two claims can only be told apart if their targets lie further
-    # apart than the two tolerances: 4 - E[d] > 2 x HAMMING_TOLERANCE.
+    # apart than the two tolerances: 4 - E[d_H] > 2 x HAMMING_TOLERANCE.
     apart = all(RANDOM_DISTANCE - p.expected > 2 * HAMMING_TOLERANCE for p in points)
     within = all(
         abs(p.on_multiples - p.expected) <= HAMMING_TOLERANCE

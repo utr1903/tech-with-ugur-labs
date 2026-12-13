@@ -26,10 +26,11 @@ _SHOWN = 3
 _THIN = 3
 
 # The sentence that tells the reader what a drag does and does not show.
+# Conditional, because most rows are wrong placements and read as noise.
 SYMMETRY_NOTE = (
-    "Each phrase sits in one of the two messages at its offset, and the "
-    "revealed text is the other message's. Eve cannot tell which is which, "
-    "because c_1 XOR c_2 is symmetric."
+    "If a phrase sits in one of the two messages at its offset, the revealed "
+    "text is the other message's. Eve cannot tell which is which, because "
+    "c_1 XOR c_2 is symmetric."
 )
 
 

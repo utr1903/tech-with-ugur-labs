@@ -88,7 +88,7 @@ def prose(messages_text: str) -> bytes:
 
 
 def test_hamming_experiment_matches_the_formula_on_prose(prose: bytes) -> None:
-    # Property: E[d] = sum_b 2 p_b (1 - p_b) at multiples of L, 4 elsewhere.
+    # Property: E[d_H] = sum_b 2 p_b (1 - p_b) at multiples of L, 4 elsewhere.
     points = hamming_experiment(prose, 1)
     assert tuple(p.length for p in points) == LENGTHS
     for p in points:
@@ -114,8 +114,8 @@ def test_hamming_check_fails_outside_the_tolerance() -> None:
 
 
 def test_hamming_check_fails_when_the_two_claims_cannot_be_told_apart() -> None:
-    # Property: 4 - E[d] must exceed 2 x HAMMING_TOLERANCE; a plaintext with
-    # no structure (random bytes) has E[d] near 4, so its check fails.
+    # Property: 4 - E[d_H] must exceed 2 x HAMMING_TOLERANCE; a plaintext with
+    # no structure (random bytes) has E[d_H] near 4, so its check fails.
     noise = random.Random("noise").randbytes(3500)
     points = hamming_experiment(noise, 1)
     assert all(abs(p.on_multiples - p.expected) <= HAMMING_TOLERANCE for p in points)
