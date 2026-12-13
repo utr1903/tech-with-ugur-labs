@@ -29,6 +29,12 @@ def preview(text: str) -> str:
     return text[:PREVIEW_LIMIT] + "..."
 
 
+def as_text(data: bytes) -> str:
+    """Shows bytes as text, each non-printable byte as a dot."""
+    # Recovered bytes may be wrong or binary; a dot keeps the line readable.
+    return "".join(chr(b) if 0x20 <= b < 0x7F else "." for b in data)
+
+
 def labelled(label: str, value: str, *, width: int = LABEL_WIDTH) -> None:
     """Writes `value` indented under a left-aligned `label` of `width`."""
     write_line(f"  {label:<{width}}{value}")

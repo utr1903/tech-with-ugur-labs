@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.commands.render import PREVIEW_LIMIT, hex_key, preview, table
+from app.commands.render import PREVIEW_LIMIT, as_text, hex_key, preview, table
 
 
 def test_preview_cuts_long_text_and_keeps_short_text() -> None:
@@ -22,3 +22,8 @@ def test_table_aligns_columns(capsys: pytest.CaptureFixture[str]) -> None:
     # Property: columns are right-aligned to their widest cell.
     table(("a", "bbb"), (("10", "1"),))
     assert capsys.readouterr().out == "   a  bbb\n  10    1\n"
+
+
+def test_as_text_shows_non_printable_bytes_as_dots() -> None:
+    # Property: printable ASCII is kept; everything else becomes a dot.
+    assert as_text(b"a b\x00\n\x7f\xff~") == "a b....~"
