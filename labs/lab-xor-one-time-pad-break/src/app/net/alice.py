@@ -1,6 +1,6 @@
 """Steps 1 and 3 of the lecture: alice puts ciphertext on the wire.
 
-The command that owns the pads encrypts; this module only frames each
+Encryption happens in `net/encrypt.py`; this module only frames each
 pad offset and ciphertext, sends them and reads the receiver's receipt.
 """
 

@@ -44,7 +44,10 @@ def _messages(count: int) -> str:
 def _pad_lines(pad: bytes, out: Encrypted) -> None:
     """Writes how much of the strict pad is spent and what refused, if anything."""
     # Sizes only: the pad's bytes are the secret.
-    labelled("pad", f"{out.used} of {len(pad)} bytes used, {len(pad) - out.used} left")
+    labelled(
+        "pad",
+        f"{out.used} of {len(pad)} bytes used, {max(0, len(pad) - out.used)} left",
+    )
     if out.refusal is not None:
         labelled(
             "refused",
@@ -67,6 +70,9 @@ def _report(session: str, pad: bytes, out: Encrypted, receipt: Receipt) -> None:
         write_line(f"One-time pad: {sent} sent, each under pad bytes never used before")
     else:
         write_line(f"Restart: {sent} sent, every one from pad offset 0")
+    # Deliberate: this is alice's own view, where she holds both sides. XOR
+    # the two previews and the result is the first pad bytes; that is why
+    # the pad stays with her and only ciphertext crosses the wire.
     labelled("plaintext", preview(out.messages[0].decode("ascii", "replace")))
     # Ciphertext is public: it is exactly what the wire records.
     labelled("ciphertext", preview(out.frames[0].ciphertext.hex()))

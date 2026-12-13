@@ -39,9 +39,11 @@ def encrypt_strict(pad: bytes, used: int, messages: Sequence[bytes]) -> Encrypte
         try:
             take = take_strict(pad, used, len(m))
         except PadExhaustedError as err:
+            # A stored offset past the pad's end gives a negative count;
+            # nothing is left, so say 0.
             # Stop at the first message that does not fit: sending it
             # would mean reusing pad bytes, the one thing a pad forbids.
-            refusal = Refusal(needed=err.needed, left=err.left)
+            refusal = Refusal(needed=err.needed, left=max(0, err.left))
             break
         # c = m XOR pad[offset : offset + len(m)]
         frames.append(Captured(take.offset, xor_bytes(m, take.key)))

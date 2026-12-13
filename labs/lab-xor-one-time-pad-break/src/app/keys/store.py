@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.errors import KeyStoreError
-from app.keys.jsonfile import int_field, read_json, write_json
+from app.keys.jsonfile import int_field, read_json, write_json, write_json_atomic
 from app.keys.scenario import Scenario
 from app.keys.sent import Refusal, Sent, has_sent, load_sent, save_sent
 from app.logging_setup import Logger
@@ -109,4 +109,6 @@ def load_used(directory: Path) -> int:
 
 def save_used(used: int, directory: Path) -> None:
     """Persists the spent offset so a rerun can never reuse a pad byte."""
-    write_json(directory / _USED_FILE, {"used": used})
+    # Atomic, because this offset is the only guard against reusing a pad
+    # byte: a half-written file would lose it.
+    write_json_atomic(directory / _USED_FILE, {"used": used})

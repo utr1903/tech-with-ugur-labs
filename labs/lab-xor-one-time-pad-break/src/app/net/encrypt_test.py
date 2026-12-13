@@ -28,6 +28,12 @@ def test_strict_refuses_the_first_message_that_does_not_fit() -> None:
     assert out.refusal == Refusal(needed=50, left=len(_PAD) - 470)
 
 
+def test_strict_with_an_offset_past_the_pad_reports_zero_left() -> None:
+    # Property: a stored offset beyond the pad never reports a negative "left".
+    out = encrypt_strict(_PAD, len(_PAD) + 30, _MESSAGES)
+    assert out.refusal == Refusal(needed=100, left=0)
+
+
 def test_strict_with_room_for_everything_refuses_nothing() -> None:
     # Property: a pad long enough for the session ends without a refusal.
     out = encrypt_strict(_PAD * 2, 0, _MESSAGES)

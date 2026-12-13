@@ -66,6 +66,14 @@ def test_used_offset_defaults_to_zero_and_round_trips(tmp_path: Path) -> None:
     assert load_used(tmp_path) == 1234
 
 
+def test_save_used_leaves_no_temporary_file_behind(tmp_path: Path) -> None:
+    # Property: the offset is replaced in place, so only used.json remains.
+    save_used(10, tmp_path)
+    save_used(20, tmp_path)
+    assert [p.name for p in tmp_path.iterdir()] == ["used.json"]
+    assert load_used(tmp_path) == 20
+
+
 def test_sent_round_trips_with_and_without_a_refusal(
     tmp_path: Path, log: Logger
 ) -> None:

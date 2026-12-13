@@ -84,6 +84,19 @@ def test_otp_on_a_spent_pad_opens_no_session(
     assert not (settings.keys_dir / "sent-otp.json").exists()
 
 
+def test_otp_with_an_offset_past_the_pad_never_says_negative(
+    settings: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: a stored offset beyond the pad is reported as 0 bytes left.
+    invoke(settings, "keys", "--seed", "3")
+    (settings.keys_dir / "used.json").write_text(f'{{"used": {STRICT_PAD_BYTES + 5}}}')
+    capsys.readouterr()
+    assert invoke(settings, "send", "otp") == 0
+    out = capsys.readouterr().out
+    assert "only 0 are left" in out and "0 left" in out
+    assert "-5" not in out
+
+
 def test_restart_starts_every_message_at_offset_zero(
     live: Settings, invoke: Invoke, log: Logger, capsys: pytest.CaptureFixture[str]
 ) -> None:
