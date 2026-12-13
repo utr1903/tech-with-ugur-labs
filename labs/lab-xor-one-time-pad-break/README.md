@@ -12,6 +12,8 @@ starting the pad again and cycling a short key, and Eve, holding no key,
 reads both the tapped network and the encrypted disk image through each of
 them.
 
+> Companion post: [Cryptography from zero, part 2: build the one-time pad, check the proof that it cannot be broken, then break it by reusing the key](https://techwithugur.dev/posts/xor-one-time-pad-break/)
+
 Everything attacked here is built by the lab itself, in containers on your
 own machine, with a public-domain novel as the plaintext. Nothing here targets
 anyone else's system.
