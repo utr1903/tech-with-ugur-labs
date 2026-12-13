@@ -73,9 +73,11 @@ disk: ## Seal the folder under the LCG and under the LFSR, then open both
 break-disk: ## Eve reads the keystream at the end of each image and runs it backwards
 	$(NOT_BUILT)
 
-# Why: step 5, exact counting that backs the attacks with theory.
-theory: ## Count and measure what the attacks rely on
-	$(NOT_BUILT)
+# Why: step 5, exact counting that backs the attacks with theory. It is
+# pure arithmetic with nothing to read or keep, so it runs as eve, who
+# already has no keys, no plaintext and no network, and needs no mount.
+theory: check-up ## Count and measure what the attacks rely on
+	$(COMPOSE) run --rm eve app theory
 
 # Why: step 6, the same channel and image under a hash-counter keystream.
 control: ## Send messages and seal the folder under a hash-counter keystream
