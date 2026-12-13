@@ -12,6 +12,7 @@ from app.keys.store import load_key, load_sent, load_used, wire_key_name
 from app.logging_setup import Logger
 from app.net.alice import Receipt
 from app.net.capture import read_capture
+from app.net.format import HEADER
 from app.net.sessions import SESSIONS
 from app.settings import Settings
 from app.tuning import MESSAGE_COUNT, PERIOD_BOUND_WORDS
@@ -45,11 +46,14 @@ def test_every_session_is_opened_by_bob(
     assert sent.offsets == (0, *ends[:-1])
     assert load_used(wire_key_name(session), live.keys_dir, log=log) == ends[-1]
     assert f"bob opened {MESSAGE_COUNT} of {MESSAGE_COUNT} messages" in out
-    assert f"keystream bytes used so far: {ends[-1]} (none used twice)" in out
+    assert f"keystream bytes used so far: {ends[-1]}" in out
+    assert "starts where the previous one ended: yes" in out
     assert "continues at" not in out
     assert "\\n" in out and "From: alice" in out
+    # No message body (the bytes after the header) and no field of the key.
+    assert not any(m[len(HEADER) :][:30].decode() in out for m in sent.messages)
     key = load_key(wire_key_name(session), live.keys_dir, log=log)
-    assert str(getattr(key, "multiplier", "no multiplier")) not in out
+    assert not [f for f in map(str, vars(key).values()) if len(f) > 3 and f in out]
 
 
 @pytest.mark.parametrize("session", SESSIONS)
@@ -90,7 +94,7 @@ def test_rerun_continues_under_the_next_keystream_bytes(
     )
     assert f"continues at keystream byte {end}; nothing starts again" in out
     assert f"bob opened {MESSAGE_COUNT} of {MESSAGE_COUNT} messages" in out
-    assert "(none used twice)" in out
+    assert "starts where the previous one ended: yes" in out
 
 
 def test_send_without_keys_names_the_keys_step(

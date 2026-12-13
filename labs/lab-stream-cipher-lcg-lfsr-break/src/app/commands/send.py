@@ -55,6 +55,9 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     save_used(name, out.used, settings.keys_dir, log=log)
     # Bob reads this record to judge what he decrypts, so it must exist
     # before the first message leaves; it replaces the previous run's.
+    # If the send itself then fails (bob down), the used offset and the
+    # record have moved on while the capture is still the previous run's;
+    # the next successful send replaces both, and nothing is reused.
     offsets = tuple(f.offset for f in out.frames)
     save_sent(Sent(session, messages, offsets), settings.keys_dir, log=log)
     receipt = send_session(

@@ -29,9 +29,18 @@ def _count_matches(stream: BinaryIO, key: GeneratorKey, sent: Sent) -> tuple[int
     # sent; a message past the end of the record can never match.
     while (frame := read_frame(stream)) is not None:
         offset, ciphertext = parse_message(frame)
-        # m = c XOR z, with the offset the frame carries.
-        plaintext = decrypt_frame(key, Captured(offset, ciphertext))
-        if received < len(sent.messages):
+        # Compare position and length with what alice recorded BEFORE
+        # decrypting: a frame that differs in either cannot match, and the
+        # offset travels in clear, so a forged one near 2^32 would make
+        # the generator step about a billion times while the receiver
+        # serves nobody else. Such a frame counts as received, unmatched.
+        if (
+            received < len(sent.messages)
+            and offset == sent.offsets[received]
+            and len(ciphertext) == len(sent.messages[received])
+        ):
+            # m = c XOR z, with the offset the frame carries.
+            plaintext = decrypt_frame(key, Captured(offset, ciphertext))
             matched += plaintext == sent.messages[received]
         received += 1
     return received, matched

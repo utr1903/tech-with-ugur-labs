@@ -43,16 +43,17 @@ def header_line() -> str:
     return HEADER.decode("ascii").replace("\n", "\\n")
 
 
-def overlap_free(start: int, frames: Sequence[Captured]) -> bool:
-    """Tells whether the frames' keystream ranges are disjoint and start at `start`."""
-    # Each message spends offset .. offset + len(c) - 1; the ranges are
-    # disjoint when every one begins where the previous one ended.
+def chain_end(start: int, frames: Sequence[Captured]) -> int | None:
+    """Returns where the last frame ends if each starts where the previous ended."""
+    # Each message spends offset .. offset + len(c) - 1; the chain holds
+    # when every offset equals the previous end (the first equals `start`).
+    # A gap or an overlap breaks it, and None says so.
     expected = start
     for frame in frames:
         if frame.offset != expected:
-            return False
+            return None
         expected = frame.offset + len(frame.ciphertext)
-    return True
+    return expected
 
 
 def report_session(
@@ -76,8 +77,10 @@ def report_session(
     write_line(f"bob opened {receipt.matched} of {len(frames)} messages")
     if start > 0:
         write_line(f"continues at keystream byte {start}; nothing starts again")
-    # Computed from the frames, not asserted: the verdict can be "overlap".
-    if overlap_free(start, frames):
-        write_line(f"keystream bytes used so far: {used} (none used twice)")
-    else:
-        write_line(f"keystream bytes used so far: {used} (some used twice)")
+    write_line(f"keystream bytes used so far: {used}")
+    # Computed from the frames, not asserted: either answer can be "no".
+    end = chain_end(start, frames)
+    chained = "yes" if end is not None else "no"
+    write_line(f"each message starts where the previous one ended: {chained}")
+    ends_at_used = "yes" if end == used else "no"
+    write_line(f"bytes used so far equal the end of the last message: {ends_at_used}")

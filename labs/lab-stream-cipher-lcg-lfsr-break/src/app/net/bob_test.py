@@ -81,3 +81,25 @@ def test_unknown_session_gets_no_receipt(
         write_frame(outgoing, b'{"session": "repeat"}')
         sock.shutdown(socket.SHUT_WR)
         assert read_frame(incoming) is None
+
+
+def test_receiver_skips_decrypting_a_forged_huge_offset(
+    channel: Channel, log: Logger
+) -> None:
+    # Property: a frame whose offset differs from the record is unmatched
+    # at once, without stepping the generator to the offset.
+    frames = list(channel.frames["lfsr"])
+    frames[2] = Captured(2**32 - 2, frames[2].ciphertext)
+    receipt = _send(channel, "lfsr", tuple(frames), log)
+    assert receipt == Receipt(len(frames), len(frames) - 1)
+
+
+def test_receiver_does_not_match_a_frame_of_the_wrong_length(
+    channel: Channel, log: Logger
+) -> None:
+    # Property: a frame longer than the recorded message is unmatched.
+    frames = list(channel.frames["control"])
+    first = frames[0]
+    frames[0] = Captured(first.offset, first.ciphertext + b"\x00")
+    receipt = _send(channel, "control", tuple(frames), log)
+    assert receipt == Receipt(len(frames), len(frames) - 1)
