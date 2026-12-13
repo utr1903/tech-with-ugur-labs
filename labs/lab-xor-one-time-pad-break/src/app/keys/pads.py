@@ -11,11 +11,18 @@ from __future__ import annotations
 import secrets
 from collections.abc import Callable
 
+from app.errors import KeyStoreError
 from app.keys.scenario import Scenario
 from app.tuning import DISK_PAD_BYTES, MESSAGE_LONGEST, STRICT_PAD_BYTES
 from app.xor.periodicity import smallest_period
 
 PAD_NAMES = ("otp-wire", "otp-disk", "restart-wire", "snapshot-disk", "repeat-disk")
+
+# Draws allowed for the short key. A random key has a shorter period
+# with odds of about 1 in 255 (mostly when its last byte equals its
+# first), so 100 failures in a row (about 1 in 2^800) mean the source is
+# broken, not unlucky.
+_MAX_KEY_DRAWS = 100
 
 
 def draw_pads(
@@ -32,8 +39,18 @@ def draw_pads(
     # The short key must not repeat inside itself: a key of length L
     # whose smallest period is p < L is really a key of length p, and
     # the lecture would then name the wrong L. Redraw until period == L.
-    key = entropy(scenario.repeat_length)
-    while smallest_period(key) != scenario.repeat_length:
-        key = entropy(scenario.repeat_length)
-    pads["repeat-disk"] = key
+    pads["repeat-disk"] = _draw_short_key(scenario.repeat_length, entropy)
     return {name: pads[name] for name in PAD_NAMES}
+
+
+def _draw_short_key(length: int, entropy: Callable[[int], bytes]) -> bytes:
+    """Draws a key of `length` bytes whose smallest period is `length`."""
+    # Bounded, so a broken random source ends in an error, not a hang.
+    for _ in range(_MAX_KEY_DRAWS):
+        key = entropy(length)
+        if smallest_period(key) == length:
+            return key
+    raise KeyStoreError(
+        f"the random source gave {_MAX_KEY_DRAWS} short keys in a row that "
+        "repeat inside themselves; it cannot be trusted"
+    )

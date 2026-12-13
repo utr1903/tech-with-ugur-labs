@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
+
+from app.errors import KeyStoreError
 from app.keys.pads import PAD_NAMES, draw_pads
 from app.keys.scenario import Scenario
 from app.tuning import DISK_PAD_BYTES, MESSAGE_LONGEST, STRICT_PAD_BYTES
@@ -46,6 +49,16 @@ def test_repeating_key_is_redrawn_until_it_has_no_shorter_period() -> None:
     pads = draw_pads(Scenario(seed=1, repeat_length=4), entropy=entropy)
     assert pads["repeat-disk"] == b"abcd"
     assert smallest_period(pads["repeat-disk"]) == 4
+
+
+def test_a_source_that_only_gives_periodic_keys_is_refused() -> None:
+    # Property: the redraw is bounded; a broken source ends in a KeyStoreError.
+    def entropy(size: int) -> bytes:
+        """Answers every short-key request with a key of period 2."""
+        return b"abab" if size == 4 else _pattern(size)
+
+    with pytest.raises(KeyStoreError, match="short key"):
+        draw_pads(Scenario(seed=1, repeat_length=4), entropy=entropy)
 
 
 def test_default_entropy_gives_fresh_pads_each_time() -> None:
