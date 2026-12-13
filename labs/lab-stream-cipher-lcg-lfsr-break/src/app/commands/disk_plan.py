@@ -47,6 +47,11 @@ def _read_record(settings: Settings, log: Logger) -> dict[str, int]:
         return record
 
 
+def sealed_draw(target: str, settings: Settings, *, log: Logger) -> int | None:
+    """Returns the draw of keys that sealed `target`, or None if it never was."""
+    return _read_record(settings, log).get(target)
+
+
 def already_sealed(target: str, settings: Settings, *, log: Logger) -> bool:
     """Says whether `target` was already sealed under the current draw of keys."""
     record = _read_record(settings, log)

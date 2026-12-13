@@ -20,7 +20,7 @@ IMAGE_NAMES = {
 }
 
 # The key each image is sealed under; "lcg-disk" is the secret-modulus LCG,
-# the harder of the two LCGs.
+# the LCG whose modulus is secret.
 IMAGE_KEYS = {
     "lcg": "lcg-disk",
     "lfsr": "lfsr-disk",

@@ -123,7 +123,7 @@ def draw_hash(entropy: Entropy) -> HashKey:
 
 def draw_keys(scenario: Scenario, entropy: Entropy) -> dict[str, GeneratorKey]:
     """Draws all seven keys of one run; the scenario fixes only the LFSR length."""
-    # The disk of step 4 uses a secret-modulus LCG, the harder of the two.
+    # The disk of step 4 uses a secret-modulus LCG.
     return {
         "lcg-wire": draw_lcg_public(entropy),
         "lcg-secret-wire": draw_lcg_secret(entropy),

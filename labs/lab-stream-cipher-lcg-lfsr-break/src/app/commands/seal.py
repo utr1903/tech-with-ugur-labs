@@ -48,10 +48,16 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
             "used once, so draw new keys with `make keys` to seal again."
         )
         return
+    # Every key is loaded before any image is written: a missing key then
+    # stops the seal with nothing on disk, instead of leaving one image
+    # written and no seal record.
+    keys = {
+        name: load_key(IMAGE_KEYS[name], settings.keys_dir, log=log)
+        for name in TARGETS[target]
+    }
     # The archive is the plaintext m; the key never leaves the store.
     archive = pack_folder(settings.sample_dir, log=log)
-    for name in TARGETS[target]:
-        key = load_key(IMAGE_KEYS[name], settings.keys_dir, log=log)
+    for name, key in keys.items():
         # c = m XOR z, with z running from the first byte of the image.
         image = apply_keystream(archive, key)
         write_image(settings.disk_dir, name, image, log=log)
@@ -70,5 +76,8 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
         "A tar archive ends in zero bytes, so the last bytes of each image "
         "are keystream bytes themselves."
     )
-    # Recorded after the images are written, so a failed seal can be retried.
+    # Recorded after the images are written, so a seal that failed part
+    # way has no record. Running it again is safe while the folder is
+    # unchanged: the archive is the same bytes, so the same keystream
+    # produces the same images.
     record_sealed(target, settings, log=log)

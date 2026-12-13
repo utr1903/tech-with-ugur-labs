@@ -10,7 +10,7 @@ import pytest
 from app.commands.invoke import Invoke
 from app.keys.keyjson import key_to_payload
 from app.keys.store import load_draw, load_key
-from app.keystream.generator import keystream
+from app.keystream.generator import GeneratorKey, keystream
 from app.logging_setup import Logger
 from app.settings import Settings
 from app.vault.archive import pack_folder, zero_tail
@@ -60,28 +60,41 @@ def test_image_is_the_archive_under_the_keystream_and_leaks_it_at_the_end(
     assert image[-tail:] == stream[-tail:]
 
 
+def _secrets(key: GeneratorKey) -> list[str]:
+    """Returns str() of every value a key stores, but the family name."""
+    # The family name ("lcg") is public and printed on purpose; every
+    # number and the control's hex secret is not.
+    return [str(v) for k, v in key_to_payload(key).items() if k != "family"]
+
+
+def _tokens(text: str) -> set[str]:
+    """Cuts text into its words and numbers, so a value matches whole."""
+    return set(re.findall(r"\w+", text))
+
+
+@pytest.mark.parametrize("target", ["disk", "control"])
 def test_seal_reports_sizes_and_both_previews_but_never_the_key(
     settings: Settings,
     invoke: Invoke,
     log: Logger,
     capsys: pytest.CaptureFixture[str],
+    target: str,
 ) -> None:
-    # Property: output names family, size, sectors, image and the first and
-    # last 16 bytes of each image, and none of a key's numbers.
+    # Property: output names the image, size, sectors and the first and
+    # last 16 bytes of each image, and no value of any key it used.
     invoke(settings, "keys", "--seed", str(_SEED))
     capsys.readouterr()
-    invoke(settings, "seal", "disk")
+    invoke(settings, "seal", target)
     out = capsys.readouterr().out
-    assert "disk-lcg.img" in out and "disk-lfsr.img" in out
     assert "30720 bytes, 60 sectors" in out
-    assert "LCG" in out and "LFSR" in out
-    for name in ("lcg", "lfsr"):
+    if target == "disk":
+        assert "disk-lcg.img" in out and "disk-lfsr.img" in out
+        assert "LCG" in out and "LFSR" in out
+    for name in _TARGET_IMAGES[target]:
         image = (settings.disk_dir / IMAGE_NAMES[name]).read_bytes()
         assert image[:16].hex() in out and image[-16:].hex() in out
         key = load_key(IMAGE_KEYS[name], settings.keys_dir, log=log)
-        for value in key_to_payload(key).values():
-            if isinstance(value, int) and value > 10**6 and value != 2**32:
-                assert str(value) not in out
+        assert not _tokens(out) & set(_secrets(key))
 
 
 def test_sealing_twice_under_one_draw_is_refused_and_changes_nothing(
@@ -125,19 +138,18 @@ def test_a_new_draw_alone_lifts_the_refusal(
 def test_the_seal_record_holds_draw_counters_and_no_key_material(
     settings: Settings, invoke: Invoke, log: Logger
 ) -> None:
-    # Property: eve may read the record, so it holds only target -> draw.
+    # Property: eve may read the record, so it holds only target -> draw,
+    # and no value of any key type, the control's hex secret included.
     invoke(settings, "keys", "--seed", str(_SEED))
     invoke(settings, "seal", "disk")
     invoke(settings, "seal", "control")
     record = json.loads((settings.disk_dir / "sealed.json").read_text())
     draw = load_draw(settings.keys_dir, log=log)
     assert record == {"control": draw, "disk": draw}
-    text = json.dumps(record)
+    tokens = _tokens((settings.disk_dir / "sealed.json").read_text())
     for name in IMAGE_KEYS.values():
         key = load_key(name, settings.keys_dir, log=log)
-        for value in key_to_payload(key).values():
-            if isinstance(value, int) and value > draw:
-                assert str(value) not in text
+        assert not tokens & set(_secrets(key))
 
 
 @pytest.mark.parametrize(
@@ -183,3 +195,48 @@ def test_open_a_damaged_image_exits_1_and_marks_the_files(
     out = capsys.readouterr().out
     assert re.search(r"\bno$", out, re.MULTILINE)
     assert "differ" in out
+
+
+def test_a_failed_seal_leaves_no_image_when_a_key_is_missing(
+    settings: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: every key is loaded before any image is written, so a
+    # missing second key leaves no first image and no record behind.
+    invoke(settings, "keys", "--seed", str(_SEED))
+    (settings.keys_dir / f"key-{IMAGE_KEYS['lfsr']}.json").unlink()
+    capsys.readouterr()
+    assert invoke(settings, "seal", "disk") == 1
+    assert not (settings.disk_dir / IMAGE_NAMES["lcg"]).exists()
+    assert not (settings.disk_dir / "sealed.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("target", "step"), [("disk", "make disk"), ("control", "make control")]
+)
+def test_open_after_new_keys_names_the_seal_step(
+    settings: Settings,
+    invoke: Invoke,
+    capsys: pytest.CaptureFixture[str],
+    target: str,
+    step: str,
+) -> None:
+    # Property: images sealed under an earlier draw are refused with one
+    # line naming the seal step, not decrypted into noise.
+    invoke(settings, "keys", "--seed", str(_SEED))
+    invoke(settings, "seal", target)
+    invoke(settings, "keys", "--seed", str(_SEED))
+    capsys.readouterr()
+    assert invoke(settings, "open", target) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1 and "older keys" in lines[0] and step in lines[0]
+
+
+def test_a_refused_second_seal_still_opens(
+    settings: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: the refusal changes nothing, so the images open afterwards.
+    invoke(settings, "keys", "--seed", str(_SEED))
+    invoke(settings, "seal", "disk")
+    invoke(settings, "seal", "disk")
+    capsys.readouterr()
+    assert invoke(settings, "open", "disk") == 0
