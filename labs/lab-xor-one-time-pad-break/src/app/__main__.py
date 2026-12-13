@@ -9,7 +9,18 @@ import argparse
 import sys
 from types import ModuleType
 
-from app.commands import break_command, cribdrag, keys, listen, proof, relay, seal, send
+from app.commands import (
+    break_command,
+    check_isolation,
+    cribdrag,
+    keys,
+    listen,
+    proof,
+    relay,
+    seal,
+    send,
+    verify,
+)
 from app.commands import open as open_command
 from app.errors import LabError
 from app.logging_setup import configure_logging, install_global_error_handlers
@@ -30,6 +41,8 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     break_command,
     cribdrag,
     proof,
+    verify,
+    check_isolation,
 )
 
 

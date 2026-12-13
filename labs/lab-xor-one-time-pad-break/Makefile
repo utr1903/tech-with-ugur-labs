@@ -20,7 +20,7 @@ CRIB ?= $(space)Elizabeth$(space)
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk test clean
+.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk verify isolation test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -127,6 +127,18 @@ disk: check-up ## Seal the folder under a short repeating key, then open it
 # same key, the disk is open. Only the read-only image reaches her.
 break-disk: check-up ## Eve finds the repeating key from statistics and from the padding
 	$(COMPOSE) run --rm eve app break disk
+
+# Why: Eve cannot tell whether she succeeded; the verifier, the one role
+# that holds both the real pads and her findings, judges every break,
+# confirms the control held and checks the theory against measurements.
+verify: check-up ## Judge every break against the real pads and check the theory
+	$(COMPOSE) run --rm verifier app verify
+
+# Why: Eve is only fair if she really sees nothing but ciphertext; this
+# audits the rendered Compose file for any key, plaintext, seed or
+# network she could reach.
+isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
+	$(COMPOSE) config --format json | $(COMPOSE) run --rm -T verifier app check-isolation
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
