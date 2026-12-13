@@ -7,6 +7,7 @@ from itertools import product
 
 from app.arith.berlekamp_massey import berlekamp_massey
 from app.theory.complexity import (
+    _draw_keys,
     below_threshold,
     expected_complexity,
     mean_random_complexity,
@@ -41,8 +42,10 @@ def test_at_2l_bits_the_register_predicts_the_next_bit() -> None:
 
 
 def test_below_threshold_is_deterministic_for_a_seed() -> None:
-    # Property: the same seed gives the same count.
-    assert below_threshold(8, 2, 50, seed=9) == below_threshold(8, 2, 50, seed=9)
+    # Property: the same seed gives the same count from independent draws.
+    first = below_threshold(8, 2, 50, seed=9)
+    _draw_keys.cache_clear()
+    assert first == below_threshold(8, 2, 50, seed=9)
 
 
 def test_mean_random_complexity_is_the_hand_average() -> None:

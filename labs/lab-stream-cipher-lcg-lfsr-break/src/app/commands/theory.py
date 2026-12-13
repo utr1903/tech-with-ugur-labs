@@ -20,7 +20,7 @@ from app.theory.complexity import (
     mean_random_complexity,
     settles_at_2l,
 )
-from app.theory.gcd_rate import gcd_rate
+from app.theory.gcd_rate import gap_sentence, gcd_rate
 from app.theory.lcg_count import count_full_period
 from app.theory.lfsr_count import count_maximal
 from app.tuning import (
@@ -69,7 +69,7 @@ def _section_period() -> None:
 
 
 def _section_taps() -> None:
-    """Item 2: steps every tap set of each length and compares with phi(2^L - 1) / L."""
+    """Section 2: steps every tap set of each length and counts the maximal ones."""
     write_line("2. Tap sets with the maximal period 2^L - 1")
     write_line(
         "Every tap set of length L (tau_L = 1, the other L - 1 taps free) is "
@@ -91,7 +91,7 @@ def _section_taps() -> None:
 
 
 def _section_threshold() -> None:
-    """Item 3: counts wrong next-bit predictions from fewer than 2L bits."""
+    """Section 3: counts wrong next-bit predictions from fewer than 2L bits."""
     write_line("3. Berlekamp-Massey given 2L bits, and fewer")
     write_line(
         f"For each L, {THRESHOLD_TRIALS} registers with irreducible taps and a "
@@ -117,7 +117,7 @@ def _section_threshold() -> None:
 
 
 def _section_random() -> None:
-    """Item 4: compares the mean complexity of random bits with the formula."""
+    """Section 4: compares the mean complexity of random bits with the formula."""
     write_line("4. Linear complexity of random bits")
     write_line(
         f"The mean Lambda of {RANDOM_TRIALS} strings of {RANDOM_BITS} bits from "
@@ -129,11 +129,16 @@ def _section_random() -> None:
     labelled("expected", f"{expected:.3f}", width=12)
     labelled("measured", f"{measured:.3f} (changes from run to run)", width=12)
     labelled("difference", f"{measured - expected:+.3f}", width=12)
-    labelled("tolerance", f"{COMPLEXITY_TOLERANCE}", width=12)
+    # Computed from the measured mean, so it changes from run to run too.
+    within = "yes" if abs(measured - expected) <= COMPLEXITY_TOLERANCE else "no"
+    write_line(
+        f"Within {COMPLEXITY_TOLERANCE} of the expected value: {within} "
+        "(changes from run to run)"
+    )
 
 
 def _section_gcd() -> None:
-    """Item 5: prints the gcd rate next to 1/zeta(h), as measured."""
+    """Section 5: prints the gcd rate next to 1/zeta(h), as measured."""
     write_line("5. How often h gcd terms give the modulus")
     write_line(
         f"For {GCD_TRIALS} keys per row, drawn as the secret-modulus key is "
@@ -142,9 +147,11 @@ def _section_gcd() -> None:
         "G = g * mu is printed next to 1/zeta(h)."
     )
     rows = []
+    differences = []
     for terms in GCD_TERMS:
         result = gcd_rate(terms, GCD_TRIALS, THEORY_SEED)
         rate = result.exact / result.trials
+        differences.append(rate - result.predicted)
         rows.append(
             [
                 str(terms),
@@ -154,10 +161,7 @@ def _section_gcd() -> None:
             ]
         )
     table(["h", "G = g * mu", "1 / zeta(h)", "difference"], rows)
-    write_line(
-        "The heuristic overestimates here: consecutive terms are not "
-        "independent, and the gap closes as h grows."
-    )
+    write_line(gap_sentence(differences))
 
 
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
