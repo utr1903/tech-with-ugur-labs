@@ -27,7 +27,8 @@ class WireFinding:
     session: str
     key: LcgKey | LfsrKey | None  # None: no generator was accepted
     known_bytes: int  # header bytes used
-    multipliers: int  # 1 unless the secret-modulus congruence had several solutions
+    # 0: no generator accepted; 1: a unique one; N > 1: that many multipliers fit
+    multipliers: int
     messages: tuple[bytes, ...]  # every frame decrypted with the key
     headers_reproduced: int  # frames after the first that start with the header
     predicted_offset: int  # first keystream byte after the capture

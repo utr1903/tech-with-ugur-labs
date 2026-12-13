@@ -6,7 +6,7 @@ import pytest
 
 from app.arith.berlekamp_massey import Register, complexity_profile
 from app.arith.bits import to_bits
-from app.attacks.lfsr_solve import fit_register, rewind_lfsr
+from app.attacks.lfsr_solve import fit_register, has_top_tap, rewind_lfsr
 from app.errors import AttackError
 from app.generators.hashctr import HashKey, hash_bytes
 from app.generators.lfsr import LfsrKey, lfsr_bits, lfsr_bytes
@@ -84,3 +84,18 @@ def test_too_few_bits_to_fill_the_window_are_refused() -> None:
     # Property: a register of length L needs L bits to read its window from.
     with pytest.raises(AttackError, match="bits"):
         rewind_lfsr(Register(8, (1 << 8) | 1), (1, 0, 1), 0)
+
+
+def test_a_negative_bit_offset_is_refused() -> None:
+    # Property: stepping back a negative number of times has no meaning,
+    # so it is a plain error instead of a silent no-op.
+    register = Register(8, (1 << 8) | 1)
+    with pytest.raises(AttackError, match="bit offset"):
+        rewind_lfsr(register, (1,) * 8, -1)
+
+
+def test_the_top_tap_rule_is_one_helper() -> None:
+    # Property: length 0 and tau_L = 0 have no top tap; tau_L = 1 has one.
+    assert not has_top_tap(Register(0, 1))
+    assert not has_top_tap(Register(3, 0b0101))
+    assert has_top_tap(Register(3, 0b1011))

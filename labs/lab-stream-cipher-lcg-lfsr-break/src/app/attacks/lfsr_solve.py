@@ -26,6 +26,12 @@ class LfsrFit:
     accepted: bool  # length >= 1, 2 * length + BM_MARGIN_BITS <= known_bits, tau_L = 1
 
 
+def has_top_tap(register: Register) -> bool:
+    """Says whether the register has length >= 1 and tau_L = 1 (bit L of T(X))."""
+    # Running backwards needs tau_L = 1; a register of length 0 has no tap.
+    return register.length >= 1 and (register.polynomial >> register.length) & 1 == 1
+
+
 def fit_register(bits: Sequence[int]) -> LfsrFit:
     """Finds the shortest register for `bits` and decides whether to accept it."""
     register = berlekamp_massey(bits)
@@ -34,16 +40,16 @@ def fit_register(bits: Sequence[int]) -> LfsrFit:
     # for 64 more bits that it also reproduced, which a register fitted
     # to noise (about half as long as the bits) never has.
     enough = length >= 1 and 2 * length + BM_MARGIN_BITS <= len(bits)
-    # Running backwards needs tau_L = 1, the bit L of T(X).
-    steppable = (register.polynomial >> length) & 1 == 1
-    return LfsrFit(register, len(bits), enough and steppable)
+    return LfsrFit(register, len(bits), enough and has_top_tap(register))
 
 
 def rewind_lfsr(register: Register, bits: Sequence[int], bit_offset: int) -> LfsrKey:
     """Returns the key whose keystream holds `bits` from bit `bit_offset` on."""
     length = register.length
-    if length < 1 or (register.polynomial >> length) & 1 == 0:
+    if not has_top_tap(register):
         raise AttackError("a register without a top tap cannot be run backwards")
+    if bit_offset < 0:
+        raise AttackError(f"the bit offset must be 0 or more, not {bit_offset}")
     if len(bits) < length:
         raise AttackError(
             f"{len(bits)} bits are fewer than the {length} the register needs"

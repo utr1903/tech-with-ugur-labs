@@ -63,10 +63,14 @@ def test_every_message_is_read_and_the_next_bytes_predicted(
         assert f"reproduces the header of {n} of {n} other messages" in out
         assert f"key: 2L = {2 * length} bits (taps and state)" in out
         assert "known plaintext used: 64 bytes of one header" in out
+        assert "= sigma_0 .. sigma_{L-1}" in out
         assert f"2L + {BM_MARGIN_BITS} = {2 * length + BM_MARGIN_BITS} <= 512" in out
         assert not [v for v in _VERDICTS if v in out.lower()]
-    # The rerun starts after the first session's bytes.
-    assert read_capture(live.capture_dir, "lfsr")[0].offset > 0
+    # The rerun starts after the first session's bytes, and the state line
+    # says how many steps back that was: 8 per byte of offset.
+    offset = read_capture(live.capture_dir, "lfsr")[0].offset
+    assert offset > 0
+    assert f"stepping the register back {8 * offset} times (8 x byte {offset})" in out
 
 
 def test_a_second_break_writes_the_same_file(live: Settings, invoke: Invoke) -> None:
@@ -105,3 +109,15 @@ def test_too_few_known_bits_leave_no_key_and_say_how_many_were_needed(
     finding = decode("lfsr", payload)
     assert isinstance(finding, WireFinding) and finding.key is None
     assert not isinstance(finding.key, LfsrKey)
+
+
+def test_a_header_at_keystream_bit_zero_needs_no_steps_back(
+    live: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: in a first session the state line says no step was taken.
+    assert invoke(live, "keys", "--seed", "1") == 0
+    assert invoke(live, "send", "lfsr") == 0
+    capsys.readouterr()
+    assert invoke(live, "break", "lfsr") == 0
+    out = capsys.readouterr().out
+    assert "no steps back: the header starts at keystream bit 0" in out

@@ -80,6 +80,16 @@ def _public(first: int, words: Sequence[int]) -> LcgSolution | None:
     if solution is None:
         labelled("alpha", "no solution")
         return None
+    # Under the public modulus Delta_0 is odd for alice's keys, so alpha
+    # is unique; any other count (all words equal, say) leaves alpha open
+    # and no generator is accepted.
+    if solution.multipliers != 1:
+        labelled(
+            "alpha",
+            f"{solution.multipliers} multipliers fit Delta_1 = alpha * Delta_0 "
+            "(mod 2^32): alpha is not determined",
+        )
+        return None
     _show_solution(solution, first, "2^32")
     # rho_{i+1} = (alpha * rho_i + beta) mod 2^32, stepped from the first
     # word; the words not used to solve are compared with what it gives.

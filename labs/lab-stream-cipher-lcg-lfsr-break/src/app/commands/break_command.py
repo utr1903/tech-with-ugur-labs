@@ -34,4 +34,5 @@ def register(subparsers: Subparsers) -> None:
 
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     """Runs the attack named by `args.target`."""
+    log.info("Breaking...", target=args.target)
     ATTACKS[args.target](settings, log)

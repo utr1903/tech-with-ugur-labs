@@ -97,9 +97,7 @@ def _show_refusal(fit: LfsrFit) -> None:
     )
     # The other two reasons only matter when the bits were enough.
     if needed <= fit.known_bits:
-        write_line(
-            "  it has no length, or no tap at X^L, so it cannot be run backwards"
-        )
+        write_line("  its length is 0, or tau_L = 0, so it cannot be run backwards")
 
 
 def break_lfsr_target(settings: Settings, log: Logger) -> None:
@@ -122,12 +120,17 @@ def break_lfsr_target(settings: Settings, log: Logger) -> None:
     _show_fit(fit)
     # Run the register back bit_offset steps to sigma_0 .. sigma_{L-1}.
     key = rewind_lfsr(fit.register, bits, bit_offset)
-    where = (
-        "bit 0, the register's first bit already"
-        if bit_offset == 0
-        else f"bit 0, run back {bit_offset} bits from the header"
-    )
-    labelled("state", f"0x{key.state:0{(key.length + 3) // 4}x} at {where}")
+    state = f"0x{key.state:0{(key.length + 3) // 4}x} = sigma_0 .. sigma_{{L-1}}"
+    if bit_offset == 0:
+        labelled(
+            "state", f"{state}; no steps back: the header starts at keystream bit 0"
+        )
+    else:
+        labelled(
+            "state",
+            f"{state}, found by stepping the register back {bit_offset} times "
+            f"(8 x byte {frames[0].offset}) from the header's first bit",
+        )
     finding = read_with(
         key,
         frames,

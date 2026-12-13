@@ -12,10 +12,11 @@ from app.generators.lcg import LcgKey
 from app.keys.store import load_key, load_sent, wire_key_name
 from app.keystream.generator import keystream
 from app.logging_setup import Logger
-from app.net.capture import read_capture
+from app.net.capture import Captured, append_capture, read_capture, start_capture
 from app.net.format import HEADER
 from app.settings import Settings
 from app.tuning import PREDICTED_BYTES
+from app.xor.core import xor_bytes
 
 # A seed whose lcg session length is not a multiple of four, so the
 # second session starts in the middle of a keystream word.
@@ -103,3 +104,24 @@ def test_the_true_key_reads_a_live_capture(
     assert finding.headers_reproduced == len(frames) - 1
     end = frames[-1].offset + len(frames[-1].ciphertext)
     assert finding.predicted == keystream(key, end, PREDICTED_BYTES)
+
+
+def test_equal_words_leave_alpha_open_and_no_generator_is_accepted(
+    settings: Settings,
+    invoke: Invoke,
+    log: Logger,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: a keystream of one repeated word fits every alpha, so the
+    # public break reports the count, accepts nothing and writes key None.
+    word = bytes.fromhex("01020304")
+    z = word * (len(HEADER) // len(word))
+    start_capture(settings.capture_dir, "lcg")
+    append_capture(settings.capture_dir, "lcg", Captured(0, xor_bytes(HEADER, z)))
+    assert invoke(settings, "break", "lcg") == 0
+    out = capsys.readouterr().out
+    assert "4294967296 multipliers fit" in out and "not determined" in out
+    assert "No generator was accepted" in out
+    finding = decode("lcg", read_finding("lcg", settings.findings_dir, log=log))
+    assert isinstance(finding, WireFinding)
+    assert finding.key is None and finding.multipliers == 0
