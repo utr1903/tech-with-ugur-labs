@@ -12,7 +12,7 @@ from app.attacks.findings import ColumnFinding, CribFinding, write_finding
 from app.commands.render import as_text, labelled, preview, table
 from app.errors import AttackError
 from app.logging_setup import Logger
-from app.net.capture import read_capture
+from app.net.capture import Captured, read_capture
 from app.output import write_line
 from app.settings import Settings
 from app.stats.english import load_english
@@ -33,16 +33,20 @@ SYMMETRY_NOTE = (
 )
 
 
-def read_pair(settings: Settings, session: str = _SESSION) -> tuple[bytes, bytes]:
-    """Returns the ciphertexts of the first two messages captured in `session`."""
-    # Eve's only input is the capture, as anyone tapping the wire sees it.
-    frames = read_capture(settings.capture_dir, session)
+def pair_of(frames: tuple[Captured, ...], session: str) -> tuple[bytes, bytes]:
+    """Returns the ciphertexts of the first two of `frames`, or refuses."""
     if len(frames) < 2:
         raise AttackError(
             f"the {session} capture holds {len(frames)} message, "
             f"two are needed: run `make {session}` first"
         )
     return frames[0].ciphertext, frames[1].ciphertext
+
+
+def read_pair(settings: Settings) -> tuple[bytes, bytes]:
+    """Returns the ciphertexts of the first two captured restart messages."""
+    # Eve's only input is the capture, as anyone tapping the wire sees it.
+    return pair_of(read_capture(settings.capture_dir, _SESSION), _SESSION)
 
 
 def break_cribdrag_target(settings: Settings, log: Logger) -> None:

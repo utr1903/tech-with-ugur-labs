@@ -64,6 +64,9 @@ def test_every_attack_fails_and_the_decoy_works(
     # Eve states no verdict she did not compute.
     assert "found nothing" not in out
     assert "2 of 2 checks" in out
+    assert "nothing to find" not in out
+    assert "came out empty: key length not confident; no short period" in out
+    assert "restart steps" not in out and "make break-restart" in out
 
 
 @pytest.mark.parametrize("missing", ["capture", "image"])
@@ -111,3 +114,6 @@ def test_a_confident_length_is_reported_and_the_summary_agrees(
     assert "no key length stands out" not in out
     assert "found nothing" not in out
     assert "0 of 2 checks" in out
+    assert "nothing to find" not in out
+    assert "2 did not come out empty" in out
+    assert "did not come out empty: a confident key length; a short period" in out

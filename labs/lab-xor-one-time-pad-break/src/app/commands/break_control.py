@@ -23,7 +23,7 @@ from app.attacks.findings import (
 from app.attacks.hamming_length import estimate_key_length
 from app.attacks.key_bytes import recover_key
 from app.attacks.zero_padding import key_from_padding
-from app.commands.break_wire import read_pair
+from app.commands.break_wire import pair_of
 from app.commands.render import as_text, hex_key, labelled, preview
 from app.logging_setup import Logger
 from app.net.capture import read_capture
@@ -43,8 +43,8 @@ _RANDOM_DISTANCE = 4
 def break_control_target(settings: Settings, log: Logger) -> None:
     """Runs every attack on the one-time pad, shows the decoy, saves it all."""
     # Eve's only inputs: what the wire carried and the stolen image.
-    first, second = read_pair(settings, _SESSION)
     frames = read_capture(settings.capture_dir, _SESSION)
+    first, second = pair_of(frames, _SESSION)
     image = read_image(settings.disk_dir, _SESSION, log=log)
     english = load_english(settings.statistics_file, log=log)
     # Every ciphertext is aligned at position 0, exactly as against the
@@ -89,8 +89,8 @@ def _show_wire(crib: CribFinding, columns: ColumnFinding, count: int) -> None:
     write_line("Column solve, its guess for the first message:")
     labelled("message 1", preview(as_text(columns.plaintexts[0])), width=12)
     write_line(
-        "Compare both with the restart steps, where the same attacks printed "
-        "readable English; judge these two for yourself."
+        "Run the same two attacks against a restarted pad (`make restart`, "
+        "then `make break-cribdrag` and `make break-restart`) and compare."
     )
 
 
@@ -117,14 +117,25 @@ def _show_decoy(finding: ControlFinding) -> None:
 
 
 def _show_summary(disk: DiskFinding) -> None:
-    """Counts the checks Eve can evaluate that came out empty, and closes."""
+    """Names the checks that came out empty and those that did not, then closes."""
     # Only these two verdicts come from Eve's own results.
-    empty = (not disk.confident) + (disk.padding_key is None)
-    write_line(
-        f"{empty} of 2 checks Eve can evaluate came out empty (key length not "
-        "confident; no short period in the last sector)."
+    checks = (
+        ("key length not confident", "a confident key length", not disk.confident),
+        (
+            "no short period in the last sector",
+            "a short period in the last sector",
+            disk.padding_key is None,
+        ),
     )
+    empty = [empty for empty, _, is_empty in checks if is_empty]
+    found = [found for _, found, is_empty in checks if not is_empty]
     write_line(
-        "The lab gave every message its own pad bytes; why that leaves "
-        "nothing to find is the subject of `make proof`."
+        f"{len(empty)} of 2 checks Eve can evaluate came out empty"
+        + (f": {'; '.join(empty)}." if empty else ".")
+    )
+    if found:
+        write_line(f"{len(found)} did not come out empty: {'; '.join(found)}.")
+    write_line(
+        "The lab gave every message, and this image, pad bytes used nowhere "
+        "else. What that does to these attacks is the subject of `make proof`."
     )
