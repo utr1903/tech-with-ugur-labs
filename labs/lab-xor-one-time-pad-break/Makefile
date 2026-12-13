@@ -6,8 +6,13 @@
 # only bob and the wire; every target below runs through this prefix.
 COMPOSE := docker compose --profile steps
 
+# Why: the one number the scenario is drawn from (which messages are
+# sent, how long the short key is). The pads themselves never depend on
+# it: they come from the operating system's random source.
+SEED ?= 1
+
 .DEFAULT_GOAL := help
-.PHONY: help up check-up proof test clean
+.PHONY: help up check-up keys proof test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -23,6 +28,15 @@ up: ## Build the lab image and start bob and the wire
 check-up:
 	@docker image inspect xor-one-time-pad:local >/dev/null 2>&1 || \
 		{ echo "The lab is not built: run \`make up\` first."; exit 1; }
+
+# Why: new pads mean a new session. Every volume (keys, captures, disk
+# images, findings) is removed first, so nothing from an earlier run can
+# be mistaken for this one; bob and the wire then start fresh.
+keys: check-up ## Start a clean slate and draw every pad (scenario from SEED, default 1)
+	docker compose --profile steps down --volumes --remove-orphans
+	docker compose up -d --wait
+	$(COMPOSE) run --rm alice app keys --seed $(SEED)
+	@echo "Previous captures, images and findings were cleared."
 
 # Why: perfect secrecy is shown here, by counting every case with exact
 # fractions, in eve's container: she needs no key and no message, only
