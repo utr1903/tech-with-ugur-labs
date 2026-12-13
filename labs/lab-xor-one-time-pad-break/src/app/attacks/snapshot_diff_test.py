@@ -78,6 +78,41 @@ def test_a_size_past_the_end_of_the_image_is_refused() -> None:
         diff_snapshots(bytes(2 * SECTOR), second)
 
 
+def test_a_name_that_is_not_utf8_is_refused() -> None:
+    # Property: a name of arbitrary bytes is a plain reason, never a crash.
+    second = _header(b"\xff\xfe.txt", b"00000000000\0") + bytes(2 * SECTOR)
+    with pytest.raises(AttackError, match="not text"):
+        diff_snapshots(bytes(3 * SECTOR), second)
+
+
+def test_an_empty_name_is_refused() -> None:
+    # Property: a header with no file name is reported as such.
+    second = _header(b"", b"00000000000\0") + bytes(2 * SECTOR)
+    with pytest.raises(AttackError, match="no file name"):
+        diff_snapshots(bytes(3 * SECTOR), second)
+
+
+def test_an_empty_size_field_is_refused() -> None:
+    # Property: a size field with no digits is not read as zero.
+    second = _header(b"a.txt", b"") + bytes(2 * SECTOR)
+    with pytest.raises(AttackError, match="size"):
+        diff_snapshots(bytes(3 * SECTOR), second)
+
+
+def test_a_space_padded_size_still_parses() -> None:
+    # Property: spaces around the octal digits are padding, not part of the size.
+    second = _header(b"a.txt", b" 00000005 \0") + b"hello".ljust(SECTOR, b"\0")
+    finding = diff_snapshots(bytes(2 * SECTOR), second)
+    assert finding.name == "a.txt" and finding.content == b"hello"
+
+
+def test_a_wrong_magic_that_is_not_zeros_is_refused() -> None:
+    # Property: a sector whose magic is some other text is not a header.
+    second = _header(b"a.txt", b"00000000000\0", b"PK\x03\x04\x01") + bytes(2 * SECTOR)
+    with pytest.raises(AttackError, match="header"):
+        diff_snapshots(bytes(3 * SECTOR), second)
+
+
 def test_the_attack_does_not_use_the_archive_reader() -> None:
     # Property: the header is parsed by hand from the XOR, not by the vault.
     source = Path(__file__).with_name("snapshot_diff.py").read_text()

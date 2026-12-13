@@ -46,8 +46,11 @@ def break_snapshot_target(settings: Settings, log: Logger) -> None:
 
 def _show_snapshot(finding: SnapshotFinding) -> None:
     """Prints the changed sectors, the file name and size, and the note."""
+    # Sector numbers count from 0, as everywhere in the lab, so say so.
+    write_line("Sector numbers count from 0.")
     labelled("changed", ", ".join(map(str, finding.changed_sectors)), width=12)
-    labelled("file name", finding.name, width=12)
+    # The name came out of attacker-readable bytes: show it like any recovered text.
+    labelled("file name", as_text(finding.name.encode()), width=12)
     labelled("file size", f"{len(finding.content)} bytes", width=12)
     write_line("  content:")
     # Show line breaks as they are, but make every other control byte a dot.

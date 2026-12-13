@@ -33,4 +33,7 @@ def distinct_sectors(image: bytes) -> tuple[bytes, ...]:
     # restarts per sector); every copy goes, not all but one, so the
     # kept sectors share no ciphertext with any other.
     counts = Counter(sectors)
+    # Archive header sectors are not repeats (each holds its own file name
+    # and size), so they stay. They are mostly zeros, so they show key
+    # bytes; that is still plain statistics on the ciphertext.
     return tuple(s for s in sectors if counts[s] == 1)
