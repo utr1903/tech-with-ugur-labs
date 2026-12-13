@@ -20,7 +20,7 @@ CRIB ?= $(space)Elizabeth$(space)
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk test clean
+.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -56,6 +56,13 @@ otp: check-up ## Send messages under a one-time pad, then seal and open the disk
 	$(COMPOSE) run --rm alice app send otp
 	$(COMPOSE) run --rm vault app seal otp
 	$(COMPOSE) run --rm vault app open otp
+
+# Why: the control. Every attack of this lab, aimed at the pad used
+# properly, in eve's container: she holds only the capture and the
+# read-only image, so what she prints is all she could ever learn. The
+# decoy key shows why: the same ciphertext opens to any message.
+break-otp: check-up ## Eve tries every attack on the one-time pad, and fails
+	$(COMPOSE) run --rm eve app break otp
 
 # Why: perfect secrecy is shown here, by counting every case with exact
 # fractions, in eve's container: she needs no key and no message, only

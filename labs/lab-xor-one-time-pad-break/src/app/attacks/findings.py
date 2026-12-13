@@ -12,6 +12,7 @@ from pathlib import Path
 
 from app.attacks.findings_codec import (
     ColumnFinding,
+    ControlFinding,
     CribFinding,
     DiskFinding,
     Finding,
@@ -26,6 +27,7 @@ from app.logging_setup import Logger
 __all__ = [
     "TARGETS",
     "ColumnFinding",
+    "ControlFinding",
     "CribFinding",
     "DiskFinding",
     "Finding",

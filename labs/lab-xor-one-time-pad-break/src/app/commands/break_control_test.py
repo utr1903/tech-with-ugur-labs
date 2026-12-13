@@ -1,0 +1,80 @@
+"""Checks for the control: every attack against the pad used properly."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.attacks.decoy import DECOY_TEXT, fit
+from app.attacks.findings import ControlFinding, read_finding
+from app.commands.invoke import Invoke
+from app.keys.sent import load_sent
+from app.logging_setup import Logger
+from app.net.capture import read_capture
+from app.settings import Settings
+from app.tuning import CONTROL_MAX_ACCURACY
+from app.xor.core import xor_bytes
+
+
+def _run(live: Settings, invoke: Invoke, seed: int) -> None:
+    """Draws keys for `seed`, sends and seals under the one-time pad."""
+    assert invoke(live, "keys", "--seed", str(seed)) == 0
+    assert invoke(live, "send", "otp") == 0
+    assert invoke(live, "seal", "otp") == 0
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5])
+def test_every_attack_fails_and_the_decoy_works(
+    seed: int,
+    live: Settings,
+    invoke: Invoke,
+    log: Logger,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: on seeds 1 to 5 the column solve stays at chance, no key
+    # length is confident, no padding key exists, and c XOR k' is the decoy.
+    _run(live, invoke, seed)
+    capsys.readouterr()
+    assert invoke(live, "break", "otp") == 0
+    out = capsys.readouterr().out
+    finding = read_finding("otp", live.findings_dir, log=log)
+    assert isinstance(finding, ControlFinding)
+    truth = load_sent("otp", live.keys_dir, log=log).messages
+    guesses = finding.columns.plaintexts
+    assert len(guesses) == len(truth)
+    right = sum(
+        a == b
+        for g, t in zip(guesses, truth, strict=True)
+        for a, b in zip(g, t, strict=True)
+    )
+    assert right / sum(map(len, truth)) <= CONTROL_MAX_ACCURACY
+    assert not finding.disk.confident and finding.disk.key == b""
+    assert finding.disk.padding_key is None
+    first = read_capture(live.capture_dir, "otp")[0].ciphertext
+    assert finding.decoy == fit(DECOY_TEXT, len(first))
+    assert xor_bytes(first, finding.decoy_key) == finding.decoy
+    assert "no key length stands out" in out
+    assert "no short period" in out
+    assert finding.decoy_key.hex()[:20] in out
+    assert "accuracy" not in out and "perfect secrecy" not in out
+
+
+@pytest.mark.parametrize("missing", ["capture", "image"])
+def test_without_the_capture_or_the_image_one_line_names_make_otp(
+    missing: str,
+    live: Settings,
+    invoke: Invoke,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: a missing input gives one reader line naming `make otp`.
+    _run(live, invoke, 1)
+    victim = (
+        live.capture_dir / "otp.jsonl"
+        if missing == "capture"
+        else live.disk_dir / "disk-otp.img"
+    )
+    victim.unlink()
+    capsys.readouterr()
+    assert invoke(live, "break", "otp") == 1
+    out = capsys.readouterr().out
+    assert len(out.splitlines()) == 1
+    assert "make otp" in out

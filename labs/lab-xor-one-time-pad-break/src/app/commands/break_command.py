@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 
+from app.commands.break_control import break_control_target
 from app.commands.break_disk import break_disk_target, break_snapshot_target
 from app.commands.break_wire import break_cribdrag_target, break_restart_target
 from app.commands.render import Subparsers
@@ -21,6 +22,7 @@ ATTACKS: dict[str, Callable[[Settings, Logger], None]] = {
     "restart": break_restart_target,
     "snapshot": break_snapshot_target,
     "disk": break_disk_target,
+    "otp": break_control_target,
 }
 
 

@@ -10,6 +10,7 @@ from app.attacks.cribdrag import Placement
 from app.attacks.findings import (
     TARGETS,
     ColumnFinding,
+    ControlFinding,
     CribFinding,
     DiskFinding,
     read_finding,
@@ -81,3 +82,16 @@ def test_a_disk_finding_round_trips(
     finding = DiskFinding(3, True, b"\x01\x02\x03", padding_key)
     write_finding("disk", finding, tmp_path, log=log)
     assert read_finding("disk", tmp_path, log=log) == finding
+
+
+def test_a_control_finding_round_trips(tmp_path: Path, log: Logger) -> None:
+    # Property: the three nested attacks, the decoy and its key survive the file.
+    finding = ControlFinding(
+        CribFinding((Placement(b" Mr. Darcy", 3, b"\x01ab", float("-inf")),)),
+        ColumnFinding((b"abc\xff",)),
+        DiskFinding(7, False, b"", None),
+        b"hello",
+        b"\x00\x01\x02\x03\x04",
+    )
+    write_finding("otp", finding, tmp_path, log=log)
+    assert read_finding("otp", tmp_path, log=log) == finding

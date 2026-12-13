@@ -43,8 +43,21 @@ class DiskFinding:
     padding_key: bytes | None
 
 
+@dataclass(frozen=True)
+class ControlFinding:
+    """Every attack against the pad used properly, and the decoy key."""
+
+    crib: CribFinding
+    columns: ColumnFinding
+    disk: DiskFinding
+    decoy: bytes
+    decoy_key: bytes
+
+
 # The union of every finding; later steps add theirs here.
-type Finding = CribFinding | ColumnFinding | SnapshotFinding | DiskFinding
+type Finding = (
+    CribFinding | ColumnFinding | SnapshotFinding | DiskFinding | ControlFinding
+)
 
 
 def _encode_placement(p: Placement) -> dict[str, Any]:
@@ -130,6 +143,28 @@ def _decode_disk(raw: dict[str, Any]) -> DiskFinding:
     )
 
 
+def _encode_control(f: ControlFinding) -> dict[str, Any]:
+    """Nests the three attacks' encodings beside the decoy and its key."""
+    return {
+        "columns": _encode_columns(f.columns),
+        "crib": _encode_crib(f.crib),
+        "decoy": f.decoy.hex(),
+        "decoy_key": f.decoy_key.hex(),
+        "disk": _encode_disk(f.disk),
+    }
+
+
+def _decode_control(raw: dict[str, Any]) -> ControlFinding:
+    """Rebuilds a control finding from `_encode_control`'s output."""
+    return ControlFinding(
+        _decode_crib(raw["crib"]),
+        _decode_columns(raw["columns"]),
+        _decode_disk(raw["disk"]),
+        bytes.fromhex(raw["decoy"]),
+        bytes.fromhex(raw["decoy_key"]),
+    )
+
+
 def encode(target: str, finding: Finding) -> dict[str, Any]:
     """Turns a finding into JSON-safe values, checking it fits its target."""
     # Each target stores one kind; a mismatch is a bug worth a plain error.
@@ -141,6 +176,8 @@ def encode(target: str, finding: Finding) -> dict[str, Any]:
         return _encode_snapshot(finding)
     if target == "disk" and isinstance(finding, DiskFinding):
         return _encode_disk(finding)
+    if target == "otp" and isinstance(finding, ControlFinding):
+        return _encode_control(finding)
     raise AttackError(f"a {type(finding).__name__} is not a {target} finding")
 
 
@@ -154,4 +191,6 @@ def decode(target: str, payload: dict[str, Any]) -> Finding:
         return _decode_snapshot(payload)
     if target == "disk":
         return _decode_disk(payload)
+    if target == "otp":
+        return _decode_control(payload)
     raise AttackError(f"no {target} finding is stored yet")
