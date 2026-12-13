@@ -34,10 +34,10 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
         save_pad(name, pad, settings.keys_dir, log=log)
     save_scenario(scenario, settings.keys_dir, log=log)
     # A fresh strict pad has no spent byte, even if an old record is left.
-    save_used(0, settings.keys_dir)
+    save_used(0, settings.keys_dir, log=log)
     # A new drawing number: the vault's record of having sealed under the
     # old disk pad no longer matches, so the new pad may seal once.
-    save_draw(load_draw(settings.keys_dir) + 1, settings.keys_dir)
+    save_draw(load_draw(settings.keys_dir, log=log) + 1, settings.keys_dir, log=log)
 
     write_line(f"Pads drawn for seed {args.seed}")
     # Sizes only: a pad's bytes are the secret.

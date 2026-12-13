@@ -13,9 +13,6 @@ from app.net.capture import read_capture
 from app.settings import Settings
 from app.tuning import MESSAGE_COUNT, STRICT_PAD_BYTES
 
-# Enough reruns to spend any pad: each sends at least one 120-byte message.
-_MAX_RUNS = STRICT_PAD_BYTES // 120 + 2
-
 
 def test_otp_matches_every_message_and_refuses_the_next(
     live: Settings, invoke: Invoke, log: Logger, capsys: pytest.CaptureFixture[str]
@@ -29,7 +26,7 @@ def test_otp_matches_every_message_and_refuses_the_next(
     sent = load_sent("otp", live.keys_dir, log=log)
     ends = [o + len(m) for o, m in zip(sent.offsets, sent.messages, strict=True)]
     assert sent.offsets == (0, *ends[:-1])
-    assert load_used(live.keys_dir) == ends[-1] == sum(map(len, sent.messages))
+    assert load_used(live.keys_dir, log=log) == ends[-1] == sum(map(len, sent.messages))
     assert sent.refusal is not None
     n = len(sent.messages)
     assert f"received {n}, matched {n}" in out
@@ -39,27 +36,59 @@ def test_otp_matches_every_message_and_refuses_the_next(
     assert not any(pad[o : o + 8].hex() in out for o in sent.offsets)
 
 
-def test_otp_rerun_never_reuses_a_pad_byte(
-    live: Settings, invoke: Invoke, log: Logger, capsys: pytest.CaptureFixture[str]
+def _session_files(settings: Settings) -> tuple[bytes, bytes, bytes]:
+    """Returns the capture, the sent record and the used offset as stored."""
+    return (
+        (settings.capture_dir / "otp.jsonl").read_bytes(),
+        (settings.keys_dir / "sent-otp.json").read_bytes(),
+        (settings.keys_dir / "used.json").read_bytes(),
+    )
+
+
+def _never(*_args: object, **_kwargs: object) -> Receipt:
+    """Fails the test if alice opens a session."""
+    raise AssertionError
+
+
+def test_otp_rerun_sends_nothing_and_keeps_the_session(
+    live: Settings,
+    invoke: Invoke,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # Property: reruns without new keys only take unused bytes, and a run
-    # that cannot send leaves the capture and the sent record untouched.
+    # Property: once a session went out under this pad, every rerun exits
+    # 0, names `make keys`, dials nobody and changes no stored byte.
     invoke(live, "keys", "--seed", "3")
-    used = 0
-    for _ in range(_MAX_RUNS):
-        capture = (live.capture_dir / "otp.jsonl").read_bytes() if used else b""
-        record = (live.keys_dir / "sent-otp.json").read_bytes() if used else b""
+    assert invoke(live, "send", "otp") == 0
+    before = _session_files(live)
+    monkeypatch.setattr(send, "send_session", _never)
+    for _ in range(3):
         capsys.readouterr()
         assert invoke(live, "send", "otp") == 0
         out = capsys.readouterr().out
-        if load_used(live.keys_dir) == used:
-            break
-        # Every offset of this run lies at or past what earlier runs spent.
-        assert min(load_sent("otp", live.keys_dir, log=log).offsets) == used
-        used = load_used(live.keys_dir)
-    assert "nothing sent" in out and "make keys" in out
-    assert (live.capture_dir / "otp.jsonl").read_bytes() == capture
-    assert (live.keys_dir / "sent-otp.json").read_bytes() == record
+        assert "nothing sent" in out and "make keys" in out
+        assert _session_files(live) == before
+
+
+def test_otp_rerun_sends_nothing_even_when_message_1_would_fit(
+    live: Settings,
+    invoke: Invoke,
+    log: Logger,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: on seed 8 the bytes left would hold message 1 again, and
+    # still the second run sends nothing, so the judged session survives.
+    invoke(live, "keys", "--seed", "8")
+    assert invoke(live, "send", "otp") == 0
+    first = load_sent("otp", live.keys_dir, log=log).messages[0]
+    assert STRICT_PAD_BYTES - load_used(live.keys_dir, log=log) >= len(first)
+    before = _session_files(live)
+    monkeypatch.setattr(send, "send_session", _never)
+    capsys.readouterr()
+    assert invoke(live, "send", "otp") == 0
+    assert "nothing sent" in capsys.readouterr().out
+    assert _session_files(live) == before
 
 
 def test_otp_on_a_spent_pad_opens_no_session(
@@ -68,19 +97,14 @@ def test_otp_on_a_spent_pad_opens_no_session(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # Property: with no room for one message, alice never dials the wire.
+    # Property: with the whole pad spent, alice never dials the wire.
     invoke(settings, "keys", "--seed", "3")
     (settings.keys_dir / "used.json").write_text(f'{{"used": {STRICT_PAD_BYTES}}}')
-
-    def never(*_args: object, **_kwargs: object) -> Receipt:
-        """Fails the test if alice opens a session."""
-        raise AssertionError
-
-    monkeypatch.setattr(send, "send_session", never)
+    monkeypatch.setattr(send, "send_session", _never)
     capsys.readouterr()
     assert invoke(settings, "send", "otp") == 0
     out = capsys.readouterr().out
-    assert "only 0 are left" in out
+    assert f"{STRICT_PAD_BYTES} of {STRICT_PAD_BYTES} bytes used, 0 left" in out
     assert not (settings.keys_dir / "sent-otp.json").exists()
 
 
@@ -93,7 +117,7 @@ def test_otp_with_an_offset_past_the_pad_never_says_negative(
     capsys.readouterr()
     assert invoke(settings, "send", "otp") == 0
     out = capsys.readouterr().out
-    assert "only 0 are left" in out and "0 left" in out
+    assert "bytes used, 0 left" in out
     assert "-5" not in out
 
 

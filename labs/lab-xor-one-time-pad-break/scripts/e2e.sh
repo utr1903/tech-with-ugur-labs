@@ -147,16 +147,21 @@ fi
 REPEATABLE="yes"
 echo "The findings are identical after rerunning every break."
 
-# Why: the pad of seed 5 is nearly spent, so a second `make otp` must
-# not send a message under pad bytes already used. It still exits 0 (a
-# refusal is the lecture's point, not an error), prints the refusal, and
-# must leave the session the verifier judges intact.
+# Why: a pad carries one session, so a second `make otp` must send
+# nothing and seal nothing. It still exits 0 (a refusal is the lecture's
+# point, not an error), and both refusals are checked on their own:
+# alice's "nothing sent" and the vault's "already sealed". The session
+# the verifier judges must stay intact.
 CURRENT_SEED="${LAST_SEED} (second otp)"
 CURRENT_STEP="make otp (second run) must refuse"
 second=$(make otp)
 echo "$second"
-if ! grep -q "a pad byte is never reused" <<<"$second"; then
-  echo "The second run of the one-time pad did not print the refusal."
+if ! grep -q "nothing sent" <<<"$second"; then
+  echo "On the second run of the one-time pad alice did not refuse to send."
+  exit 1
+fi
+if ! grep -q "already sealed" <<<"$second"; then
+  echo "On the second run of the one-time pad the vault did not refuse to seal."
   exit 1
 fi
 run_step verify

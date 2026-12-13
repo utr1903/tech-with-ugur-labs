@@ -39,7 +39,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     log.info("Sealing...", target=target)
     # A pad seals once: sealing again would put a second plaintext, if the
     # folder changed, under the same pad bytes (step 4's mistake).
-    if already_sealed(target, settings):
+    if already_sealed(target, settings, log=log):
         write_line(
             "disk-otp.img is already sealed under this pad and stays as it is: "
             "a pad byte is never reused (run `make keys` for a new pad)."
@@ -61,4 +61,4 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
             width=22,
         )
     # Recorded after the image is written, so a failed seal can be retried.
-    record_sealed(target, settings)
+    record_sealed(target, settings, log=log)

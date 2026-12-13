@@ -19,7 +19,7 @@ def test_keys_command_stores_pads_and_prints_only_sizes(
     assert invoke(settings, "keys", "--seed", "5") == 0
     out = capsys.readouterr().out
     assert load_scenario(settings.keys_dir, log=log) == draw_scenario(5)
-    assert load_used(settings.keys_dir) == 0
+    assert load_used(settings.keys_dir, log=log) == 0
     for name in PAD_NAMES:
         pad = load_pad(name, settings.keys_dir, log=log)
         assert f"{name}" in out and f"{len(pad)} bytes" in out

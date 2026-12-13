@@ -48,10 +48,10 @@ keys: check-up ## Start a clean slate and draw every pad (scenario from SEED, de
 
 # Why: the control comes first. Every message takes pad bytes never
 # used before, so when the pad runs out alice refuses the next message
-# instead of reusing a byte; running it again without `make keys`
-# sends only what still fits, or nothing. The disk half follows: the
-# vault seals the sample folder under a pad as long as itself, then
-# opens it again and compares a SHA-256 per file.
+# instead of reusing a byte. A pad carries one session: running this
+# again without `make keys` sends nothing and seals nothing. The disk
+# half follows: the vault seals the sample folder under a pad as long as
+# itself, then opens it again and compares a SHA-256 per file.
 otp: check-up ## Send messages under a one-time pad, then seal and open the disk
 	$(COMPOSE) run --rm alice app send otp
 	$(COMPOSE) run --rm vault app seal otp

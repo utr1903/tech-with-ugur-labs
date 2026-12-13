@@ -50,7 +50,7 @@ class Evidence:
     @cached_property
     def used(self) -> int:
         """How many bytes of the strict wire pad alice marked as spent."""
-        return load_used(self._settings.keys_dir)
+        return load_used(self._settings.keys_dir, log=self._log)
 
     @cached_property
     def addition(self) -> bytes:

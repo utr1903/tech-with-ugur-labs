@@ -101,32 +101,64 @@ def load_scenario(directory: Path, *, log: Logger) -> Scenario:
         return scenario
 
 
-def load_used(directory: Path) -> int:
+def load_used(directory: Path, *, log: Logger) -> int:
     """Returns how many bytes of the strict pad are spent; 0 if never written."""
     path = directory / _USED_FILE
     # No file yet means no byte has been used.
     if not path.is_file():
         return 0
-    return int_field(read_json(path, "keys"), "used", path.name, "keys")
+    try:
+        log.info("Loading used offset...", path=str(path))
+        used = int_field(read_json(path, "keys"), "used", path.name, "keys")
+    except Exception:
+        log.exception("Loading used offset failed.", path=str(path))
+        raise
+    else:
+        log.info("Loading used offset succeeded.", path=str(path), used=used)
+        return used
 
 
-def save_used(used: int, directory: Path) -> None:
+def save_used(used: int, directory: Path, *, log: Logger) -> None:
     """Persists the spent offset so a rerun can never reuse a pad byte."""
-    # Atomic, because this offset is the only guard against reusing a pad
-    # byte: a half-written file would lose it.
-    write_json_atomic(directory / _USED_FILE, {"used": used})
+    path = directory / _USED_FILE
+    try:
+        log.info("Saving used offset...", path=str(path), used=used)
+        # Atomic, because this offset is the only guard against reusing a
+        # pad byte: a half-written file would lose it.
+        write_json_atomic(path, {"used": used})
+    except Exception:
+        log.exception("Saving used offset failed.", path=str(path), used=used)
+        raise
+    else:
+        log.info("Saving used offset succeeded.", path=str(path))
 
 
-def load_draw(directory: Path) -> int:
+def load_draw(directory: Path, *, log: Logger) -> int:
     """Returns which drawing of the pads this is, counting from 1; 0 if none."""
     path = directory / _DRAW_FILE
     # No file yet means the pads were never drawn here.
     if not path.is_file():
         return 0
-    return int_field(read_json(path, "keys"), "draw", path.name, "keys")
+    try:
+        log.info("Loading draw...", path=str(path))
+        draw = int_field(read_json(path, "keys"), "draw", path.name, "keys")
+    except Exception:
+        log.exception("Loading draw failed.", path=str(path))
+        raise
+    else:
+        log.info("Loading draw succeeded.", path=str(path), draw=draw)
+        return draw
 
 
-def save_draw(draw: int, directory: Path) -> None:
+def save_draw(draw: int, directory: Path, *, log: Logger) -> None:
     """Persists the drawing number, so a seal can tell its pad was used."""
-    # Atomic for the same reason as the used offset: it guards a pad.
-    write_json_atomic(directory / _DRAW_FILE, {"draw": draw})
+    path = directory / _DRAW_FILE
+    try:
+        log.info("Saving draw...", path=str(path), draw=draw)
+        # Atomic for the same reason as the used offset: it guards a pad.
+        write_json_atomic(path, {"draw": draw})
+    except Exception:
+        log.exception("Saving draw failed.", path=str(path), draw=draw)
+        raise
+    else:
+        log.info("Saving draw succeeded.", path=str(path))
