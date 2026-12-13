@@ -22,7 +22,7 @@ class ColumnSolution:
     plaintexts: tuple[bytes, ...]
 
 
-def _best_pad_byte(column: bytes, model: ByteModel) -> int:
+def best_pad_byte(column: bytes, model: ByteModel) -> int:
     """Returns the pad byte that makes `column` read most like English."""
     log_prob = model.log_prob
     first = column[0]
@@ -48,7 +48,7 @@ def solve_columns(ciphertexts: Sequence[bytes], model: ByteModel) -> ColumnSolut
     for j in range(width):
         # Column j: byte j of every message long enough to have one.
         column = bytes(c[j] for c in ciphertexts if len(c) > j)
-        pad.append(_best_pad_byte(column, model))
+        pad.append(best_pad_byte(column, model))
     # m_i = c_i XOR pad: the guessed pad opens every message at once.
     plaintexts = tuple(
         bytes(b ^ k for b, k in zip(c, pad, strict=False)) for c in ciphertexts

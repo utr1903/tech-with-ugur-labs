@@ -11,9 +11,11 @@ from app.attacks.findings import (
     TARGETS,
     ColumnFinding,
     CribFinding,
+    DiskFinding,
     read_finding,
     write_finding,
 )
+from app.attacks.snapshot_diff import SnapshotFinding
 from app.errors import AttackError
 from app.logging_setup import Logger
 
@@ -62,3 +64,20 @@ def test_damaged_and_unknown_findings_are_refused(tmp_path: Path, log: Logger) -
     with pytest.raises(AttackError, match="not a cribdrag finding"):
         write_finding("cribdrag", ColumnFinding((b"a",)), tmp_path, log=log)
     assert "restart" in TARGETS
+
+
+def test_a_snapshot_finding_round_trips(tmp_path: Path, log: Logger) -> None:
+    # Property: sector numbers, the name and every content byte survive.
+    finding = SnapshotFinding((47, 48), "new-entry.txt", b"note\n\x00\xff")
+    write_finding("snapshot", finding, tmp_path, log=log)
+    assert read_finding("snapshot", tmp_path, log=log) == finding
+
+
+@pytest.mark.parametrize("padding_key", [b"\x01\x02\x03", None])
+def test_a_disk_finding_round_trips(
+    tmp_path: Path, log: Logger, padding_key: bytes | None
+) -> None:
+    # Property: both keys come back, and a missing padding key stays missing.
+    finding = DiskFinding(3, True, b"\x01\x02\x03", padding_key)
+    write_finding("disk", finding, tmp_path, log=log)
+    assert read_finding("disk", tmp_path, log=log) == finding

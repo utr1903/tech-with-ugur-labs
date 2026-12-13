@@ -20,7 +20,7 @@ CRIB ?= $(space)Elizabeth$(space)
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys otp proof restart break-cribdrag break-restart cribdrag snapshot disk test clean
+.PHONY: help up check-up keys otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -99,12 +99,27 @@ snapshot: check-up ## Seal two snapshots of the folder under one pad, then open 
 	$(COMPOSE) run --rm vault app seal snapshot
 	$(COMPOSE) run --rm vault app open snapshot
 
+# Why: eve's third attack. She XORs the two snapshots: the pad cancels,
+# and where the first one held zero padding the difference is the new
+# file itself, header and all. She holds no key, only the two images
+# (mounted read-only).
+break-snapshot: check-up ## Eve reads the added file from the two snapshots
+	$(COMPOSE) run --rm eve app break snapshot
+
 # Why: the last shortcut. A short key is cycled over every sector, so
 # the same key bytes meet the archive again and again; opening it shows
 # the disk still works, which is exactly why this mistake is easy to make.
 disk: check-up ## Seal the folder under a short repeating key, then open it
 	$(COMPOSE) run --rm vault app seal repeat
 	$(COMPOSE) run --rm vault app open repeat
+
+# Why: eve's last attack, by two routes that never share a step. One
+# measures Hamming distances between the image and itself to find the
+# key length, then scores each key byte against English; the other reads
+# the key straight off the archive's zero padding. If both print the
+# same key, the disk is open. Only the read-only image reaches her.
+break-disk: check-up ## Eve finds the repeating key from statistics and from the padding
+	$(COMPOSE) run --rm eve app break disk
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

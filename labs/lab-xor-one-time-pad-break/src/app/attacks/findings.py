@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from app.attacks.cribdrag import Placement
+from app.attacks.snapshot_diff import SnapshotFinding
 from app.errors import AttackError
 from app.logging_setup import Logger
 
@@ -36,8 +37,19 @@ class ColumnFinding:
     plaintexts: tuple[bytes, ...]
 
 
+@dataclass(frozen=True)
+class DiskFinding:
+    """The key length and the key, from the statistics and from the padding."""
+
+    length: int
+    confident: bool
+    key: bytes
+    # None when the last sector shows no short period.
+    padding_key: bytes | None
+
+
 # The union of every finding; later steps add theirs here.
-type Finding = CribFinding | ColumnFinding
+type Finding = CribFinding | ColumnFinding | SnapshotFinding | DiskFinding
 
 
 def _path(target: str, directory: Path) -> Path:
@@ -83,6 +95,20 @@ def _encode(target: str, finding: Finding) -> dict[str, Any]:
         return {"placements": [_encode_placement(p) for p in finding.placements]}
     if target == "restart" and isinstance(finding, ColumnFinding):
         return {"plaintexts": [m.hex() for m in finding.plaintexts]}
+    if target == "snapshot" and isinstance(finding, SnapshotFinding):
+        return {
+            "changed_sectors": list(finding.changed_sectors),
+            "content": finding.content.hex(),
+            "name": finding.name,
+        }
+    if target == "disk" and isinstance(finding, DiskFinding):
+        padding = None if finding.padding_key is None else finding.padding_key.hex()
+        return {
+            "confident": finding.confident,
+            "key": finding.key.hex(),
+            "length": finding.length,
+            "padding_key": padding,
+        }
     raise AttackError(f"a {type(finding).__name__} is not a {target} finding")
 
 
@@ -92,6 +118,20 @@ def _decode(target: str, payload: dict[str, Any]) -> Finding:
         return CribFinding(tuple(_decode_placement(p) for p in payload["placements"]))
     if target == "restart":
         return ColumnFinding(tuple(bytes.fromhex(m) for m in payload["plaintexts"]))
+    if target == "snapshot":
+        return SnapshotFinding(
+            tuple(int(n) for n in payload["changed_sectors"]),
+            str(payload["name"]),
+            bytes.fromhex(payload["content"]),
+        )
+    if target == "disk":
+        padding = payload["padding_key"]
+        return DiskFinding(
+            int(payload["length"]),
+            bool(payload["confident"]),
+            bytes.fromhex(payload["key"]),
+            None if padding is None else bytes.fromhex(padding),
+        )
     raise AttackError(f"no {target} finding is stored yet")
 
 

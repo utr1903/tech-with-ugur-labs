@@ -132,6 +132,10 @@ def test_the_attacks_never_import_the_key_store() -> None:
         *app.glob("commands/break*.py"),
         app / "commands" / "cribdrag.py",
     ]
-    sources = [f for f in files if not f.name.endswith("_test.py")]
+    # Test support (tests and conftest files) may use the truth; Eve may not.
+    sources = [
+        f for f in files if not f.name.endswith("_test.py") and f.name != "conftest.py"
+    ]
     assert sources
     assert all("app.keys" not in f.read_text() for f in sources)
+    assert any(f.name == "break_disk.py" for f in sources)
