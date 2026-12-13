@@ -10,8 +10,12 @@ from app.errors import AttackError
 from app.secrecy.counting import (
     EVEN_KEYS,
     UNIFORM_KEYS,
+    boosted,
     check_perfect_secrecy,
+    cipher_probability,
+    posterior,
     prior_from_counts,
+    ruled_out,
     two_byte_consistent,
 )
 from app.stats.english import English
@@ -66,7 +70,8 @@ def test_corpus_prior_under_both_key_spaces(english: English) -> None:
     uniform = check_perfect_secrecy(prior, UNIFORM_KEYS)
     assert uniform.equal == uniform.pairs == 65536
     restricted = check_perfect_secrecy(prior, EVEN_KEYS)
-    unseen = sum(1 for p in prior if p == 0)
+    unseen = sum(1 for count in english.bytes_model.counts if count == 0)
+    assert unseen > 0
     assert restricted.equal == 256 * unseen
 
 
@@ -74,3 +79,44 @@ def test_corpus_prior_under_both_key_spaces(english: English) -> None:
 def test_two_bytes_leave_256_messages_possible(ciphertext: tuple[int, int]) -> None:
     # Property: of 65,536 two-byte messages exactly 256 map to any ciphertext.
     assert two_byte_consistent(ciphertext) == 256
+
+
+def test_uniform_key_makes_every_ciphertext_equally_likely() -> None:
+    # Property: Pr[C = c] = 1/256 for every c under the uniform key.
+    assert {cipher_probability(SKEWED, UNIFORM_KEYS, c) for c in range(256)} == {
+        Fraction(1, 256)
+    }
+
+
+def test_posterior_matches_bayes_by_hand() -> None:
+    # Property: Pr[M = m | C = c] = Pr[M = m] Pr[K = m XOR c] / Pr[C = c].
+    prior = prior_from_counts(tuple([1, 3] + [0] * 254))
+    # Keys {0, 1}: c = 1 comes from m = 1 (k = 0) or m = 0 (k = 1).
+    assert posterior(prior, (0, 1), 1, 1) == Fraction(3, 4)
+    assert posterior(prior, (0, 1), 0, 1) == Fraction(1, 4)
+    assert posterior(prior, UNIFORM_KEYS, 1, 7) == prior[1]
+
+
+def test_posterior_of_an_impossible_ciphertext_is_refused() -> None:
+    # Property: with Pr[C = c] = 0 there is nothing to divide by.
+    prior = prior_from_counts(tuple([1] + [0] * 255))
+    with pytest.raises(AttackError):
+        posterior(prior, (0,), 5, 5)
+
+
+def test_ruled_out_and_boosted_split_the_messages() -> None:
+    # Property: under even keys, m XOR c odd is ruled out, even is boosted.
+    assert ruled_out(SKEWED, EVEN_KEYS, 0) == tuple(range(1, 256, 2))
+    assert boosted(SKEWED, EVEN_KEYS, 0) == tuple(range(0, 256, 2))
+
+
+def test_bad_inputs_are_refused() -> None:
+    # Property: wrong-sized priors and empty or out-of-range keys are named failures.
+    with pytest.raises(AttackError):
+        check_perfect_secrecy(SKEWED[:10], UNIFORM_KEYS)
+    with pytest.raises(AttackError):
+        check_perfect_secrecy(SKEWED, ())
+    with pytest.raises(AttackError):
+        check_perfect_secrecy(SKEWED, (0, 256))
+    with pytest.raises(AttackError):
+        posterior(SKEWED, (-1,), 0, 0)

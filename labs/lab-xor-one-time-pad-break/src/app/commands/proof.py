@@ -17,9 +17,12 @@ from app.secrecy.counting import (
     EVEN_KEYS,
     UNIFORM_KEYS,
     SecrecyResult,
+    boosted,
     check_perfect_secrecy,
+    cipher_probability,
     posterior,
     prior_from_counts,
+    ruled_out,
     two_byte_consistent,
 )
 from app.settings import Settings
@@ -40,18 +43,44 @@ def _fraction(value: Fraction) -> str:
     return f"{value} (= {float(value):.{DECIMALS}f})"
 
 
-def _write_witness(prior: tuple[Fraction, ...], result: SecrecyResult) -> None:
-    """Prints one pair whose posterior differs from its prior."""
-    if result.witness is None:
-        return
-    m, c = result.witness
+def _write_pair(prior: tuple[Fraction, ...], m: int, c: int, reason: str) -> None:
+    """Prints one pair with its prior, posterior and the reason they differ."""
     write_line("")
-    write_line(
-        f"Witness pair under the {len(EVEN_KEYS)} keys: "
-        f"message {m:#04x}, ciphertext {c:#04x}."
-    )
+    write_line(f"Message {m:#04x}, ciphertext {c:#04x}: {reason}")
     labelled("prior", _fraction(prior[m]), width=12)
     labelled("posterior", _fraction(posterior(prior, EVEN_KEYS, m, c)), width=12)
+
+
+def _write_restricted(prior: tuple[Fraction, ...], short: SecrecyResult) -> None:
+    """Explains the 128-key result with two witness pairs, all from the counts."""
+    if short.witness is None:
+        return
+    # The first unequal pair names the ciphertext c we look at.
+    c = short.witness[1]
+    gone = ruled_out(prior, EVEN_KEYS, c)
+    risen = boosted(prior, EVEN_KEYS, c)
+    # With the lowest key bit 0, the lowest bit of c is that of m: every
+    # message with the other lowest bit is impossible.
+    write_line("")
+    write_line(
+        f"Take the ciphertext {c:#04x}. Of the messages that could have been "
+        f"sent, {len(gone)} are now ruled out, and {len(risen)} gain probability."
+    )
+    if gone:
+        _write_pair(
+            prior,
+            gone[0],
+            c,
+            "m XOR c is odd, no key can map it to c, so the posterior is 0.",
+        )
+    if risen:
+        _write_pair(
+            prior,
+            risen[0],
+            c,
+            "m XOR c is even, and the ruled-out probability moved here, "
+            "so the posterior is above the prior.",
+        )
 
 
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
@@ -84,12 +113,21 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
         ],
     )
     write_line("")
-    write_line("With 256 keys every pair is unchanged: c tells nothing about m.")
-    write_line("With 128 keys the lowest bit of c is the lowest bit of m: it leaks.")
+    # Pr[C = c] = 1/256 for every c is what hides m under the full key.
+    chances = {cipher_probability(prior, UNIFORM_KEYS, c) for c in range(256)}
+    if len(chances) == 1:
+        write_line(
+            f"With 256 keys every ciphertext has probability {chances.pop()}, "
+            "and every pair is unchanged: c tells nothing about m."
+        )
+    # Bytes that never occur keep prior 0 and posterior 0, so they stay equal.
+    unseen = sum(1 for p in prior if p == 0)
     write_line(
-        "The pairs still equal are bytes that never occur in English: prior 0 stays 0."
+        f"With 128 keys {short.equal} of {short.pairs} pairs stay equal: "
+        f"256 x {unseen} = {256 * unseen} come from bytes that never occur "
+        f"(prior 0 stays 0), {short.equal - 256 * unseen} from elsewhere."
     )
-    _write_witness(prior, short)
+    _write_restricted(prior, short)
 
     # Two bytes under one one-byte key: the key repeats, so the count falls.
     write_line("")

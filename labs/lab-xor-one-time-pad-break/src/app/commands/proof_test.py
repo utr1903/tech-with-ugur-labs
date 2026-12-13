@@ -5,20 +5,69 @@ from __future__ import annotations
 import pytest
 
 from app.commands.invoke import Invoke
+from app.secrecy.counting import (
+    EVEN_KEYS,
+    UNIFORM_KEYS,
+    boosted,
+    check_perfect_secrecy,
+    prior_from_counts,
+    ruled_out,
+)
 from app.settings import Settings
+from app.stats.english import English
 
 
-def test_proof_prints_the_three_results(
-    capsys: pytest.CaptureFixture[str], settings: Settings, invoke: Invoke
+def test_proof_prints_the_computed_counts(
+    capsys: pytest.CaptureFixture[str],
+    settings: Settings,
+    invoke: Invoke,
+    english: English,
 ) -> None:
-    # Property: exit 0, both key spaces, the counts, the witness and the two-byte count.
+    # Property: the printed numbers are the ones the counting functions compute.
+    prior = prior_from_counts(english.bytes_model.counts)
+    short = check_perfect_secrecy(prior, EVEN_KEYS)
+    unseen = sum(1 for p in prior if p == 0)
     assert invoke(settings, "proof") == 0
     out = capsys.readouterr().out
     assert "256 keys" in out and "128 keys" in out
-    assert "65536" in out
-    assert "witness" in out.lower()
-    assert "prior" in out and "posterior" in out
+    assert f"{short.equal}" in out and f"256 x {unseen} = {256 * unseen}" in out
+    assert "probability 1/256" in out
     assert "256 of 65536" in out
+
+
+def test_proof_prints_both_witness_pairs(
+    capsys: pytest.CaptureFixture[str],
+    settings: Settings,
+    invoke: Invoke,
+    english: English,
+) -> None:
+    # Property: one ruled-out pair (posterior 0) and one boosted pair are shown.
+    prior = prior_from_counts(english.bytes_model.counts)
+    witness = check_perfect_secrecy(prior, EVEN_KEYS).witness
+    assert witness is not None
+    c = witness[1]
+    gone = ruled_out(prior, EVEN_KEYS, c)
+    risen = boosted(prior, EVEN_KEYS, c)
+    invoke(settings, "proof")
+    out = capsys.readouterr().out
+    assert f"{len(gone)} are now ruled out" in out
+    assert f"Message {gone[0]:#04x}, ciphertext {c:#04x}" in out
+    assert f"Message {risen[0]:#04x}, ciphertext {c:#04x}" in out
+    assert "posterior   0 (= 0.00000000)" in out
+
+
+def test_full_key_counts_match_the_table(
+    capsys: pytest.CaptureFixture[str],
+    settings: Settings,
+    invoke: Invoke,
+    english: English,
+) -> None:
+    # Property: under 256 keys the table reports every pair equal.
+    prior = prior_from_counts(english.bytes_model.counts)
+    full = check_perfect_secrecy(prior, UNIFORM_KEYS)
+    invoke(settings, "proof")
+    row = next(ln for ln in capsys.readouterr().out.splitlines() if "all 8 bits" in ln)
+    assert row.split()[-2:] == [str(full.pairs), str(full.equal)]
 
 
 def test_proof_output_is_deterministic(

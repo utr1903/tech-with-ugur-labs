@@ -51,6 +51,7 @@ def take_restart(pad: bytes, length: int) -> Take:
 
 def take_repeat(key: bytes, length: int) -> Take:
     """Cycles the short `key` from its first byte up to `length` bytes."""
+    # A negative length would build a wrong, empty key without a word.
     if length < 0:
         raise CipherError("the length cannot be negative")
     # key_i = key[i mod len(key)]; a short key is stretched, not extended.

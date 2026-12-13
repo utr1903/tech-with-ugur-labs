@@ -44,18 +44,61 @@ def prior_from_counts(counts: Sequence[int]) -> tuple[Fraction, ...]:
     return tuple(Fraction(c, total) for c in counts)
 
 
+def _validate(prior: Sequence[Fraction], keys: Sequence[int]) -> None:
+    """Refuses a prior or key space the counting is not defined for."""
+    if len(prior) != SYMBOLS:
+        raise AttackError("the prior needs exactly 256 entries")
+    if not keys or any(not 0 <= k < SYMBOLS for k in keys):
+        raise AttackError("the keys must be a non-empty list of values 0 to 255")
+
+
+def _cipher_probability(
+    prior: Sequence[Fraction], allowed: frozenset[int], c: int
+) -> Fraction:
+    """Computes Pr[C = c] for a key drawn uniformly from `allowed`."""
+    # Pr[C = c] = sum over m of Pr[M = m] * Pr[K = m XOR c], where
+    # Pr[K = k] = 1 / |K| on the allowed keys.
+    total = sum((prior[m] for m in range(SYMBOLS) if m ^ c in allowed), Fraction(0))
+    return total / len(allowed)
+
+
+def _joint(
+    prior: Sequence[Fraction], allowed: frozenset[int], m: int, c: int
+) -> Fraction:
+    """Computes Pr[M = m, C = c] = Pr[M = m] * Pr[K = m XOR c]."""
+    return prior[m] / len(allowed) if m ^ c in allowed else Fraction(0)
+
+
+def cipher_probability(
+    prior: Sequence[Fraction], keys: Sequence[int], c: int
+) -> Fraction:
+    """Returns Pr[C = c] when the key is uniform on `keys`."""
+    _validate(prior, keys)
+    return _cipher_probability(prior, frozenset(keys), c)
+
+
+def posterior(
+    prior: Sequence[Fraction], keys: Sequence[int], m: int, c: int
+) -> Fraction:
+    """Returns Pr[M = m | C = c], refusing a ciphertext that cannot occur."""
+    _validate(prior, keys)
+    allowed = frozenset(keys)
+    p_cipher = _cipher_probability(prior, allowed, c)
+    # Bayes needs a division by Pr[C = c], so it must be above zero.
+    if p_cipher == 0:
+        raise AttackError(f"the ciphertext {c} cannot occur, so it has no posterior")
+    # Pr[M = m | C = c] = Pr[M = m, C = c] / Pr[C = c]
+    return _joint(prior, allowed, m, c) / p_cipher
+
+
 def check_perfect_secrecy(
     prior: Sequence[Fraction], keys: Sequence[int]
 ) -> SecrecyResult:
     """Counts the pairs (m, c) where seeing c leaves the prior of m unchanged."""
+    _validate(prior, keys)
     allowed = frozenset(keys)
-    # Pr[C = c] = sum over m of Pr[M = m] * Pr[K = m XOR c], with
-    # Pr[K = k] = 1 / |K| on the allowed keys; once per c, not per pair.
-    p_cipher = [
-        sum((prior[m] for m in range(SYMBOLS) if m ^ c in allowed), Fraction(0))
-        / len(allowed)
-        for c in range(SYMBOLS)
-    ]
+    # Pr[C = c] once per c, not once per pair.
+    p_cipher = [_cipher_probability(prior, allowed, c) for c in range(SYMBOLS)]
     pairs = equal = 0
     witness: tuple[int, int] | None = None
     for m in range(SYMBOLS):
@@ -64,27 +107,31 @@ def check_perfect_secrecy(
             if p_cipher[c] == 0:
                 continue
             pairs += 1
-            # Pr[M = m | C = c] = Pr[M = m] Pr[K = m XOR c] / Pr[C = c]
-            joint = prior[m] / len(allowed) if m ^ c in allowed else Fraction(0)
-            if joint / p_cipher[c] == prior[m]:
+            # Pr[M = m | C = c] = Pr[M = m, C = c] / Pr[C = c]
+            if _joint(prior, allowed, m, c) / p_cipher[c] == prior[m]:
                 equal += 1
             elif witness is None:
                 witness = (m, c)
     return SecrecyResult(pairs, equal, witness)
 
 
-def posterior(
-    prior: Sequence[Fraction], keys: Sequence[int], m: int, c: int
-) -> Fraction:
-    """Returns Pr[M = m | C = c] for one pair, by the same rule as the count."""
+def ruled_out(
+    prior: Sequence[Fraction], keys: Sequence[int], c: int
+) -> tuple[int, ...]:
+    """Lists the messages that could have been sent but that `c` rules out."""
+    _validate(prior, keys)
     allowed = frozenset(keys)
-    # Pr[C = c] = sum over m' of Pr[M = m'] Pr[K = m' XOR c]
-    p_cipher = sum(
-        (prior[x] for x in range(SYMBOLS) if x ^ c in allowed), Fraction(0)
-    ) / len(allowed)
-    # Pr[M = m | C = c] = Pr[M = m] Pr[K = m XOR c] / Pr[C = c]
-    joint = prior[m] / len(allowed) if m ^ c in allowed else Fraction(0)
-    return joint / p_cipher
+    # Pr[M = m] > 0 but Pr[M = m, C = c] = 0: the key space cannot map m to c.
+    return tuple(
+        m for m in range(SYMBOLS) if prior[m] > 0 and _joint(prior, allowed, m, c) == 0
+    )
+
+
+def boosted(prior: Sequence[Fraction], keys: Sequence[int], c: int) -> tuple[int, ...]:
+    """Lists the messages whose posterior given `c` is above their prior."""
+    # Pr[M = m | C = c] > Pr[M = m]: the mass of the ruled-out messages
+    # moved onto the messages that remain.
+    return tuple(m for m in range(SYMBOLS) if posterior(prior, keys, m, c) > prior[m])
 
 
 def two_byte_consistent(ciphertext: tuple[int, int]) -> int:

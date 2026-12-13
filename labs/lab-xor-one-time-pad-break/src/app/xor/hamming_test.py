@@ -11,6 +11,7 @@ from app.xor.hamming import hamming, weight
 def test_weight_counts_set_bits() -> None:
     # Property: wt(0x00) = 0, wt(0xFF) = 8, wt(0xFF 0x05) = 10.
     assert weight(b"\x00") == 0
+    assert weight(b"\xff") == 8
     assert weight(b"\xff\x05") == 10
 
 
