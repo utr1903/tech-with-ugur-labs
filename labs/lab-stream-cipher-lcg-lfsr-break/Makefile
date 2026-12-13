@@ -72,10 +72,14 @@ lfsr: check-up ## Send messages under an LFSR of secret length, taps and state
 break-lfsr: ## Eve rebuilds the LFSR from the header with Berlekamp-Massey
 	$(NOT_BUILT)
 
-# Why: step 4, the folder sealed once under each generator, one
-# keystream over the whole image, then opened again.
-disk: ## Seal the folder under the LCG and under the LFSR, then open both
-	$(NOT_BUILT)
+# Why: step 4, the folder packed into one tar archive and sealed once
+# under each generator. One keystream runs over the whole image from its
+# first byte, and `open` then decrypts each image and checks every file
+# against the sample folder. Sealing twice under the same keys is refused
+# (a keystream is used once); `make keys` draws new ones.
+disk: check-up ## Seal the folder under the LCG and under the LFSR, then open both
+	$(COMPOSE) run --rm vault app seal disk
+	$(COMPOSE) run --rm vault app open disk
 
 # Why: eve reads the keystream off the zero blocks at the end of each
 # image and runs the generator backwards to the first byte.
@@ -89,9 +93,14 @@ theory: check-up ## Count and measure what the attacks rely on
 	$(COMPOSE) run --rm eve app theory
 
 # Why: step 6, the same channel under a hash-counter keystream, the
-# control that the two solvers are aimed at later. This is its wire half.
-control: check-up ## Send messages under a hash-counter keystream
+# control that the two solvers are aimed at later. It runs the wire half
+# first, then the disk half: the same folder sealed under the
+# hash-counter keystream and opened again, so the control is held to
+# exactly the checks the two generators were.
+control: check-up ## Send messages and seal the folder under a hash-counter keystream
 	$(COMPOSE) run --rm alice app send control
+	$(COMPOSE) run --rm vault app seal control
+	$(COMPOSE) run --rm vault app open control
 
 # Why: both solvers run against the control and print what they produced.
 break-control: ## Eve aims both solvers at the hash-counter keystream

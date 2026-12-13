@@ -19,6 +19,14 @@ IMAGE_NAMES = {
     "control": "disk-control.img",
 }
 
+# The key each image is sealed under; "lcg-disk" is the secret-modulus LCG,
+# the harder of the two LCGs.
+IMAGE_KEYS = {
+    "lcg": "lcg-disk",
+    "lfsr": "lfsr-disk",
+    "control": "control-disk",
+}
+
 # The `make` step that writes each image, for the message of a missing one.
 _STEPS = {
     "lcg": "disk",

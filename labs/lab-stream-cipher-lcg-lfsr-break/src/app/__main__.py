@@ -9,7 +9,8 @@ import argparse
 import sys
 from types import ModuleType
 
-from app.commands import check_isolation, keys, listen, relay, send, theory
+from app.commands import check_isolation, keys, listen, relay, seal, send, theory
+from app.commands import open as open_command
 from app.errors import LabError
 from app.logging_setup import configure_logging, install_global_error_handlers
 from app.output import write_line
@@ -24,6 +25,8 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     listen,
     relay,
     send,
+    seal,
+    open_command,
     check_isolation,
     theory,
 )

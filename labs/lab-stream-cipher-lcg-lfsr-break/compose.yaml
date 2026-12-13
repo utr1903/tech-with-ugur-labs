@@ -76,18 +76,24 @@ services:
       # Read-only: the book her message bodies are cut from.
       - ./corpus/messages.txt:/app/corpus/messages.txt:ro
 
-  # The vault, which seals a folder into encrypted disk images.
+  # The vault, which seals a folder into encrypted disk images: the
+  # folder is packed into one tar archive and XORed with a single
+  # keystream from its first byte, and `open` undoes it and checks every
+  # file. It also keeps the seal record beside the images.
   vault:
     <<: *app
     profiles: ["steps"]
     # Needs no network: it only reads keys and files and writes images.
     network_mode: none
     volumes:
-      # Read-only: the vault uses the keys but never changes them.
+      # Read-only: the vault reads the generator keys (and the draw
+      # number the seal record compares against) but never changes them.
       - keys:/app/keys:ro
-      # Read-write: where the sealed images are written.
+      # Read-write: where the sealed images and the seal record are
+      # written; eve mounts the same volume read-only.
       - disk:/app/disk
-      # Read-only: the folder to seal is only ever read.
+      # Read-only: the folder to seal, and the truth `open` compares
+      # every opened file with, is only ever read.
       - ./sample-folder:/app/sample-folder:ro
 
   # Eve, the attacker. She sees what a real attacker could: ciphertext
