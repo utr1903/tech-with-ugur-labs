@@ -1,0 +1,119 @@
+# Each target is one step of the lecture, run in a container; nothing
+# needs a local Python install. Run the steps in the order `make help`
+# lists them, starting with `make up`.
+
+# Why: step services live in the "steps" profile so a plain `up` starts
+# only bob and the wire; every target below runs through this prefix.
+COMPOSE := docker compose --profile steps
+
+# Why: the one number the scenario is drawn from (which messages are
+# sent, how long the LFSR is). The keys themselves never depend on it:
+# they come from the operating system's random source.
+SEED ?= 1
+
+# Why: a step whose code is not in the lab yet says so plainly and
+# fails, so nothing downstream mistakes it for a step that ran.
+NOT_BUILT := @echo "This step is not built yet."; exit 1
+
+.DEFAULT_GOAL := help
+.PHONY: help up check-up keys lcg break-lcg lcg-secret break-lcg-secret lfsr break-lfsr disk break-disk theory control break-control verify report isolation e2e test clean
+
+# Why: a reader who types `make` should see the steps in lecture order.
+help: ## List the lecture steps in order
+	@grep -E '^[[:alnum:]-]+:.*## ' $(MAKEFILE_LIST) | grep -v '^help' | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
+
+# Why: builds the one shared image and starts bob and the wire, which
+# every later step talks to. Run it once, before anything else.
+up: ## Build the lab image and start bob and the wire
+	docker compose up -d --build --wait
+
+# Why: without the image a step would die with a Docker message that
+# does not say what to do; this names the step instead.
+check-up:
+	@docker image inspect stream-cipher-lcg-lfsr:local >/dev/null 2>&1 || \
+		{ echo "The lab is not built: run \`make up\` first."; exit 1; }
+
+# Why: new keys mean a new session. Every volume is cleared first, so
+# nothing from an earlier run can be mistaken for this one.
+keys: ## Start a clean slate and draw every generator key (scenario from SEED, default 1)
+	$(NOT_BUILT)
+
+# Why: step 1, the LCG with the public modulus 2^32 on the wire.
+lcg: ## Send messages under an LCG with the public modulus 2^32
+	$(NOT_BUILT)
+
+# Why: eve solves the multiplier and increment from the header of the
+# first message, then reads every other message.
+break-lcg: ## Eve rebuilds the LCG from one known header and reads the rest
+	$(NOT_BUILT)
+
+# Why: step 2, the same channel with the modulus kept secret too.
+lcg-secret: ## Send messages under an LCG with a secret modulus
+	$(NOT_BUILT)
+
+# Why: eve finds the modulus with a gcd first, then solves as in step 1.
+break-lcg-secret: ## Eve finds the secret modulus with a gcd, then the rest
+	$(NOT_BUILT)
+
+# Why: step 3, an LFSR of secret length, taps and state on the wire.
+lfsr: ## Send messages under an LFSR of secret length, taps and state
+	$(NOT_BUILT)
+
+# Why: Berlekamp-Massey gives eve the length, taps and state at once.
+break-lfsr: ## Eve rebuilds the LFSR from the header with Berlekamp-Massey
+	$(NOT_BUILT)
+
+# Why: step 4, the folder sealed once under each generator, one
+# keystream over the whole image, then opened again.
+disk: ## Seal the folder under the LCG and under the LFSR, then open both
+	$(NOT_BUILT)
+
+# Why: eve reads the keystream off the zero blocks at the end of each
+# image and runs the generator backwards to the first byte.
+break-disk: ## Eve reads the keystream at the end of each image and runs it backwards
+	$(NOT_BUILT)
+
+# Why: step 5, exact counting that backs the attacks with theory.
+theory: ## Count and measure what the attacks rely on
+	$(NOT_BUILT)
+
+# Why: step 6, the same channel and image under a hash-counter keystream.
+control: ## Send messages and seal the folder under a hash-counter keystream
+	$(NOT_BUILT)
+
+# Why: both solvers run against the control and print what they produced.
+break-control: ## Eve aims both solvers at the hash-counter keystream
+	$(NOT_BUILT)
+
+# Why: Eve cannot tell whether she succeeded; the verifier, the one role
+# that holds both the real keys and her findings, judges every break.
+verify: ## Judge every break against the real keys and check the theory
+	$(NOT_BUILT)
+
+# Why: the closing measurement, a plot and a table in ./output.
+report: ## Plot linear complexity profiles and tabulate recovery against known bytes
+	$(NOT_BUILT)
+
+# Why: Eve is only fair if she really sees nothing but ciphertext; this
+# audits the rendered Compose file for any key, plaintext, seed or
+# network she could reach.
+isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
+	$(COMPOSE) config --format json | $(COMPOSE) run --rm -T verifier app check-isolation
+
+# Why: one command that walks the whole lecture on five seeds and fails
+# loudly if any step, break, check or wall does not hold.
+e2e: ## Run every step on five seeds and verify them
+	$(NOT_BUILT)
+
+# Why: the whole quality gate (lint, format, types, dependencies, tests)
+# in a container; --build keeps the image current.
+test: ## Run the quality gate
+	$(COMPOSE) run --rm --build test
+
+# Why: a clean slate between walks, so one never leaks into the next.
+# --rmi all also removes both lab images, the one `make up` builds
+# (stream-cipher-lcg-lfsr:local) and the one `make test` builds
+# (stream-cipher-lcg-lfsr-test); an image that is already gone is skipped.
+clean: ## Stop the lab; delete its volumes, output and both lab images
+	docker compose --profile steps down --volumes --remove-orphans --rmi all
+	find output -mindepth 1 ! -name .gitkeep -delete

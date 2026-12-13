@@ -1,0 +1,15 @@
+.venv/
+output/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.git/
+.env
+.env.*
+# The book Alice and Bob encrypt never enters an image; the roles that
+# need it mount it at run time instead.
+corpus/messages.txt
+# The plaintext files the vault seals stay out of every image too; the
+# vault and the verifier mount the folder at run time instead.
+sample-folder/
