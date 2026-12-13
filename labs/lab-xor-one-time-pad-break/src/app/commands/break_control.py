@@ -127,8 +127,8 @@ def _show_summary(disk: DiskFinding) -> None:
             disk.padding_key is None,
         ),
     )
-    empty = [empty for empty, _, is_empty in checks if is_empty]
-    found = [found for _, found, is_empty in checks if not is_empty]
+    empty = [what for what, _, is_empty in checks if is_empty]
+    found = [what for _, what, is_empty in checks if not is_empty]
     write_line(
         f"{len(empty)} of 2 checks Eve can evaluate came out empty"
         + (f": {'; '.join(empty)}." if empty else ".")

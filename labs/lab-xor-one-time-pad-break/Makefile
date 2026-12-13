@@ -93,7 +93,11 @@ break-restart: check-up ## Eve solves all restarted messages column by column
 # in double quotes inside the single quotes: CRIB='" Elizabeth "'. The
 # recipe removes that one pair of quotes, then hands the phrase to the
 # program in one quoted argument, so inner spaces survive and a leading
-# dash is not read as an option.
+# dash is not read as an option. The default phrase above is hardcoded:
+# it must match a phrase of the lab's list (CRIBS in src/app/tuning.py;
+# the default adds a trailing space to the first one), or the drag may
+# find nothing. A literal $$ in a phrase must be written $$$$, because
+# Make reads one $$ as the start of a variable.
 export CRIB
 cribdrag: check-up ## Drag your own phrase: make cribdrag CRIB='" Elizabeth "'
 	@c="$$CRIB"; case "$$c" in \"*\") c="$${c#\"}"; c="$${c%\"}";; esac; \
@@ -146,6 +150,12 @@ isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
 # the reader to read; nothing asserts them.
 report: check-up ## Plot how much a shared pad leaks as messages are added
 	$(COMPOSE) run --rm verifier app report
+
+# Why: one command that walks the whole lecture on five seeds and fails
+# loudly if any step, break, check or wall does not hold, and that runs
+# the breaks twice to show Eve's findings are byte-identical.
+e2e: ## Run every step on five seeds and verify them (about 2 minutes)
+	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

@@ -106,7 +106,8 @@ services:
       - findings:/app/findings
     # Deliberately absent: the keys volume, ./corpus/messages.txt (the
     # plaintext source), ./sample-folder (the plaintext files),
-    # ./sample-addition (the added note) and any seed. Eve's statistics come from the image's public corpus copy.
+    # ./sample-addition (the added note) and any seed. Eve's statistics
+    # come from the image's public corpus copy.
 
   # The verifier, which compares Eve's findings with the truth. It is
   # the only role allowed to see both sides.
