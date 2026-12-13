@@ -44,7 +44,7 @@ def test_without_a_restart_capture_one_line_says_what_to_run(
     # Property: no capture gives one reader line naming `make restart`.
     assert invoke(settings, *argv) == 1
     out = capsys.readouterr().out
-    assert len(out.splitlines()) == 1
+    assert len(out.splitlines()) == 1, out
     assert "make restart" in out
 
 
@@ -121,7 +121,7 @@ def test_cribdrag_refuses_a_non_ascii_phrase_in_one_line(
     capsys.readouterr()
     assert invoke(live, "cribdrag", "--crib", "café au lait") == 1
     out = capsys.readouterr().out
-    assert len(out.splitlines()) == 1 and "ASCII" in out
+    assert len(out.splitlines()) == 1 and "ASCII" in out, out
 
 
 def test_the_attacks_never_import_the_key_store() -> None:

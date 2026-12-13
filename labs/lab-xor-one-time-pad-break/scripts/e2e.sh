@@ -53,7 +53,10 @@ finish() {
   elif [ "${E2E_KEEP:-0}" = "1" ]; then
     echo "E2E_KEEP=1: leaving the lab running."
   else
-    make clean >/dev/null 2>&1 || true
+    # A failed cleanup must not turn a passed run into a failed one, but
+    # it must not pass unnoticed either.
+    make clean >/dev/null 2>&1 ||
+      echo "Warning: \`make clean\` failed; run it again by hand."
   fi
   exit "$status"
 }

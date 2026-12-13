@@ -87,7 +87,7 @@ def test_without_the_capture_or_the_image_one_line_names_make_otp(
     capsys.readouterr()
     assert invoke(live, "break", "otp") == 1
     out = capsys.readouterr().out
-    assert len(out.splitlines()) == 1
+    assert len(out.splitlines()) == 1, out
     assert "make otp" in out
 
 

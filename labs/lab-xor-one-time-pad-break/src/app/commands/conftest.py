@@ -5,6 +5,7 @@ relay and receiver on loopback, and a way to run the whole program.
 from __future__ import annotations
 
 import dataclasses
+import logging
 import socket
 import sys
 import threading
@@ -13,6 +14,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
+import structlog
 
 from app import __main__ as entry
 from app.commands.invoke import Invoke
@@ -47,6 +49,21 @@ def settings(
     )
 
 
+def _silent_logger() -> Logger:
+    """A logger that drops every call and never touches stdout."""
+    # The servers' threads log at moments no test controls: before the
+    # program configures logging (the default setup prints to stdout),
+    # or after the test has read its captured output. Any such line would
+    # land in the output a test asserts on. This logger has no output at
+    # all (its sink, ReturnLogger, returns the line instead of printing
+    # it), so what a thread does can never reach stdout.
+    logger: Logger = structlog.wrap_logger(
+        structlog.ReturnLogger(),
+        wrapper_class=structlog.make_filtering_bound_logger(logging.CRITICAL),
+    )
+    return logger
+
+
 def _serve(
     handle: Callable[[socket.socket], None], log: Logger
 ) -> tuple[int, socket.socket]:
@@ -62,8 +79,10 @@ def _serve(
 
 
 @pytest.fixture
-def live(settings: Settings, log: Logger) -> Iterator[Settings]:
+def live(settings: Settings) -> Iterator[Settings]:
     """Settings pointing at a running relay in front of a running receiver."""
+    # One silent logger for both servers and their threads (see above).
+    log = _silent_logger()
     bob_port, bob_listener = _serve(
         partial(bob.handle_session, keys_dir=settings.keys_dir, log=log), log
     )

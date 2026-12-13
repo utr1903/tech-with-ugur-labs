@@ -29,7 +29,7 @@ def test_without_its_image_one_line_names_the_make_step(
     # Property: no image gives one reader line naming the step to run.
     assert invoke(settings, "break", target) == 1
     out = capsys.readouterr().out
-    assert len(out.splitlines()) == 1
+    assert len(out.splitlines()) == 1, out
     assert f"make {step}" in out
 
 

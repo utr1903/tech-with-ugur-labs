@@ -44,6 +44,13 @@ files = ["src"]
 python_files = ["*_test.py"]
 testpaths = ["src"]
 addopts = "--import-mode=importlib"
+# Matplotlib 3.10.0 calls pyparsing methods that pyparsing has since
+# renamed, and warns when they run. It is third-party code we cannot fix;
+# only that one message from that one package is silenced, so every
+# other warning still shows.
+filterwarnings = [
+    "ignore:'\\w+' deprecated - use '\\w+':DeprecationWarning:matplotlib",
+]
 
 [tool.deptry]
 known_first_party = ["app"]
