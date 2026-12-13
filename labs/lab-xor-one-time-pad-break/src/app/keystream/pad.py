@@ -1,8 +1,9 @@
-"""Steps 2 to 5 of the lecture: the three ways a sender takes key bytes.
+"""Steps 1, 3, 4 and 5 of the lecture: the three ways a sender takes key bytes.
 
-`strict` never reuses pad bytes (the one-time pad), `restart` begins the
-pad again for every message (the mistake of step 3) and `repeat`
-cycles a short key (the mistake of step 5).
+`strict` never reuses pad bytes (the one-time pad of step 1), `restart`
+begins the pad again for every message (the mistake of step 3, made on
+the disk in step 4) and `repeat` cycles a short key (the mistake of
+step 5).
 """
 
 from __future__ import annotations

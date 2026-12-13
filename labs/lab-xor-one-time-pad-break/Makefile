@@ -59,9 +59,10 @@ otp: check-up ## Send messages under a one-time pad, then seal and open the disk
 
 # Why: the control. Every attack of this lab, aimed at the pad used
 # properly, in eve's container: she holds only the capture and the
-# read-only image, so what she prints is all she could ever learn. The
-# decoy key shows why: the same ciphertext opens to any message.
-break-otp: check-up ## Eve tries every attack on the one-time pad, and fails
+# read-only image, so what she prints is what these attacks produced.
+# The decoy key shows the limit of any attack on c alone: the same
+# ciphertext opens to any message of its length.
+break-otp: check-up ## Eve aims every attack at the one-time pad
 	$(COMPOSE) run --rm eve app break otp
 
 # Why: perfect secrecy is shown here, by counting every case with exact
@@ -140,9 +141,9 @@ verify: check-up ## Judge every break against the real pads and check the theory
 	$(COMPOSE) run --rm verifier app verify
 
 # Why: the last measurement of the lecture. The verifier alone holds
-# the message source and the output folder, so it runs the column solve on 2 to 20 messages
-# that share one test pad and writes a plot and a table to ./output for
-# the reader to read; nothing asserts them.
+# the message source and the output folder, so it runs the column solve
+# on 2 to 20 messages that share one test pad and writes a plot and a
+# table to ./output for the reader to read; nothing asserts them.
 report: check-up ## Plot how much a shared pad leaks as messages are added
 	$(COMPOSE) run --rm verifier app report
 

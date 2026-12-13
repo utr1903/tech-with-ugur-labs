@@ -1,4 +1,4 @@
-"""Step 6 of the lecture, the decoy: a key that makes any ciphertext say anything.
+"""Step 1 of the lecture, the decoy: a key that makes any ciphertext say anything.
 
 Under a one-time pad every message of the right length is equally
 possible, so for any wished-for message m' there is a key k' that

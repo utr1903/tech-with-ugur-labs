@@ -1,6 +1,6 @@
-"""`make verify`, the control group: against the pad used properly, nothing works.
+"""`make verify`, the control group: what each attack got from the pad used properly.
 
-Step 6 of the lecture aims every attack at the one-time pad session and
+Step 1 of the lecture aims every attack at the one-time pad session and
 its disk image. Eve cannot tell whether she failed; the verifier, who
 holds the real messages and pad, can. Each function compares one part
 of her control finding with the truth.

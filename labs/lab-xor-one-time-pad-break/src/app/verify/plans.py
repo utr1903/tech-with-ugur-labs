@@ -107,7 +107,7 @@ def breaks_plan(ev: Evidence) -> Plan:
 
 
 def control_plan(ev: Evidence) -> Plan:
-    """The control rows: against the pad used properly, nothing works."""
+    """The control rows: what each attack recovered from the pad used properly."""
 
     def found() -> ControlFinding:
         """Eve's control finding."""

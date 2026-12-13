@@ -1,4 +1,4 @@
-"""Step 1 of the lecture: perfect secrecy, checked by counting every case.
+"""Step 2 of the lecture: perfect secrecy, checked by counting every case.
 
 One-byte messages with the corpus's uneven byte frequencies as prior,
 encrypted as c = m XOR k. All arithmetic is exact (`Fraction`), so
@@ -20,8 +20,8 @@ SYMBOLS = 256
 UNIFORM_KEYS: tuple[int, ...] = tuple(range(SYMBOLS))
 
 # The short key space: the lowest key bit fixed to 0, 128 keys. Fixing
-# the top bit would show nothing, as the message's top bit is already
-# known to be 0 in ASCII text.
+# the top bit instead would show almost nothing: the text is almost
+# entirely ASCII, so a message's top bit is nearly always 0 anyway.
 EVEN_KEYS: tuple[int, ...] = tuple(range(0, SYMBOLS, 2))
 
 

@@ -3,7 +3,8 @@
 Every value was measured on five different random seeds and accepted
 only if it held on all five, so the lecture demos are repeatable. Many
 were also checked on about 200 further seeds. Used by the wire and disk
-steps of the lecture (steps 3 to 5) and by the checks of `make verify`.
+steps of the lecture (steps 1 and 3 to 5) and by the checks of
+`make verify`.
 """
 
 from __future__ import annotations
@@ -36,9 +37,10 @@ UNSEEN_SHARE = 0.01
 STRICT_PAD_BYTES = 2048
 
 # Known phrases tried by the crib-drag, in this order; the first one
-# that occurs in two messages is used. Each is 9 to 15 bytes long and
-# is a name that recurs in the novel. A usable pair was found within 2
-# to 4 redraws on the five seeds and within 8 over 200 further seeds.
+# that occurs in exactly one of the first two messages is used. Each is
+# 9 to 15 bytes long and is a name that recurs in the novel. A usable
+# pair was found within 2 to 4 redraws on the five seeds and within 8
+# over 200 further seeds.
 CRIBS = (
     b" Elizabeth",
     b" Mr. Darcy",
@@ -86,8 +88,8 @@ LENGTH_MARGIN = 0.05
 # confident.
 CONFIDENT_DISTANCE = 3.3
 
-# The control (every message under its own fresh pad) must stay
-# unbreakable: the column solve may recover at most this share of bytes.
+# The control (every message under its own fresh pad) passes only if
+# the column solve recovered at most this share of bytes.
 # The highest measured was 0.027 over 200 further seeds, which is
 # chance agreement, so 0.10 is never exceeded by luck.
 CONTROL_MAX_ACCURACY = 0.10

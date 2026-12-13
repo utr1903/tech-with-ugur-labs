@@ -1,7 +1,8 @@
-"""Steps 3 and 5 of the lecture: how often each byte value occurs in prose.
+"""Steps 2, 3 and 5 of the lecture: how often each byte value occurs in prose.
 
-The column solve scores a guess by byte frequency; the repeating-key
-attack compares its Hamming distance with the one the frequencies predict.
+The proof of step 2 counts with these frequencies as its prior; the
+column solve scores a guess by byte frequency; the repeating-key attack
+compares its Hamming distance with the one the frequencies predict.
 """
 
 from __future__ import annotations

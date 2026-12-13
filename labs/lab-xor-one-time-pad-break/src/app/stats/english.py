@@ -1,7 +1,8 @@
-"""Steps 3 and 5 of the lecture: what English looks like as bytes.
+"""Steps 2, 3 and 5 of the lecture: what English looks like as bytes.
 
 Bundles the byte frequencies and the 3-gram scores of one reference
-text, the knowledge both attacks share.
+text, the knowledge both attacks share; the proof of step 2 takes its
+byte counts as the prior.
 """
 
 from __future__ import annotations

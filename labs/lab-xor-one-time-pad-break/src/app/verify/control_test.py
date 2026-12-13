@@ -1,4 +1,4 @@
-"""Checks for the control group: against the pad used properly, nothing works."""
+"""Checks for the control group: what each attack got from the pad used properly."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Step 6 of the lecture, `make break-otp`: every attack against the pad used properly.
+"""Step 1 of the lecture, `make break-otp`: every attack aimed at the pad used properly.
 
 Eve runs each attack of the lab on the one-time pad session and its disk
 image, then shows a decoy key. She reads only the capture, the image and

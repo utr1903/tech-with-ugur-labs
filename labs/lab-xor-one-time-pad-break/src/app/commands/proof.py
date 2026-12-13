@@ -1,4 +1,4 @@
-"""`make proof`: perfect secrecy, shown by counting every case.
+"""Step 2 of the lecture, `make proof`: perfect secrecy, shown by counting every case.
 
 Run as eve: pure arithmetic on the corpus byte counts, no keys and no
 messages. This step, not the running system, is where perfect secrecy

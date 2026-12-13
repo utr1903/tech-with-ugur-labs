@@ -98,8 +98,10 @@ services:
       # Read-only and safe: the capture holds ciphertext only, exactly
       # what anyone tapping the wire would see, and she cannot alter it.
       - capture:/app/capture:ro
-      # Read-only and safe: a stolen disk holds only sealed bytes, and
-      # she cannot alter the image she is attacking.
+      # Read-only and safe: a stolen disk holds only sealed bytes, plus
+      # the vault's small seal record (which drawing of the pads sealed
+      # disk-otp.img, a counter with no secret in it), and she cannot
+      # alter the image she is attacking.
       - disk:/app/disk:ro
       # Read-write and safe: her own output; it holds her guesses and
       # nothing she was not already allowed to compute from the above.
@@ -133,6 +135,9 @@ services:
   test:
     # "steps" profile: started only on request, never by a plain `up`.
     profiles: ["steps"]
+    # No network at all: the tools are baked in and run without syncing,
+    # and the tests talk to themselves over loopback only.
+    network_mode: none
     build:
       context: .
       # The dev stage carries ruff, mypy, deptry and pytest.
@@ -172,7 +177,7 @@ networks:
     internal: true
 
 volumes:
-  # Secrets: alice writes, bob and the vault read.
+  # Secrets: alice writes, bob, the vault and the verifier read.
   keys:
   # What the wire recorded; Eve reads it.
   capture:
