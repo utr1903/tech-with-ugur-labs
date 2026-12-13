@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from app.commands.render import PREVIEW_LETTERS, hex_key, preview, table
+from app.commands.render import PREVIEW_LIMIT, hex_key, preview, table
 
 
 def test_preview_cuts_long_text_and_keeps_short_text() -> None:
     # Property: only text over the limit is cut, and the cut is marked.
     assert preview("ABC") == "ABC"
-    assert preview("A" * (PREVIEW_LETTERS + 1)) == "A" * PREVIEW_LETTERS + "..."
+    assert preview("A" * (PREVIEW_LIMIT + 1)) == "A" * PREVIEW_LIMIT + "..."
 
 
 def test_hex_key_is_two_digits_per_byte() -> None:

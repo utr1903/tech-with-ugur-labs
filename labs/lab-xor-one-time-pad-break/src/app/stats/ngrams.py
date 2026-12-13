@@ -7,25 +7,26 @@ crib-dragger tell the true offset of a known phrase from a wrong one.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from app.errors import AttackError, CipherError
+from app.tuning import UNSEEN_SHARE
 
 # The alphabet is every byte value: an n-gram index is a base-256 number.
 SYMBOLS = 256
 
-# An n-gram never seen is given this share of one occurrence, so it
-# scores badly but not minus infinity.
-_UNSEEN_SHARE = 0.01
-
 
 @dataclass(frozen=True)
 class NgramModel:
-    """Log-probability of every n-gram, indexed by its base-256 number."""
+    """Log-probability of each n-gram seen, keyed by its base-256 number.
+
+    An n-gram that never occurred is not stored; it scores `floor`. At
+    order 3 a dense table would need 16.7 million slots.
+    """
 
     order: int
-    log_probabilities: tuple[float, ...]
+    log_probabilities: Mapping[int, float]
     floor: float
 
 
@@ -63,9 +64,8 @@ def _prime(symbols: Sequence[int], order: int) -> int:
 def build_ngram_model(symbols: Sequence[int], order: int) -> NgramModel:
     """Counts every window of `order` bytes and stores log-probabilities."""
     _check_windows(symbols, order)
-    # One slot per possible n-gram, 256^order of them; a count is only
-    # ever added to, so every slot must begin at zero.
-    tally = [0] * SYMBOLS**order
+    # Only n-grams that occur get a slot, so a longer order stays small.
+    tally: dict[int, int] = {}
     # 256^(order-1) is the value of the oldest byte's place in the index.
     top = SYMBOLS ** (order - 1)
     index = _prime(symbols, order)
@@ -73,15 +73,15 @@ def build_ngram_model(symbols: Sequence[int], order: int) -> NgramModel:
     # append the newest.
     for s in symbols[order - 1 :]:
         index = (index % top) * SYMBOLS + s
-        tally[index] += 1
+        tally[index] = tally.get(index, 0) + 1
     # A text of N bytes holds N - order + 1 windows; this is the divisor
     # that turns counts into probabilities.
     total = len(symbols) - order + 1
-    # An unseen n-gram scores log(0.01 / total), below any seen one
+    # An unseen n-gram scores log(UNSEEN_SHARE / total), below any seen one
     # because every seen n-gram scores at least log(1 / total).
-    floor = math.log(_UNSEEN_SHARE / total)
-    # log p(g) = log(count of g / total); log p(g) = floor when g is unseen
-    logs = tuple(math.log(c / total) if c else floor for c in tally)
+    floor = math.log(UNSEEN_SHARE / total)
+    # log p(g) = log(count of g / total) for every g seen
+    logs = {g: math.log(c / total) for g, c in tally.items()}
     return NgramModel(order, logs, floor)
 
 
@@ -98,9 +98,11 @@ def fitness(symbols: Sequence[int], model: NgramModel) -> float:
     index = _prime(symbols, order)
     # The sum of an empty set of windows is zero, so the total starts there.
     score = 0.0
-    # Hot loop: no strings, one multiply and one lookup per byte.
+    floor = model.floor
+    # Hot loop: no strings, one multiply and one lookup per byte; an
+    # n-gram missing from the table scores the floor.
     # F(m) = sum_j log p(g_j), over the windows g_j of the text
     for s in symbols[order - 1 :]:
         index = (index % top) * SYMBOLS + s
-        score += logs[index]
+        score += logs.get(index, floor)
     return score

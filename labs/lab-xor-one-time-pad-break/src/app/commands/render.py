@@ -14,19 +14,19 @@ from app.output import write_line
 # What `add_subparsers` returns: each command module adds its parser here.
 type Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]
 
-# How many letters of a long text the reader sees.
-PREVIEW_LETTERS = 60
+# How many characters of a long text the reader sees.
+PREVIEW_LIMIT = 60
 
 # Width of the label column on labelled lines, unless a step needs more.
 LABEL_WIDTH = 12
 
 
-def preview(letters: str) -> str:
-    """Shortens `letters` to the first PREVIEW_LETTERS, marking the cut."""
+def preview(text: str) -> str:
+    """Shortens `text` to the first PREVIEW_LIMIT, marking the cut."""
     # The "..." tells the reader the text goes on.
-    if len(letters) <= PREVIEW_LETTERS:
-        return letters
-    return letters[:PREVIEW_LETTERS] + "..."
+    if len(text) <= PREVIEW_LIMIT:
+        return text
+    return text[:PREVIEW_LIMIT] + "..."
 
 
 def labelled(label: str, value: str, *, width: int = LABEL_WIDTH) -> None:

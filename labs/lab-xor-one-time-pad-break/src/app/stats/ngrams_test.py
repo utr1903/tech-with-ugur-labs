@@ -9,14 +9,16 @@ from pathlib import Path
 import pytest
 
 from app.errors import AttackError, CipherError
-from app.stats.ngrams import SYMBOLS, NgramModel, build_ngram_model, fitness
+from app.stats.ngrams import NgramModel, build_ngram_model, fitness
+from app.tuning import UNSEEN_SHARE
 
 
 def test_model_is_indexed_by_base_256_number() -> None:
     # Property: "ABAB", order 2, has bigrams AB, BA, AB, so p(AB) = 2/3.
     # AB reads as 65*256 + 66; BA reads as 66*256 + 65.
     model = build_ngram_model(b"ABAB", 2)
-    assert len(model.log_probabilities) == SYMBOLS**2
+    # Only the two bigrams that occur are stored, not all 65,536.
+    assert len(model.log_probabilities) == 2
     assert model.log_probabilities[65 * 256 + 66] == math.log(2 / 3)
     assert model.log_probabilities[66 * 256 + 65] == math.log(1 / 3)
 
@@ -29,12 +31,12 @@ def test_fitness_is_the_sum_of_window_log_probabilities() -> None:
 
 
 def test_unseen_ngram_scores_the_floor_not_minus_infinity() -> None:
-    # Property: floor = log(0.01 / 3), finite and below every seen n-gram.
+    # Property: floor = log(UNSEEN_SHARE / 3), finite and below every seen n-gram.
     model = build_ngram_model(b"ABAB", 2)
-    assert model.floor == math.log(0.01 / 3)
+    assert model.floor == math.log(UNSEEN_SHARE / 3)
     assert model.floor < math.log(1 / 3)
     # "CC" is never seen, so its single window scores exactly the floor.
-    assert model.log_probabilities[67 * 256 + 67] == model.floor
+    assert 67 * 256 + 67 not in model.log_probabilities
     assert fitness(b"CC", model) == model.floor
     assert math.isfinite(fitness(b"CCCC", model))
 
@@ -72,7 +74,7 @@ def test_order_must_be_positive() -> None:
         build_ngram_model(b"ABAB", 0)
     # A model that was built by hand with order 0 is refused by fitness too.
     with pytest.raises(AttackError):
-        fitness(b"AB", NgramModel(0, (), 0.0))
+        fitness(b"AB", NgramModel(0, {}, 0.0))
 
 
 def test_fitness_prefers_english_to_shuffled_text(
@@ -84,3 +86,12 @@ def test_fitness_prefers_english_to_shuffled_text(
     shuffled = text.copy()
     random.Random(1).shuffle(shuffled)
     assert fitness(text, model) > fitness(shuffled, model)
+
+
+def test_order_three_model_stays_small() -> None:
+    # Property: a 3-gram model stores only the trigrams that occur, not 256^3.
+    model = build_ngram_model(b"ABCABC", 3)
+    assert len(model.log_probabilities) == 3
+    # "ABCABC" has windows ABC, BCA, CAB, ABC: p(ABC) = 2/4, the others 1/4.
+    assert model.log_probabilities[65 * 65536 + 66 * 256 + 67] == math.log(2 / 4)
+    assert fitness(b"ABCA", model) == pytest.approx(math.log(2 / 4) + math.log(1 / 4))
