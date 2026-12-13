@@ -6,7 +6,8 @@ modern cryptography up one idea at a time.
 Vigenère, broke all three, and ended on the one message its attacks could not
 read: a key as long as the message, used once. In this lab I build that
 cipher properly, as XOR over bytes, check Shannon's proof that it cannot be
-broken by counting every case with exact fractions, and then show why nobody
+broken by counting every case of one-byte messages with exact fractions, and
+then show why nobody
 runs it: the pad runs out. Alice takes two shortcuts, starting the pad again
 and cycling a short key, and Eve, holding no key, reads both the tapped
 network and the encrypted disk image through each of them.
@@ -37,7 +38,7 @@ make clean
 ```
 
 `make e2e` prints every step and ends with a summary line such as
-`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 203s`. A failed
+`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 215s`. A failed
 step is named, and the lab is left running so you can look around; on success
 it cleans up after itself, so the final `make clean` is harmless either way.
 The rest of this README is the long path: the same steps one at a time, with
@@ -85,7 +86,7 @@ She never sees a pad, a key, the plaintext, the seed or the network; see
 ### Notation
 
 Used in this README, in [MATHS.md](MATHS.md) and in the code comments (in
-plain text there: `XOR`, `wt(x)`, `p_b`, `c_1 XOR c_2`). The rows up to $M$,
+plain text there: `XOR`, `wt(u)`, `d_H(a, b)`, `p_b`, `c_1 XOR c_2`). The rows up to $M$,
 $C$ are part 1's, unchanged, and keep their meaning; the rest are new. In this
 part $N$ counts bytes, and $\log$ is the natural logarithm.
 
@@ -126,15 +127,17 @@ part $N$ counts bytes, and $\log$ is the natural logarithm.
 | $\mathbb{F}_2^8$, $\mathbb{F}_2^{8N}$ | bytes and strings of $N$ bytes, seen as vectors of 8 and $8N$ bits; a byte is also a number in $\mathbb{Z}_{256}$ |
 | $c_1, \dots, c_t$ and $c_{r,j}$ | $t$ whole ciphertexts under one pad, numbered from 1, and byte $j$ of ciphertext $r$; the same for $m_1, m_2$ and $m_{r,j}$ (a number from 1 names a whole message, so not the symbol at position $i$) |
 | $w$, $\ell$ | a crib, a phrase guessed to occur in a message, and its length in bytes |
-| $x[a, b)$ | bytes $a$ to $b - 1$ of the byte string $x$ |
+| $u$, $z$ | byte strings of any length (where $x$, $y$ are single bytes) |
+| $u[a, b)$ | bytes $a$ to $b - 1$ of the byte string $u$ |
 | $v$, $\arg\max_v f(v)$ | a candidate value for one key byte, and the $v$ at which $f(v)$ is largest |
 | $p(x)$ | the probability of byte $x$ in English text, the n-gram $p(g)$ for single bytes |
 | $q_x$ | how often a guessed plaintext uses byte $x$ (part 1's $q_i$, for bytes) |
-| $\mathrm{wt}(x)$ | the weight of $x$: how many of its bits are 1 |
-| $d_H(x, y)$ | the Hamming distance $\mathrm{wt}(x \oplus y)$: in how many bits $x$ and $y$ differ |
+| $\mathrm{wt}(u)$ | the weight of $u$: how many of its bits are 1 |
+| $d_H(u, z)$ | the Hamming distance $\mathrm{wt}(u \oplus z)$: in how many bits $u$ and $z$ differ |
 | $s$ | a shift: how far a text is moved against itself |
 | $b$, $p_b$ | a bit position 0 to 7 within a byte, and the probability that bit $b$ of an English byte is 1 (an index $b$ for a bit, so not $p_i$ of a letter) |
 | $k'$, $m'$ | a decoy key and the decoy message it turns a ciphertext into |
+| $\tilde{m}$ | a second message, compared with $m$ |
 | $\delta$ | a difference an attacker XORs into a ciphertext |
 
 ### Before step 1: start the lab and draw the pads
@@ -164,7 +167,7 @@ Pads drawn for seed 1
   snapshot-disk   65536 bytes
   repeat-disk     37 bytes
   short key       37 bytes long
-  stored          in the key store, readable by alice, bob and the checks, never by eve
+  stored          in the key store, readable by alice, bob, the vault and the checks, never by eve
 Previous captures, images and findings were cleared.
 ```
 
@@ -219,7 +222,7 @@ docker compose --profile steps run --rm alice app send otp
 docker compose --profile steps run --rm alice app send otp
 One-time pad: 10 messages sent, each under pad bytes never used before
   plaintext   s his marriage was fixed on. And I think you will agree with...
-  ciphertext  c775d2a55e5cf3ca7458e58f89a45d6ddb0813405d68cae1fc9b7d0f5b76...
+  ciphertext  77548b17926338dfa9321cea2a11810ac386914adc0db8dd320e2e941dbb...
   pad         1975 of 2048 bytes used, 73 left
   refused     message 11 needs 152 bytes of pad, only 73 are left
   bob         received 10, matched 10
@@ -244,10 +247,9 @@ of 512 bytes) opened again with every file's SHA-256 matching.
 
 Running `make otp` again without `make keys` reuses no pad byte: alice starts
 over from message 1 on the bytes left, and any messages that still fit are
-sent again under unused bytes and replace the capture. On seed 1 none fit, and
-she prints `nothing sent` with `message 1 needs 235 bytes of pad, only 73 are
-left`. (The vault reseals the unchanged folder from the start of its pad,
-which writes the identical image; a changed folder would be step 4's mistake.)
+sent again under unused bytes and replace the capture (on seed 1 none fit).
+The vault refuses to seal again, printing that `disk-otp.img is already sealed
+under this pad`, and leaves the image as it is.
 
 **Break it.** Eve runs step 3's two wire attacks on the capture and step 5's
 two disk attacks on the image, then builds a decoy key $k'$ that turns the
@@ -270,22 +272,22 @@ Crib drag on the first two messages, best placement:
   phrase      ' Elizabeth'
   offset      0
   score       not text
-  revealed    'E....S<a..'
+  revealed    '#r%.....T.'
 Column solve, its guess for the first message:
-  message 1   ....Mvp.y.Uq.y....FGc y.....ix.ygDy......Dv-.soz...eyF b.......
+  message 1   NN:.,atKj..i"H.D.......L'a..a.3.?.MsnN.d.g...)*.WnP_..NO.hu....
 Run the same two attacks against a restarted pad (`make restart`, then `make break-cribdrag` and `make break-restart`) and compare.
 Disk image: no key length stands out; the smallest distance is 3.978 bits per byte, against 4 expected of random bytes.
 Disk image: the last sector has no short period.
 A decoy: a key that makes the first captured message say this:
   decoy       The weather was mild, so we took a long walk by the river af...
-  key k'      931db785293992be1c3d97affec52e4db6617f247148b98edcec182f2f19...
+  key k'      233cee37e50659abc1576eca5d70f22aaeeffd2ef02dcbb212794bb469d4...
 c XOR k' is exactly that message, so the ciphertext is consistent with every message of its length.
 2 of 2 checks Eve can evaluate came out empty: key length not confident; no short period in the last sector.
 The lab gave every message, and this image, pad bytes used nowhere else. What that does to these attacks is the subject of `make proof`.
 ```
 
-*Changes from run to run: the `offset`, `score` and `revealed` lines of the
-crib drag, the `message 1` guess, the smallest distance (3.978 here, always
+*Changes from run to run: the `phrase`, `offset`, `score` and `revealed` lines
+of the crib drag, the `message 1` guess, the smallest distance (3.978 here, always
 close to 4) and the `key k'` line.*
 
 **Why it failed.** Each attack looks for something that repeats, and nothing
@@ -303,7 +305,8 @@ Worked example: [MATHS.md, XOR](MATHS.md#1-xor-as-addition-of-bits) and
 ### Step 2: the proof, by counting
 
 **The idea.** Step 1 shows that these attacks found nothing. Shannon's
-theorem says no attack can; here it is, checked by counting every case.
+theorem says no attack can; here it is, checked by counting every case of
+one-byte messages.
 
 **Definition.** A cipher is perfectly secret if seeing the ciphertext changes
 nothing about what is known of the message. With $M$, $C$ and $K$ the message,
@@ -314,7 +317,7 @@ ciphertext and key as random variables:
 ```
 
 Equivalently, every message is equally likely to produce a given ciphertext:
-$\Pr[C = c \mid M = m] = \Pr[C = c \mid M = m']$ for all $m, m' \in \mathcal{M}$
+$\Pr[C = c \mid M = m] = \Pr[C = c \mid M = \tilde{m}]$ for all $m, \tilde{m} \in \mathcal{M}$
 and all $c$.
 
 **The proof.** For the one-time pad, $C = c$ given $M = m$ happens exactly
@@ -421,7 +424,7 @@ make restart
 docker compose --profile steps run --rm alice app send restart
 Restart: 20 messages sent, every one from pad offset 0
   plaintext   ble; or at least it was impossible not to try for informatio...
-  ciphertext  7362d3392533dccf9acdd4bbc39978eec8309b8882515c7847eb9ecb3645...
+  ciphertext  5c06e720cd5d95983c6661f3e580118c6649f05500500efd9c2200a5af0d...
   bob         received 20, matched 20
 ```
 
@@ -461,7 +464,7 @@ Dragging 11 known phrases over the first two restart messages (c_1 XOR c_2, 202 
      ' Netherfield'      88  -11.82     ' Imkwedam,oi'
      ' Mrs. Bennet'     138  -11.83     ',W}o aixodes'
   ' Lady Catherine'      83  -12.51  ':Lhoo Dikwednj,'
-Each phrase sits in one of the two messages at its offset, and the revealed text is the other message's. Eve cannot tell which is which, because c_1 XOR c_2 is symmetric.
+If a phrase sits in one of the two messages at its offset, the revealed text is the other message's. Eve cannot tell which is which, because c_1 XOR c_2 is symmetric.
 ```
 
 **Why it worked.** One row per phrase at its best offset, best first; the
@@ -492,14 +495,13 @@ Dragging ' Mr. Darcy' over c_1 XOR c_2, no key; best offsets:
      172  -12.82  '<If?nthy!l'
       17  -12.92  "']r64Calfl"
       26  -13.06  '5Pd}0Ixecd'
-Each phrase sits in one of the two messages at its offset, and the revealed text is the other message's. Eve cannot tell which is which, because c_1 XOR c_2 is symmetric.
+If a phrase sits in one of the two messages at its offset, the revealed text is the other message's. Eve cannot tell which is which, because c_1 XOR c_2 is symmetric.
 ```
 
 A hit is one offset that reads as English, well clear of the rest. A miss has
-none: `make cribdrag CRIB='" Elizabeth "'` (the default phrase, in neither
-message on seed 1) tops out at $-11.49$ revealing `',_cut Ixub '`. The
-closing sentence is printed either way: it says what a hit would mean. The pad
-cancels, so you see exactly these lines. Phrases under 9 bytes fit too many
+none: plain `make cribdrag` drags the default phrase `' Elizabeth'`, which is
+on the list but in neither message on seed 1, and tops out at $-10.85$
+revealing `',_cut Ixub'`. The pad cancels, so you see exactly these lines. Phrases under 9 bytes fit too many
 wrong offsets by chance.
 
 **Break it, all twenty messages.** Now Eve needs no guess. All bytes
@@ -525,8 +527,8 @@ Solving 20 messages that share 227 pad positions, no key
 12 positions are covered by fewer than 3 messages; guesses there are the weakest, so expect wrong letters near the ends.
 ```
 
-**Why it worked.** Only one $v$ turns a column of up to 20 English bytes into
-likely bytes. The verifier counts 98.4% of the 3555 bytes right, and the
+**Why it worked.** Usually one $v$ stands far above the rest for a column of
+up to 20 English bytes. The verifier counts 98.4% of the 3555 bytes right, and the
 errors sit where few messages reach (they are 120 to 240 bytes long): over
 seeds 1 to 5, positions covered by 10 or more messages had no error at all,
 by 5 to 9 about one byte in ten wrong, by 1 to 4 more than four in ten.
@@ -642,7 +644,7 @@ to make.
 coincidence; here the same idea is counted in bits, with the Hamming distance:
 
 ```math
-d_H(x, y) = \mathrm{wt}(x \oplus y)
+d_H(u, z) = \mathrm{wt}(u \oplus z)
 ```
 
 Eve compares the image with itself moved by a shift $s$. If $L \mid s$, each
@@ -661,8 +663,8 @@ First, though, identical sectors. The key restarts per sector, so equal
 plaintext sectors, like a tar archive's many zero blocks, give equal
 ciphertext: a leak of their own, since anyone sees which sectors hold the same
 data. They would also hand Eve $L$ for free (distance 0 at its multiples), so
-she sets repeated sectors aside; the statistical route is then a fair
-ciphertext-only attack on prose, independent of the second route.
+she sets repeated sectors aside; the statistical route then runs on the prose
+and a few tar headers, and never sees the zero sectors the second route reads.
 
 **Break it, from the zeros.** The second route reads exactly those sectors:
 $0 \oplus k = k$, so the all-zero last sector is the key written out again
@@ -681,24 +683,24 @@ Bits per byte between the image and itself moved by a shift:
   shift  bits per byte
      37          2.344  <- key length
      74          2.357
-      9          3.666
-     28          3.667
-     46          3.676
-     65          3.679
-     27          3.725
-     64          3.727
-     10          3.727
-     18          3.732
+     44          3.614
+      7          3.617
+     67          3.619
+     30          3.633
+     76          3.749
+     35          3.749
+      2          3.753
+     39          3.758
 Key length 37 (confident).
-  statistics  a6b85ced6577709b07f6e79f6e30a47a95f18bbff1f835ede8d0f2b48f1f5e3fe46019dff7
-  padding     a6b85ced6577709b07f6e79f6e30a47a95f18bbff1f835ede8d0f2b48f1f5e3fe46019dff7
+  statistics  9e428b6051ad95e747e35985e4b557d7f01fe54bb38f36ec3eba5276d837fb18c650d9e484
+  padding     9e428b6051ad95e747e35985e4b557d7f01fe54bb38f36ec3eba5276d837fb18c650d9e484
 The two routes agree.
   unsealed    "Well, my dear," said he, when she ceased speaking, "I have ...
 ```
 
 *Changes from run to run: the eight rows below 74 (which shifts come next and
 their values depend on the key) and the two key lines. The rows for 37 and 74
-do not: at a multiple of $L$ the key cancels.*
+do not: at a multiple of the key length the key cancels.*
 
 **Why it worked.** The ten smallest distances: 37 and 74 sit near 2.35 bits
 per byte (below 2.63 because tar headers and file tails hold zeros), every
@@ -807,11 +809,9 @@ The paths are inside the container; on your machine both files are in
 
 ![Bytes recovered by the column solve against the number of messages sharing one pad: 32% with 2 messages, 70% with 4, 95% with 10 and above 99% from 18](images/accuracy-vs-messages.png)
 
-Two messages under one pad already give away almost a third of their bytes,
-and ten give away 95%: a pad used twice is broken, and every further use adds
-a vote to each column it reaches. `output/sweep.md` holds the same numbers
-(31.8% at 2 messages, 95.0% at 10, 99.7% from 18); they change with the seed,
-never with the pad, and are reported, not asserted.
+A pad used twice is broken, and every further use adds a vote to each column
+it reaches. `output/sweep.md` holds the same numbers; they change with the
+seed, never with the pad, and are reported, not asserted.
 
 ### The walls around Eve: make isolation
 
@@ -854,13 +854,13 @@ plaintext or the pads, then every step and `make verify` on seeds 1 to 5. It
 then deletes Eve's findings, reruns every break, and requires byte-identical
 findings (the attacks use no clock and no randomness), runs `make otp` a
 second time and requires the refusal, and finally runs `make report`. It takes
-two to four minutes on a laptop, the quality gate included (203 seconds on
+two to four minutes on a laptop, the quality gate included (215 seconds on
 mine). It ends with:
 
 ```text
 The report wrote its plot and its table.
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 203s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 215s
 ```
 
 A successful run ends with `make clean`, so the lab, its volumes, images and
@@ -880,15 +880,13 @@ The command 'break' failed: no captured restart traffic, run `make restart` firs
 make: *** [break-restart] Error 1
 ```
 
-The one-shot steps log at `critical` so that line is all you see. To
-see a step's structured JSON log, raise the level:
+The one-shot steps log at `critical` so that line is all you see. To see a
+step's structured JSON log, raise the level (bob and the wire log at `info`
+all the time; `docker compose logs bob wire` shows them):
 
 ```bash
 LOG_LEVEL=info make break-restart
 ```
-
-Bob and the wire run all the time and log at `info`; read them with
-`docker compose logs bob wire`.
 
 ## How the code is laid out
 

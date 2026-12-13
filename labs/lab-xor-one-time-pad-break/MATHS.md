@@ -2,9 +2,10 @@
 
 This is the formal side of the lab: for every idea and attack in the
 [README](README.md), a definition, the formula, and a worked example with
-numbers small enough to check by hand. Where a unit test pins the same numbers
-(in the `*_test.py` file next to each module), the example uses them; the
-other numbers are real output from my seed-1 run. Two proofs are written out in
+numbers small enough to check by hand. The hand examples of sections 7, 8, 9,
+13 and 15 are pinned by unit tests with exactly these bytes, and other
+examples reuse numbers a test pins (in the `*_test.py` file next to each
+module); the remaining numbers are real output from my seed-1 run. Two proofs are written out in
 full: that the one-time pad is perfectly secret, and that perfect secrecy needs
 at least as many keys as messages.
 
@@ -51,20 +52,23 @@ its meaning in every part.
 | $\mathbb{F}_2^8$, $\mathbb{F}_2^{8N}$ | bytes and strings of $N$ bytes, seen as vectors of 8 and $8N$ bits; a byte is also a number in $\mathbb{Z}_{256}$ |
 | $c_1, \dots, c_t$ and $c_{r,j}$ | $t$ whole ciphertexts under one pad, numbered from 1, and byte $j$ of ciphertext $r$; the same for $m_1, m_2$ and $m_{r,j}$ (a number from 1 names a whole message, so not the symbol at position $i$) |
 | $w$, $\ell$ | a crib, a phrase guessed to occur in a message, and its length in bytes |
-| $x[a, b)$ | bytes $a$ to $b - 1$ of the byte string $x$ |
+| $u$, $z$ | byte strings of any length (where $x$, $y$ are single bytes) |
+| $u[a, b)$ | bytes $a$ to $b - 1$ of the byte string $u$ |
 | $v$, $\arg\max_v f(v)$ | a candidate value for one key byte, and the $v$ at which $f(v)$ is largest |
 | $p(x)$ | the probability of byte $x$ in English text, the n-gram $p(g)$ for single bytes |
 | $q_x$ | how often a guessed plaintext uses byte $x$ (part 1's $q_i$, for bytes) |
-| $\mathrm{wt}(x)$ | the weight of $x$: how many of its bits are 1 |
-| $d_H(x, y)$ | the Hamming distance $\mathrm{wt}(x \oplus y)$: in how many bits $x$ and $y$ differ |
+| $\mathrm{wt}(u)$ | the weight of $u$: how many of its bits are 1 |
+| $d_H(u, z)$ | the Hamming distance $\mathrm{wt}(u \oplus z)$: in how many bits $u$ and $z$ differ |
 | $s$ | a shift: how far a text is moved against itself |
 | $b$, $p_b$ | a bit position 0 to 7 within a byte, and the probability that bit $b$ of an English byte is 1 (an index $b$ for a bit, so not $p_i$ of a letter) |
 | $k'$, $m'$ | a decoy key and the decoy message it turns a ciphertext into |
+| $\tilde{m}$ | a second message, compared with $m$ |
 | $\delta$ | a difference an attacker XORs into a ciphertext |
 
 In this part $N$ counts bytes rather than letters, bytes are written in
-hexadecimal with a `0x` prefix (0x20 is the space, 32), and $\log$ is the
-natural logarithm.
+hexadecimal with a `0x` prefix (0x20 is the space, 32), $\log$ is the
+natural logarithm, and the redundancy $D$ is counted per byte instead of per
+letter.
 
 ## 1. XOR as addition of bits
 
@@ -125,7 +129,7 @@ Decryption works by section 1: $D_k(E_k(m)) = (m \oplus k) \oplus k = m$.
 ```
 
 which, read as text, happens to be `the kid don't play`. The first byte by
-hand: $\mathtt{0x68} \oplus \mathtt{0x1c} = 0110\,1000 \oplus 0001\,1100 = 0111\,0100 = \mathtt{0x74}$, `t`.
+hand: $\mathtt{0x68} \oplus \mathtt{0x1c} = 0110\thinspace 1000 \oplus 0001\thinspace 1100 = 0111\thinspace 0100 = \mathtt{0x74}$, `t`.
 This is also the decoy of the README's step 1 in miniature: whoever holds this
 ciphertext cannot tell whether the message was `hit the bull's eye` under the
 pad above or `the kid don't play` under the pad of all zeros, or any other
@@ -147,7 +151,7 @@ An equivalent form: every message is equally likely to produce each
 ciphertext,
 
 ```math
-\Pr[C = c \mid M = m] = \Pr[C = c \mid M = m'] \quad\text{for all } m, m' \in \mathcal{M} \text{ and all } c \in \mathcal{C}
+\Pr[C = c \mid M = m] = \Pr[C = c \mid M = \tilde{m}] \quad\text{for all } m, \tilde{m} \in \mathcal{M} \text{ and all } c \in \mathcal{C}
 ```
 
 Why they are equivalent: if $\Pr[C = c \mid M = m]$ is the same number for
@@ -207,10 +211,12 @@ of $M$.
 
 for every $m$ and every $c$. ∎
 
-Every step used one assumption: step 1 that $K$ is independent of $M$ and
-uniform, so that every value $m \oplus c$ has the same probability. The pad
-must be uniform, and it must be used once: a second message under the same
-$K$ is no longer independent of the first ciphertext (section 7).
+Only step 1 uses an assumption: that $K$ is independent of $M$ and uniform,
+so that every value $m \oplus c$ has the same probability. The pad must be
+uniform, and it must be used once. A second message may well be independent
+of the first ciphertext, but its key is not: it is the key of $c_1$, so $c_2$
+is no longer independent of what Eve already holds, and
+$c_1 \oplus c_2 = m_1 \oplus m_2$ (section 7).
 
 **What this proves, and what it does not.** The proof is about a key that is
 truly uniform. The lab's pads come from the operating system's random
@@ -219,7 +225,7 @@ one knows a feasible way to predict it, but is a deterministic algorithm fed
 with collected entropy, not the uniform random variable of the proof. So the
 lab does not prove that its running channel is unbreakable. Perfect secrecy is
 shown where it can be shown exactly: by the counting of `make proof`
-(section 6), which works with the uniform key of the theorem and exact
+(section 6), every case of one-byte messages, which works with the uniform key of the theorem and exact
 fractions. The running system shows something weaker and still worth seeing:
 that the lab's attacks find nothing when every pad byte is used once.
 
@@ -259,17 +265,18 @@ exactly, which is why it is both perfect and impractical.
 
 **Worked example.** Two-byte messages under a key of one byte used for both
 bytes: $\lvert \mathcal{K} \rvert = 256 < 65536 = \lvert \mathcal{M} \rvert$ if
-every two-byte message is possible. For the ciphertext $c = (c_0, c_1)$ the set of possible messages
+every two-byte message is possible. Write $c[0]$ and $c[1]$ for the two
+bytes of the ciphertext $c$. The set of possible messages
 
 ```math
-\lbrace (c_0 \oplus k, c_1 \oplus k) : k \in \mathbb{Z}_{256} \rbrace
+\lbrace (c[0] \oplus k, c[1] \oplus k) : k \in \mathbb{Z}_{256} \rbrace
 ```
 
-has exactly 256 elements (different $k$ give different first bytes), so
-$65536 - 256 = 65280$ messages are ruled out by every ciphertext. This is the
-number `two_byte_consistent` returns for each of the ciphertexts in
-`src/app/secrecy/counting_test.py`, and the last line of `make proof`. The 256
-survivors are exactly the messages with $m_0 \oplus m_1 = c_0 \oplus c_1$:
+has exactly 256 elements (different $k$ give different first bytes): 256 is
+the number `two_byte_consistent` returns for each of the ciphertexts in
+`src/app/secrecy/counting_test.py`, and the last line of `make proof`. So
+$65536 - 256 = 65280$ messages are ruled out by every ciphertext. The 256
+survivors are exactly the messages with $m[0] \oplus m[1] = c[0] \oplus c[1]$:
 the key cancels between the two bytes, the same cancellation as key reuse in
 section 7.
 
@@ -454,8 +461,9 @@ byte is $x$ with probability $p(x)$, a guessed byte is right with probability
 the byte form of part 1's $\sum_i p_i q_i$.
 
 **Worked example.** A guess of uniformly random bytes, $q_x = 1/256$, is right
-with probability exactly $1/256 \approx 0.39\%$. A guess of spaces only,
-$q_{\mathtt{0x20}} = 1$, is right with probability $p(\text{space}) \approx 17.7\%$.
+with probability exactly $1/256 \approx 0.0039$, or 0.39%. A guess of spaces
+only, $q_{\mathtt{0x20}} = 1$, is right with probability
+$p(\text{space}) \approx 0.177$, or 17.7%.
 The column solve lies in between and much closer to the first: within a
 column of uniform bytes the best $v$ can turn a few of them into common
 English bytes, but the rest come out as arbitrary bytes. The fewer bytes a
@@ -502,14 +510,14 @@ At $i = 3$ the key starts over at `I`.
 
 ## 12. Hamming distance
 
-**Definition.** The weight $\mathrm{wt}(x)$ of a byte string is the number of
+**Definition.** The weight $\mathrm{wt}(u)$ of a byte string $u$ is the number of
 its bits that are 1. The Hamming distance of two strings of equal length is
 the number of bit positions in which they differ.
 
 **Formula.**
 
 ```math
-d_H(x, y) = \mathrm{wt}(x \oplus y)
+d_H(u, z) = \mathrm{wt}(u \oplus z)
 ```
 
 For a repeating key and a shift $s$ that $L$ divides, positions $i$ and
@@ -551,7 +559,7 @@ weight    2  3  1  2  2  3  1  5  2  4  3  2  3  4
 ```
 
 and $2 + 3 + 1 + 2 + 2 + 3 + 1 + 5 + 2 + 4 + 3 + 2 + 3 + 4 = 37$, or 2.64 bits
-per byte over 14 bytes. The first byte: $\mathtt{0x74} \oplus \mathtt{0x77} = \mathtt{0x03} = 0000\,0011$, weight 2.
+per byte over 14 bytes. The first byte: $\mathtt{0x74} \oplus \mathtt{0x77} = \mathtt{0x03} = 0000\thinspace 0011$, weight 2.
 The same file checks $\mathrm{wt}(\mathtt{0xff}) = 8$; `byte_model_test.py`
 checks the formula's two extremes: bits that are fair coins give
 $8 \cdot 2 \cdot \tfrac12 \cdot \tfrac12 = 4$, and a text of only 0x00 gives 0.
@@ -563,7 +571,8 @@ For the lab's statistics text the bit probabilities are
 | $p_b$ | 0.453 | 0.329 | 0.479 | 0.329 | 0.250 | 0.979 | 0.788 | 0.000 |
 | $2 p_b (1 - p_b)$ | 0.496 | 0.441 | 0.499 | 0.441 | 0.375 | 0.041 | 0.335 | 0.000 |
 
-summing to 2.628 bits per byte. Bit 5 is set in every lower-case letter and in
+summing to 2.628 bits per byte (the bottom row is computed from the unrounded
+$p_b$, so it can differ in the last digit from the rounded values above). Bit 5 is set in every lower-case letter and in
 the space, bit 7 almost never in ASCII text, so those two bits rarely differ;
 that is where English loses distance against random bytes. In my seed-1 run,
 `make verify` predicted 2.627 for the step-3 messages and measured 2.637 to
@@ -594,7 +603,7 @@ which it repeats itself byte for byte; for `abcabcabca`
 included. The lab's archive ends in zero blocks, so on the seed-1 image the
 last sector read as a 37-byte key repeated, the same key the statistical route
 found. On the one-time-pad image of step 1 the last sector's smallest period
-is 511 or 512 bytes: the "key" there never repeats.
+is almost always 512 bytes: the "key" there never repeats.
 
 This is part 1's known-plaintext attack on the disk with XOR in place of
 subtraction, and it is not special to tar. File systems keep free space and
