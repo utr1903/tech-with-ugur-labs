@@ -106,6 +106,9 @@ def _distinct_primes(n: int) -> list[int]:
 
 def hull_dobell(multiplier: int, increment: int, modulus: int) -> bool:
     """Says whether the LCG has period mu from every start (Hull-Dobell)."""
+    # The theorem is about a modulus of at least 1.
+    if modulus < 1:
+        raise CipherError(f"the modulus must be at least 1, not {modulus}")
     # 1. gcd(beta, mu) = 1.
     if gcd(increment, modulus) != 1:
         return False

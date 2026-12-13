@@ -1,4 +1,6 @@
-"""Lecture step: the control, a keystream no known-plaintext solver can rebuild.
+"""Lecture step: the control, the keystream both solvers are aimed at for comparison.
+
+What they return on it is measured and printed; nothing more is claimed.
 
 Block j is SHA-256(secret || j as 8 bytes, big-endian); the keystream is
 the blocks in order, 32 bytes each.

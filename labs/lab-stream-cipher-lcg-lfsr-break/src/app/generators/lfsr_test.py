@@ -116,10 +116,12 @@ def test_the_zero_state_outputs_zeros() -> None:
     assert lfsr_bytes(key, 0, 4) == bytes(4)
 
 
-def test_a_long_stream_is_produced_by_plain_integer_steps() -> None:
-    # Property: 30720 bytes of a 127-bit register come out at the right length.
+def test_a_slice_deep_in_a_long_stream_equals_the_slice_of_the_whole() -> None:
+    # Property: bytes 30000..30019 of a 127-bit register's 30720-byte
+    # stream are the same whether produced whole or from that offset.
     key = LfsrKey(127, (1 << 127) | (1 << 63) | 1, 1 << 100)
-    assert len(lfsr_bytes(key, 0, 30720)) == 30720
+    whole = lfsr_bytes(key, 0, 30720)
+    assert lfsr_bytes(key, 30000, 20) == whole[30000:30020]
 
 
 @pytest.mark.parametrize(

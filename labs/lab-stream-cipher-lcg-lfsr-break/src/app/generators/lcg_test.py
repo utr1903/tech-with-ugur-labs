@@ -48,6 +48,24 @@ def test_any_slice_equals_the_slice_of_the_whole_stream() -> None:
             assert lcg_bytes(key, offset, length) == whole[offset : offset + length]
 
 
+def test_unaligned_slices_hold_below_a_full_word_modulus() -> None:
+    # Property: with mu = 2^31 - 1 (Park-Miller) every word has a zero
+    # top byte, and slices not aligned to words still match the whole.
+    whole = lcg_bytes(PARK_MILLER, 0, 200)
+    for offset in (0, 1, 2, 3, 5, 31, 98):
+        for length in (1, 3, 4, 9, 40):
+            part = lcg_bytes(PARK_MILLER, offset, length)
+            assert part == whole[offset : offset + length]
+
+
+def test_a_word_with_a_non_zero_top_byte_is_written_most_significant_first() -> None:
+    # Property: rho_1 = 0x01020304 is written 01 02 03 04, and a slice
+    # that starts inside the word returns the tail of those bytes.
+    key = LcgKey(1, 1, 2**32, 0x01020303)
+    assert lcg_bytes(key, 0, 4) == bytes([1, 2, 3, 4])
+    assert lcg_bytes(key, 1, 3) == bytes([2, 3, 4])
+
+
 def test_previous_undoes_next() -> None:
     # Property: rho_i = alpha^-1 (rho_{i+1} - beta) mod mu for a unit alpha.
     key = LcgKey(1664525, 1013904223, 2**32, 99)
@@ -72,6 +90,13 @@ def test_hull_dobell_on_published_generators() -> None:
     assert hull_dobell(1103515245, 12345, 2**31)
     assert not hull_dobell(16807, 0, 2**31 - 1)
     assert not hull_dobell(65539, 0, 2**31)
+
+
+def test_hull_dobell_refuses_a_modulus_below_one() -> None:
+    # Property: the theorem has no meaning for mu < 1, so it is refused.
+    for modulus in (0, -5):
+        with pytest.raises(CipherError):
+            hull_dobell(1, 1, modulus)
 
 
 def test_hull_dobell_is_exactly_full_period_modulo_sixteen() -> None:
@@ -106,7 +131,9 @@ def test_a_key_outside_its_ranges_is_refused(args: tuple[int, int, int, int]) ->
         LcgKey(*args)
 
 
-def test_a_long_stream_is_produced_by_plain_integer_steps() -> None:
-    # Property: 30720 bytes (7680 words) come out at the right length.
+def test_a_slice_deep_in_a_long_stream_equals_the_slice_of_the_whole() -> None:
+    # Property: bytes 30000..30019 of a 30720-byte stream are the same
+    # whether the stream is produced whole or from that offset.
     key = LcgKey(1664525, 1013904223, 2**32, 1)
-    assert len(lcg_bytes(key, 0, 30720)) == 30720
+    whole = lcg_bytes(key, 0, 30720)
+    assert lcg_bytes(key, 30001, 19) == whole[30001:30020]
