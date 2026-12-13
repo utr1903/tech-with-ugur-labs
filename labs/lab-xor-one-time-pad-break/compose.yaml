@@ -22,9 +22,9 @@ services:
     build:
       context: .
       target: runtime
-    # Waits idle for now: the receiver that decrypts what arrives is
-    # added with the network step; until then bob only holds his place.
-    command: ["sleep", "infinity"]
+    # Decrypts each session with the pad it names and the offset in
+    # front of every message, then tells alice how many matched.
+    command: ["app", "listen"]
     # Python as PID 1 ignores SIGTERM (the kernel gives PID 1 no default
     # action), so a stop would wait out the grace period. A tiny init
     # process becomes PID 1 instead, passes SIGTERM on, and Python then
@@ -37,18 +37,16 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
     networks: [lab]
     volumes:
-      # Read-only: bob only reads the keys and alice's sent record.
+      # Read-only: bob only reads the pads and alice's sent record.
       - keys:/app/keys:ro
 
   # The wire, a relay that Eve can tap. Starts with `up -d`. It holds
-  # no keys: it sees ciphertext only, like a real network.
+  # no pad: it sees pad offsets and ciphertext only, like a real network.
   wire:
     <<: *app
-    # Waits idle for now, like bob: the relay that records the traffic
-    # is added with the network step.
-    command: ["sleep", "infinity"]
-    # Same reason as bob: let SIGTERM reach the process so `make clean`
-    # does not wait out the default ten seconds.
+    command: ["app", "relay"]
+    # Same reason as bob: let SIGTERM reach Python so `make keys` and
+    # `make clean` do not wait out the default ten seconds.
     init: true
     stop_grace_period: 3s
     environment:
@@ -56,7 +54,8 @@ services:
     depends_on: [bob]
     networks: [lab]
     volumes:
-      # Read-write: the one place the captured ciphertext is written.
+      # Read-write: the one place the captured offsets and ciphertext
+      # are written.
       - capture:/app/capture
 
   # Alice, the sender. A one-shot step: `docker compose run alice ...`.

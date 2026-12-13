@@ -9,7 +9,7 @@ import argparse
 import sys
 from types import ModuleType
 
-from app.commands import keys, proof
+from app.commands import keys, listen, proof, relay, send
 from app.errors import LabError
 from app.logging_setup import configure_logging, install_global_error_handlers
 from app.output import write_line
@@ -19,7 +19,7 @@ APP_NAME = "xor-one-time-pad-break"
 
 # Each module registers its own command; the order is the lecture's.
 # Every module here has `register(subparsers)`, which adds its parser.
-COMMAND_MODULES: tuple[ModuleType, ...] = (keys, proof)
+COMMAND_MODULES: tuple[ModuleType, ...] = (keys, listen, relay, send, proof)
 
 
 def main() -> int:

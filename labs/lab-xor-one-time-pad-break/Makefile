@@ -12,7 +12,7 @@ COMPOSE := docker compose --profile steps
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys proof test clean
+.PHONY: help up check-up keys otp proof restart test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -38,11 +38,23 @@ keys: check-up ## Start a clean slate and draw every pad (scenario from SEED, de
 	$(COMPOSE) run --rm alice app keys --seed $(SEED)
 	@echo "Previous captures, images and findings were cleared."
 
+# Why: the control comes first. Every message takes pad bytes never
+# used before, so when the pad runs out alice refuses the next message
+# instead of reusing a byte; running it again without `make keys`
+# sends only what still fits, or nothing.
+otp: check-up ## Send messages under a one-time pad until it runs out
+	$(COMPOSE) run --rm alice app send otp
+
 # Why: perfect secrecy is shown here, by counting every case with exact
 # fractions, in eve's container: she needs no key and no message, only
 # the English byte counts baked into the image.
 proof: check-up ## Check perfect secrecy by counting every case
 	$(COMPOSE) run --rm eve app proof
+
+# Why: the first shortcut. Every message starts again at pad offset 0,
+# so all twenty share the same key bytes; bob still reads them all.
+restart: check-up ## Send 20 messages that all start at pad offset 0
+	$(COMPOSE) run --rm alice app send restart
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

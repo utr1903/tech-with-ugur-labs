@@ -1,17 +1,24 @@
-"""Fixtures for the command tests: a settings object per test and a way
-to run the whole program.
+"""Fixtures for the command tests: a settings object per test, a live
+relay and receiver on loopback, and a way to run the whole program.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import socket
 import sys
+import threading
+from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
 
 import pytest
 
 from app import __main__ as entry
 from app.commands.invoke import Invoke
+from app.logging_setup import Logger
+from app.net import bob, wire
+from app.net.listener import accept_loop, open_listener, stop_listener
 from app.settings import Settings, load_settings
 
 
@@ -33,6 +40,41 @@ def settings(
         wire_host="127.0.0.1",
         bob_host="127.0.0.1",
     )
+
+
+def _serve(
+    handle: Callable[[socket.socket], None], log: Logger
+) -> tuple[int, socket.socket]:
+    """Runs `handle` per session in a daemon thread; returns port and listener."""
+    listener = open_listener(0)
+    thread = threading.Thread(
+        target=accept_loop, args=(listener, handle), kwargs={"log": log}
+    )
+    # Daemon: a server blocked in accept must not keep pytest alive.
+    thread.daemon = True
+    thread.start()
+    return int(listener.getsockname()[1]), listener
+
+
+@pytest.fixture
+def live(settings: Settings, log: Logger) -> Iterator[Settings]:
+    """Settings pointing at a running relay in front of a running receiver."""
+    bob_port, bob_listener = _serve(
+        partial(bob.handle_session, keys_dir=settings.keys_dir, log=log), log
+    )
+    wire_port, wire_listener = _serve(
+        partial(
+            wire.handle_session,
+            upstream_host="127.0.0.1",
+            upstream_port=bob_port,
+            capture_dir=settings.capture_dir,
+            log=log,
+        ),
+        log,
+    )
+    yield dataclasses.replace(settings, bob_port=bob_port, wire_port=wire_port)
+    stop_listener(bob_listener)
+    stop_listener(wire_listener)
 
 
 @pytest.fixture
