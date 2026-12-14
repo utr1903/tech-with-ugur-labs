@@ -41,6 +41,11 @@ def _key_rows(
 def _messages_row(target: str, truth: WireTruth, found: WireFinding) -> Check:
     """How many of the sent messages Eve read exactly, as "k of n"."""
     sent = truth.sent.messages
+    # 0 of 0 would agree about nothing: a record without messages fails.
+    if not sent:
+        return Check(
+            target, "messages", "nothing was sent", f"{len(found.messages)} read", False
+        )
     expected = f"{len(sent)} of {len(sent)}"
     if found.key is None:
         return row(target, "messages", expected, None)
@@ -79,5 +84,5 @@ def wire_result(target: str, truth: WireTruth, found: WireFinding) -> TargetResu
     # earlier send ended: the finding was left before the last draw or send.
     moved = found.key is not None and found.predicted_offset != truth.used
     old = all(not c.passed for c in checks) or (all(c.passed for c in keys) and moved)
-    hint = (stale_hint(target),) if old else ()
+    hint = (stale_hint(target, "send"),) if old else ()
     return TargetResult(target, checks, (*notes, *hint), ran=True)

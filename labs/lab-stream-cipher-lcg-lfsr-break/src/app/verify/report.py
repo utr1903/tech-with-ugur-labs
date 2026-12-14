@@ -77,10 +77,12 @@ def not_run(target: str) -> TargetResult:
     return TargetResult(target, (), (), ran=False)
 
 
-def stale_hint(target: str) -> str:
+def stale_hint(target: str, step: str) -> str:
     """The line printed when a target's findings look older than the truth."""
+    # `make keys` clears the findings, so only a later send or seal (`step`)
+    # can leave a finding behind the truth.
     return (
-        "these findings may be from before the last `make keys` or send; "
+        f"these findings may be from before the last {step}; "
         f"run make break-{target} again"
     )
 

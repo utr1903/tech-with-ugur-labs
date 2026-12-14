@@ -44,9 +44,16 @@ class DiskTruth:
 
 @dataclass(frozen=True)
 class ControlTruth:
-    """The two secrets of the hash-counter control, wire and disk."""
+    """The hash-counter control's two keys and the size of its wire session."""
 
-    secrets: tuple[bytes, ...]
+    wire: HashKey
+    disk: HashKey
+    messages: int  # how many messages alice sent in the control session
+
+    @property
+    def secrets(self) -> tuple[bytes, ...]:
+        """Both 32-byte secrets, wire first."""
+        return (self.wire.secret, self.disk.secret)
 
 
 def has_finding(target: str, settings: Settings) -> bool:
@@ -93,14 +100,20 @@ def load_disk(settings: Settings, *, log: Logger) -> DiskTruth:
     )
 
 
+def _hash_key(name: str, settings: Settings, log: Logger) -> HashKey:
+    """One control key, which must be a hash-counter key."""
+    key = load_key(name, settings.keys_dir, log=log)
+    # Anything else means the key store was not written by `make keys`.
+    if not isinstance(key, HashKey):
+        raise VerificationError(f"the {name} key is not a hash-counter key")
+    return key
+
+
 def load_control(settings: Settings, *, log: Logger) -> ControlTruth:
-    """The secrets of the control's wire key and disk key."""
-    secrets: list[bytes] = []
-    for name in (wire_key_name("control"), IMAGE_KEYS["control"]):
-        key = load_key(name, settings.keys_dir, log=log)
-        # The control's keys are hash-counter secrets; anything else means
-        # the key store was not written by `make keys`.
-        if not isinstance(key, HashKey):
-            raise VerificationError(f"the {name} key is not a hash-counter key")
-        secrets.append(key.secret)
-    return ControlTruth(tuple(secrets))
+    """The control's wire and disk keys and how many messages were sent."""
+    return ControlTruth(
+        wire=_hash_key(wire_key_name("control"), settings, log),
+        disk=_hash_key(IMAGE_KEYS["control"], settings, log),
+        # The held-out count of the wire is tied to this number.
+        messages=len(load_sent("control", settings.keys_dir, log=log).messages),
+    )

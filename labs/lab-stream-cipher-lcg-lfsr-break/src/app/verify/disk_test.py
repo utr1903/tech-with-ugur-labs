@@ -78,6 +78,25 @@ def test_each_changed_field_fails_only_its_own_row(
         ) == {name}
 
 
+def test_the_expected_magic_is_read_from_the_true_archive(
+    sample_folder: Path, log: Logger
+) -> None:
+    # Property: "yes" is what the archive's bytes 257..262 say; an archive
+    # without the magic expects "no", and Eve's "yes" no longer matches.
+    truth, found = disk_scene(
+        draw_lcg_secret(make_entropy("g")),
+        draw_lfsr(61, make_entropy("g")),
+        sample_folder,
+        log,
+    )
+    plain = dataclasses.replace(
+        truth, archive=truth.archive[:257] + b"other\x00" + truth.archive[263:]
+    )
+    rows = {c.name: c for c in disk_result(plain, found).checks}
+    magic = rows["lcg image: ustar magic"]
+    assert (magic.expected, magic.found, magic.passed) == ("no", "yes", False)
+
+
 def test_an_image_without_a_generator_fails_every_one_of_its_rows(
     sample_folder: Path, log: Logger
 ) -> None:
@@ -96,4 +115,4 @@ def test_an_image_without_a_generator_fails_every_one_of_its_rows(
     lfsr = [c for c in result.checks if c.name.startswith("lfsr image: ")]
     assert lfsr and all(not c.passed and c.found == NO_GENERATOR for c in lfsr)
     assert all(c.passed for c in result.checks if c.name.startswith("lcg image: "))
-    assert stale_hint("disk") not in result.notes
+    assert stale_hint("disk", "seal") not in result.notes

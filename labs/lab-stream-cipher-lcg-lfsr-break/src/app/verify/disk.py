@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 
-from app.attacks.disk_break import DiskFinding, ImageFinding
+from app.attacks.disk_break import DiskFinding, ImageFinding, read_archive
 from app.errors import VerificationError
 from app.generators.lcg import LcgKey
 from app.generators.lfsr import LfsrKey
@@ -65,8 +65,11 @@ def _content_rows(
         known = sum(name in truth.names for name in image.files)
         text = f"{len(image.files)} names, {known} of them the folder's"
         names = row(_TARGET, f"{label}file names", expected, text)
+    # What the true archive holds at bytes 257..262, read with the same
+    # function Eve's break uses on her decryption, not assumed.
+    holds = "yes" if read_archive(truth.archive)[1] else "no"
     magic = None if image.key is None else ("yes" if image.magic_ok else "no")
-    return sha, names, row(_TARGET, f"{label}ustar magic", "yes", magic)
+    return sha, names, row(_TARGET, f"{label}ustar magic", holds, magic)
 
 
 def disk_result(truth: DiskTruth, found: DiskFinding) -> TargetResult:
@@ -84,5 +87,5 @@ def disk_result(truth: DiskTruth, found: DiskFinding) -> TargetResult:
         notes += said
     # Not one row matches: the finding was left before the last draw.
     if all(not check.passed for check in checks):
-        notes.append(stale_hint(_TARGET))
+        notes.append(stale_hint(_TARGET, "seal"))
     return TargetResult(_TARGET, tuple(checks), tuple(notes), ran=True)

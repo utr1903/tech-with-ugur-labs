@@ -114,7 +114,18 @@ def test_a_finding_from_an_earlier_session_fails_its_session_rows(
         "messages",
         "prediction",
     }
-    assert result.notes == (stale_hint("lcg"),)
+    assert result.notes == (stale_hint("lcg", "send"),)
+
+
+def test_a_record_of_no_messages_is_not_a_match(tmp_path: Path, log: Logger) -> None:
+    # Property: "0 of 0" is not agreement; the row says nothing was sent.
+    key = draw_lcg_public(make_entropy("empty"))
+    truth, found = wire_scene(tmp_path, "lcg", key, log)
+    empty = dataclasses.replace(
+        truth, sent=dataclasses.replace(truth.sent, messages=())
+    )
+    rows = [c for c in wire_result("lcg", empty, found).checks if c.name == "messages"]
+    assert [(r.expected, r.passed) for r in rows] == [("nothing was sent", False)]
 
 
 def test_a_finding_without_a_generator_fails_every_row(
@@ -128,4 +139,4 @@ def test_a_finding_without_a_generator_fails_every_row(
     )
     result = wire_result("lfsr", truth, empty)
     assert all(not c.passed and c.found == NO_GENERATOR for c in result.checks)
-    assert result.notes == (stale_hint("lfsr"),)
+    assert result.notes == (stale_hint("lfsr", "send"),)

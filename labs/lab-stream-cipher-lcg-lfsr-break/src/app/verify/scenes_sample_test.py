@@ -81,4 +81,4 @@ def control_scene(
     frames = encrypt_session(wire_key, 0, messages("control")).frames
     image = apply_keystream(pack_folder(sample_folder, log=log), disk_key)
     found = ControlFinding(wire_trace(frames), disk_trace(image))
-    return ControlTruth((wire_key.secret, disk_key.secret)), found
+    return ControlTruth(wire_key, disk_key, messages=8), found

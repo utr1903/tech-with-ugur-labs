@@ -72,6 +72,22 @@ def test_a_control_key_of_another_family_is_refused(
         load_control(settings, log=log)
 
 
+def test_the_control_truth_is_both_keys_and_how_many_messages_were_sent(
+    settings: Settings, log: Logger
+) -> None:
+    # Property: the held-out count is tied to the sent record's length.
+    entropy = make_entropy("control-count")
+    wire, disk = draw_hash(entropy), draw_hash(entropy)
+    save_key("control-wire", wire, settings.keys_dir, log=log)
+    save_key("control-disk", disk, settings.keys_dir, log=log)
+    save_sent(
+        Sent("control", (b"a", b"b", b"c"), (0, 1, 2)), settings.keys_dir, log=log
+    )
+    truth = load_control(settings, log=log)
+    assert (truth.wire, truth.disk, truth.messages) == (wire, disk, 3)
+    assert truth.secrets == (wire.secret, disk.secret)
+
+
 def test_a_finding_is_present_only_once_its_file_exists(settings: Settings) -> None:
     # Property: no file means "not run"; its text is then not readable.
     assert not has_finding("lcg", settings)

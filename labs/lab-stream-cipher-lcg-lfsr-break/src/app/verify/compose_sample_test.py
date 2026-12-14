@@ -69,7 +69,6 @@ def real_config() -> Config:
                 "volumes": [
                     mount("keys", read_only=True),
                     mount("findings", read_only=True),
-                    mount("disk", read_only=True),
                     bind("sample-folder", "/app/sample-folder"),
                 ],
             },

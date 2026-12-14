@@ -67,9 +67,13 @@ def test_the_counts_cover_every_check_of_every_target() -> None:
     assert report.not_run == ()
 
 
-def test_the_stale_hint_names_the_break_to_run_again() -> None:
-    # Property: the hint points at the target's own break step.
-    assert stale_hint("lcg-secret") == (
-        "these findings may be from before the last `make keys` or send; "
+def test_the_stale_hint_names_the_step_and_the_break_to_run_again() -> None:
+    # Property: the hint names what can have happened since the break
+    # (findings do not survive `make keys`) and the target's own break.
+    assert stale_hint("lcg-secret", "send") == (
+        "these findings may be from before the last send; "
         "run make break-lcg-secret again"
+    )
+    assert stale_hint("disk", "seal").startswith(
+        "these findings may be from before the last seal;"
     )

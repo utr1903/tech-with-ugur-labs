@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 
 import pytest
 
+from app.attacks.findings import Payload
 from app.commands.invoke import Invoke
 from app.settings import Settings
 
@@ -24,11 +26,10 @@ def _unmatched(out: str) -> list[str]:
     return [line.strip() for line in out.splitlines() if line.endswith("  no")]
 
 
-def _edit(settings: Settings, target: str, change: object) -> None:
+def _edit(settings: Settings, target: str, change: Callable[[Payload], None]) -> None:
     """Rewrites one findings file through `change(payload)`."""
     path = settings.findings_dir / f"{target}.json"
     payload = json.loads(path.read_text("utf-8"))
-    assert callable(change)
     change(payload)
     path.write_text(json.dumps(payload), "utf-8")
 
@@ -77,7 +78,7 @@ def test_every_break_matches_and_each_edited_field_fails_only_its_row(
     out = capsys.readouterr().out
     assert _unmatched(out) == [] and "targets not run: none" in out
     assert not [word for word in _VERDICTS if word in out.lower()]
-    edits = {
+    edits: dict[tuple[str, str], Callable[[Payload], None]] = {
         ("lcg", "messages"): lambda p: p["messages"].__setitem__(
             2, ("00" if p["messages"][2][:2] != "00" else "01") + p["messages"][2][2:]
         ),

@@ -10,8 +10,16 @@ import pytest
 
 from app.attacks.control_trace import ControlFinding
 from app.attacks.findings_codec import encode
+from app.keys.conftest import make_entropy
+from app.keys.draw import draw_lfsr
 from app.logging_setup import Logger
-from app.verify.control import KEY_ROW, control_result
+from app.verify.control import (
+    CONTROL_BITS,
+    CONTROL_TOLERANCE,
+    KEY_ROW,
+    complexity_row,
+    control_result,
+)
 from app.verify.report import Check
 from app.verify.scenes_sample_test import control_scene
 from app.verify.truth import ControlTruth
@@ -33,19 +41,36 @@ def scene(sample_folder: Path, log: Logger) -> tuple[ControlTruth, ControlFindin
     return control_scene(sample_folder, log)
 
 
+# The two rows that measure the true control keystreams themselves.
+_COMPLEXITY = (
+    f"wire: shortest register for {CONTROL_BITS} keystream bits",
+    f"disk: shortest register for {CONTROL_BITS} keystream bits",
+)
+
+
 def test_the_real_trace_passes_and_its_numbers_are_printed(
     scene: tuple[ControlTruth, ControlFinding],
 ) -> None:
-    # Property: counts in range and no key bytes in the file; the notes
-    # carry what each solver returned next to "about n/2" for guessing.
+    # Property: counted bits equal the truth's, counts in range, no key
+    # bytes in the file, both keystreams within the band; the notes carry
+    # what each solver returned next to "about n/2" for guessing.
     truth, found = scene
     result = control_result(truth, found, _text(found))
     assert [c.name for c in result.checks] == [
+        "wire: held-out bits counted",
         "wire: held-out bits matched, in range",
+        "disk: held-out bits counted",
         "disk: held-out bits matched, in range",
         KEY_ROW,
+        *_COMPLEXITY,
     ]
     assert _failed(result.checks) == set()
+    counted = {c.name: c.expected for c in result.checks}
+    assert counted["wire: held-out bits counted"] == str(512 * 7)
+    assert counted["disk: held-out bits counted"] == str(8 * 512)
+    assert counted[_COMPLEXITY[0]] == (
+        f"{CONTROL_BITS // 2} give or take {CONTROL_TOLERANCE}"
+    )
     bits = found.wire.held_out_bits
     assert (
         f"wire: held-out bits matched: {found.wire.held_out_matched} of {bits}; "
@@ -53,6 +78,44 @@ def test_the_real_trace_passes_and_its_numbers_are_printed(
     ) in result.notes
     assert any(n.startswith("disk: LFSR register accepted: ") for n in result.notes)
     assert any(n.startswith("wire: modulus from the gcd rule: ") for n in result.notes)
+
+
+@pytest.mark.parametrize("medium", ["wire", "disk"])
+def test_a_changed_count_of_held_out_bits_fails_only_that_row(
+    medium: str, scene: tuple[ControlTruth, ControlFinding]
+) -> None:
+    # Property: the count is tied to what was sent or sealed, so a record
+    # claiming other bits fails "counted", whatever it matched.
+    truth, found = scene
+    trace = getattr(found, medium)
+    bad = dataclasses.replace(
+        found,
+        **{medium: dataclasses.replace(trace, held_out_bits=trace.held_out_bits + 8)},
+    )
+    result = control_result(truth, bad, _text(bad))
+    assert _failed(result.checks) == {f"{medium}: held-out bits counted"}
+
+
+def test_a_record_of_no_held_out_bits_fails_both_count_rows(
+    scene: tuple[ControlTruth, ControlFinding],
+) -> None:
+    # Property: 0 of 0 is not a measurement: counted and in-range both fail.
+    truth, found = scene
+    bad = dataclasses.replace(
+        found,
+        wire=dataclasses.replace(found.wire, held_out_bits=0, held_out_matched=0),
+    )
+    assert _failed(control_result(truth, bad, _text(bad)).checks) == {
+        "wire: held-out bits counted",
+        "wire: held-out bits matched, in range",
+    }
+
+
+def test_an_lfsr_keystream_through_the_same_row_is_outside_the_band() -> None:
+    # Property: the row measures the keystream it is given: a register of
+    # length 61 gives Lambda = 61, far from 2048, and does not match.
+    check = complexity_row("wire", draw_lfsr(61, make_entropy("band")))
+    assert (check.found, check.passed) == ("61", False)
 
 
 @pytest.mark.parametrize("matched", [-1, "bits + 1"])
@@ -79,9 +142,8 @@ def test_key_bytes_anywhere_in_the_file_fail_the_key_row(
     assert _failed(result.checks) == {KEY_ROW}
     assert [c.found for c in result.checks if c.name == KEY_ROW] == ["25 of 50"]
     piece = _text(found) + truth.secrets[1][10:18].hex()
-    assert [c.found for c in control_result(truth, found, piece).checks][
-        -1
-    ] == "1 of 50"
+    rows = control_result(truth, found, piece).checks
+    assert [c.found for c in rows if c.name == KEY_ROW] == ["1 of 50"]
 
 
 def test_an_accepted_generator_that_matches_everything_is_reported_not_failed(
