@@ -3,6 +3,8 @@
 Run as eve: pure arithmetic, no keys and no messages. Five sections:
 the two period theorems, the 2L rule of Berlekamp-Massey, the linear
 complexity of random bits and the rate at which a gcd gives the modulus.
+Each section ends with the check it makes, computed from its own numbers;
+the step exits non-zero if any of the five does not hold.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ import argparse
 import secrets
 
 from app.commands.render import Subparsers, labelled, table
+from app.errors import VerificationError
 from app.logging_setup import Logger
 from app.output import write_line
 from app.settings import Settings
@@ -20,7 +23,7 @@ from app.theory.complexity import (
     mean_random_complexity,
     settles_at_2l,
 )
-from app.theory.gcd_rate import gap_sentence, gcd_rate
+from app.theory.gcd_rate import gap_sentence, gcd_rate, is_below_everywhere
 from app.theory.lcg_count import count_full_period
 from app.theory.lfsr_count import count_maximal
 from app.tuning import (
@@ -46,7 +49,13 @@ def register(subparsers: Subparsers) -> None:
     parser.set_defaults(run=run)
 
 
-def _section_period() -> None:
+def _check_line(text: str, held: bool) -> bool:
+    """Writes one computed check as yes or no and returns whether it held."""
+    write_line(f"{text}: {'yes' if held else 'no'}")
+    return held
+
+
+def _section_period() -> bool:
     """Item 1: steps every (alpha, beta) modulo 2^8 and compares with Hull-Dobell."""
     write_line("1. Period of the LCG modulo 2^8")
     write_line(
@@ -66,9 +75,14 @@ def _section_period() -> None:
             ]
         ],
     )
+    # The stepped count equals the predicted one, pair by pair.
+    return _check_line(
+        "The stepped count equals the Hull-Dobell count, pair by pair",
+        result.disagreements == 0 and result.full_period == result.predicted,
+    )
 
 
-def _section_taps() -> None:
+def _section_taps() -> bool:
     """Section 2: steps every tap set of each length and counts the maximal ones."""
     write_line("2. Tap sets with the maximal period 2^L - 1")
     write_line(
@@ -77,8 +91,8 @@ def _section_taps() -> None:
         "exactly 2^L - 1 steps is compared with phi(2^L - 1) / L."
     )
     rows = []
-    for length in LFSR_COUNT_LENGTHS:
-        result = count_maximal(length)
+    results = [count_maximal(length) for length in LFSR_COUNT_LENGTHS]
+    for result in results:
         rows.append(
             [
                 str(result.length),
@@ -88,9 +102,13 @@ def _section_taps() -> None:
             ]
         )
     table(["L", "tap sets", "maximal", "phi(2^L - 1) / L"], rows)
+    return _check_line(
+        "The count equals phi(2^L - 1) / L at every length",
+        all(r.maximal == r.predicted for r in results),
+    )
 
 
-def _section_threshold() -> None:
+def _section_threshold() -> bool:
     """Section 3: counts wrong next-bit predictions from fewer than 2L bits."""
     write_line("3. Berlekamp-Massey given 2L bits, and fewer")
     write_line(
@@ -100,23 +118,29 @@ def _section_threshold() -> None:
     )
     missing = (0, *THRESHOLD_MISSING)
     rows = []
+    exact = True
     for length in THRESHOLD_LENGTHS:
         counts = [
             below_threshold(length, d, THRESHOLD_TRIALS, THEORY_SEED).wrong
             for d in missing
         ]
+        # d = 0 is the column of 2L bits: the next bit is never wrong.
+        exact = exact and counts[0] == 0
         rows.append([str(length), *(str(c) for c in counts)])
     table(["L", *(f"d = {d}" for d in missing)], rows)
+    held = _check_line("With 2L bits no register got the next bit wrong", exact)
     # Lambda = L at 2L bits and unchanged at 4L bits, in every trial.
     for length in THRESHOLD_LENGTHS:
         same = settles_at_2l(length, THRESHOLD_TRIALS, THEORY_SEED)
-        write_line(
+        line = (
             f"L = {length}: Lambda equals L at 2L bits and at 4L bits "
-            f"in all {THRESHOLD_TRIALS} trials: {'yes' if same else 'no'}"
+            f"in all {THRESHOLD_TRIALS} trials"
         )
+        held = _check_line(line, same) and held
+    return held
 
 
-def _section_random() -> None:
+def _section_random() -> bool:
     """Section 4: compares the mean complexity of random bits with the formula."""
     write_line("4. Linear complexity of random bits")
     write_line(
@@ -130,14 +154,14 @@ def _section_random() -> None:
     labelled("measured", f"{measured:.3f} (changes from run to run)", width=12)
     labelled("difference", f"{measured - expected:+.3f}", width=12)
     # Computed from the measured mean, so it changes from run to run too.
-    within = "yes" if abs(measured - expected) <= COMPLEXITY_TOLERANCE else "no"
-    write_line(
-        f"Within {COMPLEXITY_TOLERANCE} of the expected value: {within} "
-        "(changes from run to run)"
+    return _check_line(
+        f"Within {COMPLEXITY_TOLERANCE} of the expected value "
+        "(changes from run to run)",
+        abs(measured - expected) <= COMPLEXITY_TOLERANCE,
     )
 
 
-def _section_gcd() -> None:
+def _section_gcd() -> bool:
     """Section 5: prints the gcd rate next to 1/zeta(h), as measured."""
     write_line("5. How often h gcd terms give the modulus")
     write_line(
@@ -162,19 +186,31 @@ def _section_gcd() -> None:
         )
     table(["h", "G = g * mu", "1 / zeta(h)", "difference"], rows)
     write_line(gap_sentence(differences))
+    # The printed claim must be true: every measured rate below 1/zeta(h).
+    return _check_line(
+        "The measured rate is below 1/zeta(h) in every row",
+        is_below_everywhere(differences),
+    )
 
 
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
-    """Prints the five counting sections in the lecture's order."""
+    """Prints the five counting sections, then fails if any check did not hold."""
     # Pure arithmetic: no folder, key or message is read.
     del settings
     log.info("Counting...", command=args.command)
-    for section in (
+    sections = (
         _section_period,
         _section_taps,
         _section_threshold,
         _section_random,
         _section_gcd,
-    ):
-        section()
+    )
+    held = []
+    for section in sections:
+        held.append(section())
         write_line("")
+    write_line(f"theory checks that held: {sum(held)} of {len(held)}")
+    # One reader line naming the items, not a traceback of the arithmetic.
+    failed = [str(i) for i, ok in enumerate(held, start=1) if not ok]
+    if failed:
+        raise VerificationError(f"theory check {', '.join(failed)} did not hold")

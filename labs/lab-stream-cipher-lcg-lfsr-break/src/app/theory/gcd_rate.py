@@ -69,10 +69,16 @@ def gcd_rate(terms: int, trials: int, seed: int) -> GcdRate:
     return GcdRate(terms, trials, exact, 1 / zeta(terms))
 
 
+def is_below_everywhere(differences: Sequence[float]) -> bool:
+    """Tells whether every measured rate is below 1/zeta(h)."""
+    # differences are measured - 1/zeta(h), so below means negative.
+    return all(d < 0 for d in differences)
+
+
 def gap_sentence(differences: Sequence[float]) -> str:
     """Says how the measured rates sit against 1/zeta(h), from the differences."""
     # measured - 1/zeta(h) for h = 2, 3, ...: only claim what the rows show.
-    below = all(d < 0 for d in differences)
+    below = is_below_everywhere(differences)
     sizes = [abs(d) for d in differences]
     closing = all(a > b for a, b in zip(sizes, sizes[1:], strict=False))
     if below and closing:

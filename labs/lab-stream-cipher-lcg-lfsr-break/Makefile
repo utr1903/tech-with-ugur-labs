@@ -11,10 +11,6 @@ COMPOSE := docker compose --profile steps
 # they come from the operating system's random source.
 SEED ?= 1
 
-# Why: a step whose code is not in the lab yet says so plainly and
-# fails, so nothing downstream mistakes it for a step that ran.
-NOT_BUILT := @echo "This step is not built yet."; exit 1
-
 .DEFAULT_GOAL := help
 .PHONY: help up check-up keys lcg break-lcg lcg-secret break-lcg-secret lfsr break-lfsr disk break-disk theory control break-control verify report isolation e2e test clean
 
@@ -134,9 +130,12 @@ isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
 	$(COMPOSE) config --format json | $(COMPOSE) run --rm -T verifier app check-isolation
 
 # Why: one command that walks the whole lecture on five seeds and fails
-# loudly if any step, break, check or wall does not hold.
-e2e: ## Run every step on five seeds and verify them
-	$(NOT_BUILT)
+# loudly if any step, break, check or wall does not hold; it probes
+# Eve's walls from inside the containers, runs the breaks twice to show
+# her findings are byte-identical, and cleans up after itself (KEEP=1
+# keeps the lab for inspection).
+e2e: ## Run every step on five seeds and verify them (about five minutes)
+	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
