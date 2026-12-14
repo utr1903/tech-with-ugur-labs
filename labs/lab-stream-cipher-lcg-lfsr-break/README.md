@@ -14,6 +14,8 @@ the encrypted disk images, because both generators are linear: a few known
 bytes of plaintext give her keystream, from which she solves for the whole
 generator and runs it forwards and backwards.
 
+> Companion post: [Cryptography from zero, part 3: stretch a short key into a keystream with an LCG and an LFSR, then rebuild the generator from a few known bytes](https://techwithugur.dev/posts/stream-cipher-lcg-lfsr-break/)
+
 Everything attacked here is built by the lab itself, in containers on your
 own machine, with a public-domain novel as the plaintext. Nothing here targets
 anyone else's system.
