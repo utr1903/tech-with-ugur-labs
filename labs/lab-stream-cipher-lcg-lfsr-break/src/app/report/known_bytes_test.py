@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import pytest
+
+from app.errors import ReportError
 from app.generators.hashctr import HashKey
-from app.keys.draw import draw_lcg_secret, draw_lfsr
-from app.keys.entropy_stub import make_entropy
+from app.keys.draw import draw_lcg_public, draw_lcg_secret, draw_lfsr
+from app.keys.testing_entropy import make_entropy
 from app.keystream.generator import keystream
 from app.report.known_bytes import COLUMN_NAMES, recovered_from, recovery_table
 from app.tuning import LFSR_LENGTHS
@@ -58,3 +61,28 @@ def test_the_hash_counter_keystream_is_not_recovered() -> None:
     key = HashKey(bytes(range(32)))
     stream = keystream(key, 0, 128)
     assert not recovered_from(stream, 64, public_modulus=True)
+
+
+def test_the_public_modulus_rule_works_from_three_words_and_not_from_two() -> None:
+    # Property: 12 and 16 bytes recover a public-modulus key, 8 bytes do not.
+    key = draw_lcg_public(make_entropy("public"))
+    stream = keystream(key, 0, 128)
+    assert [recovered_from(stream, k, public_modulus=True) for k in (8, 12, 16)] == [
+        False,
+        True,
+        True,
+    ]
+
+
+def test_the_secret_modulus_rule_starts_at_five_words() -> None:
+    # Property: 16 bytes (4 words) are refused, 20 bytes (5 words) recover it.
+    key = draw_lcg_secret(make_entropy("secret-start"))
+    stream = keystream(key, 0, 128)
+    assert not recovered_from(stream, 16, public_modulus=False)
+    assert recovered_from(stream, 20, public_modulus=False)
+
+
+def test_a_table_of_no_byte_counts_is_refused() -> None:
+    # Property: nothing to tabulate is an error with a reader line.
+    with pytest.raises(ReportError, match="at least one"):
+        recovery_table((), 1, make_entropy("none"))

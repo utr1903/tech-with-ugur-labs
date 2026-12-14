@@ -1,4 +1,4 @@
-"""Test support: a repeatable stand-in for operating-system random bytes.
+"""Test support, never imported by app code: repeatable stand-in entropy.
 
 Not part of any lecture step. Tests of key drawing and of the report hand
 this to the functions that take an `entropy` argument, so a run can be

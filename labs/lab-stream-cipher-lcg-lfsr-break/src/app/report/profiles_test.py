@@ -7,7 +7,7 @@ from itertools import pairwise
 import pytest
 
 from app.errors import ReportError
-from app.keys.entropy_stub import make_entropy
+from app.keys.testing_entropy import make_entropy
 from app.report.profiles import draw_profiles
 from app.tuning import REPORT_LFSR_LENGTH
 

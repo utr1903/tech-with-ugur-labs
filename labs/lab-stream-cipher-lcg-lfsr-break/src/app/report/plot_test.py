@@ -5,7 +5,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from app.keys.entropy_stub import make_entropy
+from app.keys.testing_entropy import make_entropy
 from app.logging_setup import Logger
 from app.report.plot import (
     FIGURE_HEIGHT_PIXELS,
@@ -51,5 +51,6 @@ def test_a_table_is_written_as_given(tmp_path: Path, log: Logger) -> None:
 def test_files_leave_no_temporary_file_behind(tmp_path: Path, log: Logger) -> None:
     # Property: the replace is complete, so only the finished files remain.
     write_text("x\n", tmp_path / "table.csv", log=log)
-    write_figure(draw_profile_figure(()), tmp_path / "plot.png", log=log)
+    profiles = draw_profiles(make_entropy("tmp"), 128)
+    write_figure(draw_profile_figure(profiles), tmp_path / "plot.png", log=log)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["plot.png", "table.csv"]

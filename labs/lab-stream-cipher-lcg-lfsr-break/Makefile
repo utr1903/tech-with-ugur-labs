@@ -122,7 +122,8 @@ verify: check-up ## Compare Eve's findings with the real keys, messages and fold
 	$(COMPOSE) run --rm verifier app verify
 
 # Why: the closing measurement, a plot and a table in ./output. It draws
-# its own fresh keys, so it needs only the built image, not a session.
+# its own fresh keys and reads no session, but it runs from the image
+# `make up` builds, so it sits behind `check-up` like every other step.
 report: check-up ## Plot linear complexity profiles and tabulate recovery against known bytes
 	$(COMPOSE) run --rm reporter app report
 

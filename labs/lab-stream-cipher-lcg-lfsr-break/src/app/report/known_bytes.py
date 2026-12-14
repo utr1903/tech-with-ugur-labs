@@ -14,8 +14,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
 
-from app.attacks.known_solve import solve_known
-from app.errors import AttackError
+from app.attacks.known import whole_words
+from app.attacks.known_solve import public_solution, solve_known
+from app.attacks.lcg_solve import rewind_lcg
+from app.errors import AttackError, ReportError
 from app.keys.draw import (
     Entropy,
     draw_lcg_public,
@@ -23,7 +25,7 @@ from app.keys.draw import (
     draw_lfsr,
 )
 from app.keystream.generator import GeneratorKey, keystream
-from app.tuning import LFSR_LENGTHS, PREDICTED_BYTES
+from app.tuning import LFSR_LENGTHS, MIN_PUBLIC_WORDS, PREDICTED_BYTES
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,19 @@ COLUMNS = (
 COLUMN_NAMES = tuple(c.name for c in COLUMNS)
 
 
+def _solve(known: bytes, public_modulus: bool) -> GeneratorKey | None:
+    """Runs the solver the column's scene uses, on keystream known from byte 0."""
+    if not public_modulus:
+        return solve_known(known, 0, public_modulus=False).key
+    # Step 1 uses the public rule on its own, as eve's public break does:
+    # three whole words give alpha, and the rest of the words must agree.
+    first, words = whole_words(known, 0)
+    if len(words) < MIN_PUBLIC_WORDS:
+        return None
+    solution = public_solution(words)
+    return None if solution is None else rewind_lcg(solution, words[0], first)
+
+
 def recovered_from(stream: bytes, known_bytes: int, *, public_modulus: bool) -> bool:
     """Says whether the first `known_bytes` of `stream` give the next bytes.
 
@@ -63,7 +78,7 @@ def recovered_from(stream: bytes, known_bytes: int, *, public_modulus: bool) -> 
     """
     # Eve gets nothing but the leading bytes, as under a known header.
     try:
-        found = solve_known(stream[:known_bytes], 0, public_modulus=public_modulus).key
+        found = _solve(stream[:known_bytes], public_modulus)
     except AttackError:
         # Fewer words than the rule needs: nothing is returned, so nothing
         # is recovered.
@@ -79,6 +94,9 @@ def recovery_table(
     byte_counts: Sequence[int], trials: int, entropy: Entropy
 ) -> tuple[RecoveryRow, ...]:
     """Counts, per known length and generator, the trials that were recovered."""
+    # max() of nothing would fail with a message about sequences.
+    if not byte_counts:
+        raise ReportError("the table needs at least one known byte count")
     counts = [[0] * len(COLUMNS) for _ in byte_counts]
     longest = max(byte_counts) + PREDICTED_BYTES
     for _ in range(trials):

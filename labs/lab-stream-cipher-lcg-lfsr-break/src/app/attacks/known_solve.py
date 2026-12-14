@@ -36,7 +36,7 @@ class KnownSolve:
     key: LcgKey | LfsrKey | None  # the first generator accepted, at byte 0
 
 
-def _public_solution(words: Sequence[int]) -> LcgSolution | None:
+def public_solution(words: Sequence[int]) -> LcgSolution | None:
     """Solves alpha and beta modulo 2^32 from three words and checks the rest."""
     solution = solve_parameters(words[:MIN_PUBLIC_WORDS], MAX_MODULUS)
     # A unique alpha is what the public modulus gives alice's keys.
@@ -65,7 +65,7 @@ def solve_known(known: bytes, offset: int, *, public_modulus: bool) -> KnownSolv
     )
     # The wire also gets the public-modulus solve of step 1.
     if solution is None and public_modulus:
-        solution = _public_solution(words)
+        solution = public_solution(words)
     key: LcgKey | LfsrKey | None = None
     if fit.accepted:
         # The known bits start at keystream bit 8 * offset.

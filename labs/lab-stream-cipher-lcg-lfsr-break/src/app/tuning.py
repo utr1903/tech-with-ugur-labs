@@ -115,8 +115,11 @@ REPORT_LFSR_LENGTH = 127
 # three words to a whole 64-byte header.
 REPORT_KNOWN_BYTES = (8, 12, 16, 20, 24, 32, 40, 48, 64)
 
-# Report, table: fresh keys per column. With 200 keys per column the step
-# took 137 seconds on a laptop, almost all of it drawing LFSR keys (a
-# 127-bit register took about 130 ms to draw), so 25 keys per column are
-# used: the step then takes about 17 seconds and a count reads as "k of 25".
+# Report, table: fresh keys per column. Nearly every cell is all or
+# nothing (every key or none; only a cell where a rule just starts to work
+# can fall in between), so more keys would barely change what the table
+# says. The slow part is drawing an LFSR key, which means
+# searching for an irreducible polynomial; with a couple of hundred keys
+# per column the whole step took minutes on a laptop, which is more waiting
+# than the table is worth.
 REPORT_TRIALS = 25

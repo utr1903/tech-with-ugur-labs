@@ -30,15 +30,17 @@ FIGURE_DPI = 150
 FIGURE_WIDTH_PIXELS = FIGURE_WIDTH_INCHES * FIGURE_DPI
 FIGURE_HEIGHT_PIXELS = int(FIGURE_HEIGHT_INCHES * FIGURE_DPI)
 
-# One colour-blind-safe colour, line width and dash per keystream: three
-# of the lines lie on top of each other, so width and dash tell them apart.
+# Per keystream: colour, line width, dash pattern and draw order. Three of
+# the lines lie on n / 2 by nature, so they differ in pattern and are drawn
+# in turn, the dotted line last: each stays visible where they overlap. The
+# LFSR is the one line that leaves n / 2, in a contrasting colour.
 _STYLES = (
-    ("#D55E00", 2.4, "-"),
-    ("#0072B2", 3.6, "-"),
-    ("#009E73", 2.0, "-"),
-    ("#CC79A7", 1.2, "-"),
+    ("#D55E00", 2.6, "-", 5),  # LFSR
+    ("#0072B2", 3.6, "-", 3),  # LCG, solid and widest
+    ("#009E73", 2.4, (0, (6, 4)), 4),  # SHA-256, dashed
+    ("#CC79A7", 2.0, (0, (1, 2)), 6),  # operating-system random, dotted on top
 )
-_REFERENCE = "#555555"
+_REFERENCE = "#999999"
 
 # The font that ships with the plotting library, so two machines draw the
 # same letters.
@@ -73,16 +75,25 @@ def draw_profile_figure(profiles: Sequence[Profile]) -> Figure:
         bits = max((len(p.complexity) for p in profiles), default=0)
         # The reference first, so the measured lines are drawn over it.
         axis.plot(
-            [0, bits], [0, bits / 2], "--", color=_REFERENCE, lw=1.2, label="n / 2"
+            [0, bits],
+            [0, bits / 2],
+            "-",
+            color=_REFERENCE,
+            lw=1.0,
+            label="n / 2",
+            zorder=1,
         )
-        for profile, (colour, width, dash) in zip(profiles, _STYLES, strict=False):
+        for profile, (colour, width, dash, order) in zip(
+            profiles, _STYLES, strict=True
+        ):
             axis.plot(
                 range(1, len(profile.complexity) + 1),
                 profile.complexity,
-                dash,
+                linestyle=dash,
                 color=colour,
                 lw=width,
                 label=profile.label,
+                zorder=order,
             )
         axis.set(
             title="Shortest LFSR that reproduces the first n bits of each keystream",
