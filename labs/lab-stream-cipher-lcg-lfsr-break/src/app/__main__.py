@@ -15,6 +15,7 @@ from app.commands import (
     keys,
     listen,
     relay,
+    report,
     seal,
     send,
     theory,
@@ -40,6 +41,7 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     open_command,
     check_isolation,
     theory,
+    report,
     verify,
 )
 

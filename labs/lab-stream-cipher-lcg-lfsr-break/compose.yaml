@@ -144,6 +144,19 @@ services:
       # Read-write: the one place the verifier writes a report.
       - ./output:/app/output
 
+  # The reporter, which draws the closing plot and table. It makes its
+  # own fresh keys from the operating system's random source, in memory,
+  # and reads no key store, capture or finding, so it can run at any point
+  # after `make up` and needs no secrets mounted.
+  reporter:
+    <<: *app
+    profiles: ["steps"]
+    # No network: it computes and writes two files, nothing else.
+    network_mode: none
+    volumes:
+      # Read-write: the one place the plot and the table are written.
+      - ./output:/app/output
+
   # The quality gate: every check must pass, in this order.
   test:
     # "steps" profile: started only on request, never by a plain `up`.

@@ -103,3 +103,20 @@ BM_MARGIN_BITS = 64
 # every secret-modulus LCG (205 of 205 tried) and every LFSR length (820
 # of 820) exactly.
 ZERO_TAIL_BYTES = 1024
+
+# Report, profiles: how many bits of each keystream the linear complexity
+# profile follows, and the length of the register in the first line. 2,048
+# bits is far past the 2 * 127 at which a register of length 127 shows
+# itself, and far enough for the random-looking lines to settle on n / 2.
+REPORT_PROFILE_BITS = 2048
+REPORT_LFSR_LENGTH = 127
+
+# Report, table: the known keystream lengths (bytes) tried, from fewer than
+# three words to a whole 64-byte header.
+REPORT_KNOWN_BYTES = (8, 12, 16, 20, 24, 32, 40, 48, 64)
+
+# Report, table: fresh keys per column. With 200 keys per column the step
+# took 137 seconds on a laptop, almost all of it drawing LFSR keys (a
+# 127-bit register took about 130 ms to draw), so 25 keys per column are
+# used: the step then takes about 17 seconds and a count reads as "k of 25".
+REPORT_TRIALS = 25

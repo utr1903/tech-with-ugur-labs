@@ -2,27 +2,14 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
-
 import pytest
 
 from app.keys.draw import Entropy
+from app.keys.entropy_stub import make_entropy
 
-
-def make_entropy(label: str) -> Entropy:
-    """Returns a function giving a repeatable byte stream, different per label."""
-    counter = 0
-
-    def entropy(count: int) -> bytes:
-        """Returns `count` bytes: SHA-256 of the label and a running counter."""
-        nonlocal counter
-        out = b""
-        while len(out) < count:
-            out += sha256(f"{label}:{counter}".encode()).digest()
-            counter += 1
-        return out[:count]
-
-    return entropy
+# Other test modules import `make_entropy` from here; the list makes that
+# a deliberate export rather than an accident of the import above.
+__all__ = ["entropy", "make_entropy"]
 
 
 @pytest.fixture

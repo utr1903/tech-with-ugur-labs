@@ -121,9 +121,10 @@ break-control: check-up ## Eve aims both solvers at the hash-counter keystream
 verify: check-up ## Compare Eve's findings with the real keys, messages and folder
 	$(COMPOSE) run --rm verifier app verify
 
-# Why: the closing measurement, a plot and a table in ./output.
-report: ## Plot linear complexity profiles and tabulate recovery against known bytes
-	$(NOT_BUILT)
+# Why: the closing measurement, a plot and a table in ./output. It draws
+# its own fresh keys, so it needs only the built image, not a session.
+report: check-up ## Plot linear complexity profiles and tabulate recovery against known bytes
+	$(COMPOSE) run --rm reporter app report
 
 # Why: Eve is only fair if she really sees nothing but ciphertext; this
 # audits the rendered Compose file for any key, plaintext, seed or
