@@ -53,11 +53,20 @@ def test_offsets_the_lab_produces_are_accepted() -> None:
     check_offsets((Captured(0, b"ab"), Captured(MAX_CAPTURE_OFFSET - 2, b"cd")))
 
 
-@pytest.mark.parametrize("offset", [-1, MAX_CAPTURE_OFFSET])
-def test_an_offset_outside_the_bound_is_refused(offset: int) -> None:
-    # Property: a negative offset, or one ending past the bound, is refused.
-    with pytest.raises(AttackError, match="not one this lab produces"):
-        check_offsets((Captured(0, b"ab"), Captured(offset, b"cd")))
+def test_a_negative_offset_is_refused() -> None:
+    # Property: no keystream byte has a negative number.
+    with pytest.raises(AttackError, match="never negative"):
+        check_offsets((Captured(0, b"ab"), Captured(-1, b"cd")))
+
+
+def test_an_offset_past_the_bound_is_refused_with_the_way_out() -> None:
+    # Property: a capture ending past the bound names the bound and make keys.
+    with pytest.raises(AttackError) as caught:
+        check_offsets((Captured(0, b"ab"), Captured(MAX_CAPTURE_OFFSET, b"cd")))
+    message = str(caught.value)
+    assert f"ends at keystream byte {MAX_CAPTURE_OFFSET + 2}" in message
+    assert f"({MAX_CAPTURE_OFFSET})" in message
+    assert message.endswith("run `make keys` to start fresh")
 
 
 def test_the_tail_is_the_last_bytes_and_where_they_start() -> None:

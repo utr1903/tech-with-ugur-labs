@@ -473,6 +473,7 @@ echo "=================== second runs on seed ${LAST_SEED} ==================="
 run_ok lcg
 assert_wire_ok
 assert_continues
+echo "the next verify is expected to fail: its lcg finding is from before this second send"
 run_fails verify
 output_has "verify names the break to run again" 'run make break-lcg again$'
 run_ok break-lcg

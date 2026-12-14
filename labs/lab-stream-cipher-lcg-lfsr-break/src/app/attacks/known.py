@@ -36,11 +36,17 @@ def check_offsets(frames: Sequence[Captured]) -> None:
     # only the range matters.
     for frame in frames:
         end = frame.offset + len(frame.ciphertext)
-        if frame.offset < 0 or end > MAX_CAPTURE_OFFSET:
+        if frame.offset < 0:
             raise AttackError(
-                f"a captured message sits at keystream byte {frame.offset}, "
-                f"outside 0..{MAX_CAPTURE_OFFSET}: the capture is not one this "
-                "lab produces"
+                f"a captured message sits at keystream byte {frame.offset}: "
+                "a keystream offset is never negative"
+            )
+        if end > MAX_CAPTURE_OFFSET:
+            # Many sends without `make keys` walk the keystream this far.
+            raise AttackError(
+                f"a captured message ends at keystream byte {end}, further along "
+                f"the keystream than eve steps a generator in this lab "
+                f"({MAX_CAPTURE_OFFSET}): run `make keys` to start fresh"
             )
 
 

@@ -64,5 +64,5 @@ def test_without_a_key_nothing_is_read_or_predicted() -> None:
 def test_a_capture_far_beyond_the_lab_is_refused_before_any_keystream() -> None:
     # Property: an offset past the bound is a reader line, not a long loop.
     frames = (Captured(0, b"ab"), Captured(2**40, b"cd"))
-    with pytest.raises(AttackError, match="not one this lab produces"):
+    with pytest.raises(AttackError, match="further along the keystream"):
         read_with(_KEY, frames, HEADER, session="lcg", known_bytes=64, multipliers=1)
