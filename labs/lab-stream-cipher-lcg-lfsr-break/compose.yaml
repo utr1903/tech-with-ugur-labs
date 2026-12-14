@@ -136,13 +136,9 @@ services:
       - keys:/app/keys:ro
       # Eve's findings, the other side of every comparison.
       - findings:/app/findings:ro
-      # The sealed images, as Eve saw them.
-      - disk:/app/disk:ro
       # The folder the vault sealed; packed again here, it is the archive
       # a decrypted image must equal.
       - ./sample-folder:/app/sample-folder:ro
-      # Read-write: the one place the verifier writes a report.
-      - ./output:/app/output
 
   # The reporter, which draws the closing plot and table. It makes its
   # own fresh keys from the operating system's random source, in memory,

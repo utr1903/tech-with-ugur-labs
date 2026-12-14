@@ -28,6 +28,9 @@ from app.verify.truth import (
 )
 from app.verify.wire import WIRE_TARGETS, wire_result
 
+# The name of the one row of a target whose inputs could not be read.
+INPUTS_ROW = "inputs"
+
 
 def _judge(target: str, settings: Settings, log: Logger) -> TargetResult:
     """Loads one target's finding and truth and compares them."""
@@ -46,7 +49,7 @@ def _judge(target: str, settings: Settings, log: Logger) -> TargetResult:
 def _unreadable(target: str, err: LabError) -> TargetResult:
     """One row that does not match, saying which input could not be read."""
     return TargetResult(
-        target, (Check(target, "inputs", "readable", str(err), False),), (), ran=True
+        target, (Check(target, INPUTS_ROW, "readable", str(err), False),), (), ran=True
     )
 
 

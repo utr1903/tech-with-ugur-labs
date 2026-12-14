@@ -16,7 +16,7 @@ from app.errors import VerificationError
 from app.logging_setup import Logger
 from app.settings import Settings
 from app.verify.report import write_report
-from app.verify.session import verify_all
+from app.verify.session import INPUTS_ROW, verify_all
 
 
 def register(subparsers: Subparsers) -> None:
@@ -37,6 +37,16 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
             "no findings to compare yet: run a break first, such as `make break-lcg`"
         )
     write_report(report)
+    # A target whose truth could not be read is not a mismatch of values:
+    # the closing line names the problem (which names the step to run).
+    unreadable = [c for c in report.checks if c.name == INPUTS_ROW and not c.passed]
+    if unreadable:
+        raise VerificationError(
+            "; ".join(
+                f"the {c.target} finding could not be compared: {c.found}"
+                for c in unreadable
+            )
+        )
     # The tables are the reader's explanation; this only sets the exit code.
     if not report.all_matched:
         unmatched = len(report.checks) - report.passed

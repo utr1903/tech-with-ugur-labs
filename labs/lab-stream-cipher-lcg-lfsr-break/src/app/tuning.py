@@ -123,3 +123,12 @@ REPORT_KNOWN_BYTES = (8, 12, 16, 20, 24, 32, 40, 48, 64)
 # per column the whole step took minutes on a laptop, which is more waiting
 # than the table is worth.
 REPORT_TRIALS = 25
+
+# Verify, control: how many bits of each control keystream the shortest
+# register is computed for, and how far from half of them it may lie. Over
+# thousands of fresh keys the shortest register for 4,096 bits of this
+# keystream stayed within a handful of 2,048; the band is several times
+# that, so chance does not trip it and a register-like keystream (whose
+# length would be far from 2,048) still does.
+CONTROL_BITS = 4096
+CONTROL_TOLERANCE = 16

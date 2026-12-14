@@ -119,3 +119,20 @@ def test_a_break_left_before_the_last_send_fails_its_session_rows(
     out = capsys.readouterr().out
     assert [row.split()[0] for row in _unmatched(out)] == ["prediction,"]
     assert "run make break-lfsr again" in out
+
+
+def test_a_control_finding_without_a_sent_record_names_make_control(
+    live: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Property: the truth the finding is compared with is missing: the run
+    # fails with one closing reader line that names the step to run, and
+    # no traceback.
+    _run(live, invoke, ("keys", "--seed", "2"))
+    _run(live, invoke, ("send", "control"), ("seal", "control"), ("break", "control"))
+    (live.keys_dir / "sent-control.json").unlink()
+    capsys.readouterr()
+    assert invoke(live, "verify") == 1
+    out = capsys.readouterr().out
+    last = out.splitlines()[-1]
+    assert "make control" in last and last.startswith("The command 'verify' failed")
+    assert "Traceback" not in out

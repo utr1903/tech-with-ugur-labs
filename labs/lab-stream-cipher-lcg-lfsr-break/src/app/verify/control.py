@@ -22,16 +22,9 @@ from app.arith.bits import to_bits
 from app.attacks.control_trace import DISK_FIT_BYTES, ControlFinding, SolverTrace
 from app.keystream.generator import GeneratorKey, keystream
 from app.net.format import HEADER
-from app.tuning import ZERO_TAIL_BYTES
+from app.tuning import CONTROL_BITS, CONTROL_TOLERANCE, ZERO_TAIL_BYTES
 from app.verify.report import Check, TargetResult, stale_hint
 from app.verify.truth import ControlTruth
-
-# Keystream bits whose shortest register is computed, and how far from
-# half of them it may lie. Over 410 control keys the largest distance
-# from 2048 was 5, so 16 leaves room for chance; Berlekamp-Massey on
-# 4,096 bits took about 2 ms per key.
-CONTROL_BITS = 4096
-CONTROL_TOLERANCE = 16
 
 # The row that searches the findings file for key material.
 KEY_ROW = "control key bytes in the file"
@@ -131,14 +124,18 @@ def control_result(
     """The rows and the recorded numbers of the control finding."""
     media = (("wire", found.wire), ("disk", found.disk))
     expected = held_out_bits(truth)
+    counts = tuple(row for m, t in media for row in _count_rows(m, t, expected[m]))
     checks = (
-        *(row for m, t in media for row in _count_rows(m, t, expected[m])),
+        *counts,
         _key_row(truth, text),
         complexity_row("wire", truth.wire),
         complexity_row("disk", truth.disk),
     )
     notes = [note for medium, trace in media for note in _notes(medium, trace)]
-    # Not one row matches: the file is not a record this break wrote.
-    if all(not check.passed for check in checks):
+    # Only the count rows depend on the record: the other three are
+    # computed from the true keys or search for them, and pass for any
+    # record. If none of the counts matches, the file is not a record
+    # this break wrote for this session.
+    if all(not check.passed for check in counts):
         notes.append(stale_hint(_TARGET, "send or seal"))
     return TargetResult(_TARGET, checks, tuple(notes), ran=True)

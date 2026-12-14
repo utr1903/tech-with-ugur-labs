@@ -13,14 +13,9 @@ from app.attacks.findings_codec import encode
 from app.keys.conftest import make_entropy
 from app.keys.draw import draw_lfsr
 from app.logging_setup import Logger
-from app.verify.control import (
-    CONTROL_BITS,
-    CONTROL_TOLERANCE,
-    KEY_ROW,
-    complexity_row,
-    control_result,
-)
-from app.verify.report import Check
+from app.tuning import CONTROL_BITS, CONTROL_TOLERANCE
+from app.verify.control import KEY_ROW, complexity_row, control_result
+from app.verify.report import Check, stale_hint
 from app.verify.scenes_sample_test import control_scene
 from app.verify.truth import ControlTruth
 
@@ -161,3 +156,44 @@ def test_an_accepted_generator_that_matches_everything_is_reported_not_failed(
     assert _failed(result.checks) == set()
     assert any(n.startswith("wire: LFSR register accepted: yes") for n in result.notes)
     assert any(f"matched: {bits} of {bits}" in n for n in result.notes)
+
+
+def test_findings_that_match_nothing_they_are_compared_with_carry_the_stale_hint(
+    scene: tuple[ControlTruth, ControlFinding],
+) -> None:
+    # Property: the hint is judged on the rows that depend on the finding
+    # (the four counts); the two rows computed from the true keys always
+    # pass and must not hide it. A good record has no hint.
+    truth, found = scene
+    hint = stale_hint("control", "send or seal")
+    assert hint not in control_result(truth, found, _text(found)).notes
+    stale = dataclasses.replace(
+        found,
+        wire=dataclasses.replace(found.wire, held_out_bits=1, held_out_matched=2),
+        disk=dataclasses.replace(found.disk, held_out_bits=1, held_out_matched=2),
+    )
+    result = control_result(truth, stale, _text(stale))
+    assert _failed(result.checks) == {
+        "wire: held-out bits counted",
+        "wire: held-out bits matched, in range",
+        "disk: held-out bits counted",
+        "disk: held-out bits matched, in range",
+    }
+    assert hint in result.notes
+
+
+def test_one_wrong_count_row_alone_does_not_carry_the_stale_hint(
+    scene: tuple[ControlTruth, ControlFinding],
+) -> None:
+    # Property: the hint says the whole record looks old, so one failing
+    # row among the four is reported without it.
+    truth, found = scene
+    bad = dataclasses.replace(
+        found,
+        wire=dataclasses.replace(
+            found.wire, held_out_bits=found.wire.held_out_bits + 8
+        ),
+    )
+    assert stale_hint("control", "send or seal") not in (
+        control_result(truth, bad, _text(bad)).notes
+    )
