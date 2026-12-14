@@ -54,13 +54,21 @@ finish() {
   echo
   if [ "$status" -ne 0 ]; then
     echo "e2e FAILED at seed ${CURRENT_SEED}, step: ${CURRENT_STEP}"
+    # Not "N of 5 seeds passed": a later failure must not sit under it.
+    echo "e2e summary: the run stopped; seeds completed: ${PASSED_SEEDS}," \
+      "repeatable findings: ${REPEATABLE}," \
+      "checks passed: ${PASSED} of ${CHECKS}, ${SECONDS}s"
+  else
+    echo "e2e summary: ${PASSED_SEEDS} of ${#SEEDS[@]} seeds passed," \
+      "repeatable findings: ${REPEATABLE}," \
+      "checks passed: ${PASSED} of ${CHECKS}, ${SECONDS}s"
   fi
-  echo "e2e summary: ${PASSED_SEEDS} of ${#SEEDS[@]} seeds passed," \
-    "repeatable findings: ${REPEATABLE}," \
-    "checks passed: ${PASSED} of ${CHECKS}, ${SECONDS}s"
   if [ "${KEEP:-0}" = "1" ]; then
     echo "KEEP=1: leaving the lab as it is; run \`make clean\` when done."
   else
+    if [ "$status" -ne 0 ]; then
+      echo "The lab is being cleaned up; \`KEEP=1 make e2e\` keeps it for inspection."
+    fi
     # A failed cleanup must not turn a passed run into a failed one, but
     # it must not pass unnoticed either.
     make clean >/dev/null 2>&1 ||
@@ -243,6 +251,19 @@ probe_running_cannot() {
   fi
 }
 
+# Runs a shell command in a service that is already running.
+in_running() {
+  docker compose exec -T "$1" sh -c "$2" >/dev/null 2>&1
+}
+
+# Passes if the command succeeds inside a running service: the positive
+# control for the probes below, which would otherwise pass vacuously if
+# the service were down, misnamed or the exec itself failed.
+probe_running_can() {
+  CURRENT_STEP="probe: $2"
+  check "$2" in_running "$1" "$3"
+}
+
 # A command that succeeds only if a TCP connection to $1:$2 opens.
 connects() {
   echo "python -c 'import socket; socket.create_connection((\"$1\", $2), 2)'"
@@ -257,6 +278,7 @@ probe_walls() {
   probe_can alice "alice sees the messages and the keys" \
     'test -s /app/corpus/messages.txt && test -e /app/keys/scenario.json'
   probe_can alice "alice reaches the wire" "$(connects wire 9001)"
+  probe_can alice "alice reaches bob" "$(connects bob 9000)"
   probe_can verifier "the verifier sees the keys, the findings and the sample folder" \
     'test -e /app/keys/scenario.json && test -d /app/findings && test -d /app/sample-folder'
   probe_can vault "the vault sees the keys, the images and the sample folder" \
@@ -271,6 +293,10 @@ probe_walls() {
   # command below succeeds only if she CAN see it.
   probe_cannot eve "eve cannot read the keys volume" \
     'test -e /app/keys || cat /app/keys/scenario.json'
+  # The same find must locate a file she may read (the seal record), so
+  # an empty result for the keys means they are not there.
+  probe_can eve "eve's find locates the seal record she may read" \
+    'test -n "$(find / \( -path /proc -o -path /sys \) -prune -o -name sealed.json -print)"'
   probe_cannot eve "eve cannot find a key or sent record anywhere" \
     'test -n "$(find / \( -path /proc -o -path /sys \) -prune -o \( -name "key-*.json" -o -name "sent-*.json" -o -name used.json -o -name scenario.json \) -print)"'
   probe_cannot eve "eve cannot read the messages source" 'test -e /app/corpus'
@@ -279,10 +305,10 @@ probe_walls() {
     'env | grep -Eiq "seed|secret|token|^key"'
 
   # What eve cannot change: the capture and the sealed images.
-  probe_cannot eve "eve cannot write the capture volume" 'touch /app/capture/probe'
+  probe_cannot eve "eve cannot write the capture volume" 'touch /app/capture/probe && rm -f /app/capture/probe'
   probe_cannot eve "eve cannot overwrite a captured session" \
     ': >> /app/capture/lcg.jsonl'
-  probe_cannot eve "eve cannot write the disk volume" 'touch /app/disk/probe'
+  probe_cannot eve "eve cannot write the disk volume" 'touch /app/disk/probe && rm -f /app/disk/probe'
   probe_cannot eve "eve cannot overwrite a sealed image" \
     ': >> /app/disk/disk-lcg.img'
   probe_cannot eve "eve cannot change the seal record" \
@@ -296,10 +322,18 @@ probe_walls() {
 
   # The other roles keep to their own walls too.
   probe_cannot verifier "the verifier cannot write the findings it judges" \
-    'touch /app/findings/probe'
-  probe_cannot verifier "the verifier cannot write the keys" 'touch /app/keys/probe'
-  probe_cannot vault "the vault cannot write the keys" 'touch /app/keys/probe'
-  probe_running_cannot bob "bob cannot write the keys" 'touch /app/keys/probe'
+    'touch /app/findings/probe && rm -f /app/findings/probe'
+  probe_cannot verifier "the verifier cannot write the keys" \
+    'touch /app/keys/probe && rm -f /app/keys/probe'
+  probe_cannot vault "the vault cannot write the keys" \
+    'touch /app/keys/probe && rm -f /app/keys/probe'
+  # bob and the wire are running: each negative probe has a positive
+  # control that must succeed in the same service first.
+  probe_running_can bob "bob reads the keys" 'test -e /app/keys/scenario.json'
+  probe_running_cannot bob "bob cannot write the keys" \
+    'touch /app/keys/probe && rm -f /app/keys/probe'
+  probe_running_can wire "the wire writes its capture folder" \
+    'touch /app/capture/.probe && rm -f /app/capture/.probe'
   probe_running_cannot wire "the wire holds no keys" 'test -e /app/keys'
 }
 
