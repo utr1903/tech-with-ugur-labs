@@ -32,6 +32,23 @@ def test_words_start_after_the_start_state() -> None:
     assert lcg_next(key, 7) == 6
 
 
+def test_the_worked_example_of_the_maths_notes() -> None:
+    # Property: for alpha = 5, beta = 3, mu = 16, rho_0 = 7 the closed form
+    # 5^3 * 7 + 3 * (1 + 5 + 25) = 968 = 8 (mod 16) is rho_3; the words are
+    # 00 00 00 06 00 00 00 01 ...; under "From: al" they give the
+    # ciphertext 46 72 6f 6b 3a 20 61 6d; one step back from 6 is 7.
+    key = LcgKey(5, 3, 16, 7)
+    assert lcg_words(key, 0, 4) == (6, 1, 8, 11)
+    assert (5**3 * 7 + 3 * (1 + 5 + 25)) % 16 == lcg_words(key, 2, 1)[0] == 8
+    z = lcg_bytes(key, 0, 8)
+    assert z.hex() == "0000000600000001"
+    assert bytes(m ^ k for m, k in zip(b"From: al", z, strict=True)).hex() == (
+        "46726f6b3a20616d"
+    )
+    assert lcg_previous(key, 6) == 7
+    assert hull_dobell(5, 3, 16) and lcg_period(key) == 16
+
+
 def test_word_bytes_are_big_endian() -> None:
     # Property: rho_1 = 0x010204 is written 00 01 02 04, most significant first.
     key = LcgKey(1, 1, 2**32, 0x010203)

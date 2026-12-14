@@ -33,6 +33,15 @@ def test_inverse_matches_brute_force_for_every_modulus() -> None:
                     inverse(a, modulus)
 
 
+def test_the_worked_example_of_euclid_and_the_inverse() -> None:
+    # Property: -87 * 153 + 52 * 256 = 1, so 153^-1 = -87 = 169 (mod 256);
+    # 77^-1 = 133 (mod 256) and 5^-1 = 13 (mod 16).
+    assert egcd(153, 256) == (1, -87, 52)
+    assert inverse(153, 256) == 169
+    assert inverse(77, 256) == 133
+    assert inverse(5, 16) == 13
+
+
 def test_inverse_rejects_a_modulus_below_two() -> None:
     # Property: modulo 0 or 1 there is no inverse to speak of.
     for modulus in (1, 0, -5):

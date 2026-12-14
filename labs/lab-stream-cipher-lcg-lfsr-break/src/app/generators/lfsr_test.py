@@ -31,6 +31,18 @@ def test_published_maximal_polynomials_have_full_period() -> None:
     assert lfsr_period(POLY_16) == 65535
 
 
+def test_the_worked_example_of_the_maths_notes() -> None:
+    # Property: T(X) = 1 + X^3 + X^4 with sigma_0..sigma_3 = 1, 0, 1, 1
+    # gives sigma_{i+4} = sigma_{i+1} XOR sigma_i: the bits 1011 1100 0100
+    # 1101, i.e. the bytes bc 4d, period 15; one step back from the window
+    # 0111 (sigma_1..sigma_4) gives 1011 again: sigma_0 = sigma_4 XOR sigma_1.
+    key = LfsrKey(4, 0b11001, 0b1011)
+    assert lfsr_bits(key, 0, 16) == (1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1)
+    assert lfsr_bytes(key, 0, 2) == bytes([0xBC, 0x4D])
+    assert lfsr_bits(key, 15, 4) == lfsr_bits(key, 0, 4)
+    assert lfsr_previous(key, 0b0111) == 0b1011
+
+
 def test_a_polynomial_that_is_not_primitive_has_a_shorter_period() -> None:
     # Property: X^4+X^3+X^2+X+1 divides X^5 - 1, so its period is 5.
     assert lfsr_period(0b11111) == 5

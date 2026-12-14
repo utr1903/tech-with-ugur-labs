@@ -8,10 +8,16 @@ from math import gcd
 import pytest
 
 from app.attacks.known import whole_words
-from app.attacks.lcg_solve import recover_modulus, rewind_lcg, solve_parameters
+from app.attacks.lcg_solve import (
+    LcgSolution,
+    differences,
+    recover_modulus,
+    rewind_lcg,
+    solve_parameters,
+)
 from app.errors import AttackError
 from app.generators.hashctr import HashKey, hash_bytes
-from app.generators.lcg import MAX_MODULUS, LcgKey, lcg_bytes
+from app.generators.lcg import MAX_MODULUS, LcgKey, lcg_bytes, lcg_words
 from app.generators.lcg_draw import draw_secret_lcg
 from app.keys.draw import draw_lcg_public
 from app.net.format import HEADER
@@ -76,6 +82,36 @@ def test_a_shared_factor_gives_several_multipliers_and_the_same_keystream() -> N
     rebuilt = rewind_lcg(solution, words[0], first)
     assert rebuilt.start == key.start
     assert lcg_bytes(rebuilt, 0, 4096) == lcg_bytes(key, 0, 4096)
+
+
+def test_the_gcd_carries_the_shared_factor_worked_example() -> None:
+    # Property: for the key above, from the first 16 words, the gcd of the
+    # 13 terms is 6 * mu = 12884901948, not mu; Eve tries the cofactors
+    # k = 4, 5, 6 (the only ones that put gcd / k between 2^31 and 2^32),
+    # rejects 12884901948 / 4 because the recurrence fails there, skips 5
+    # (no divisor) and lands on mu at k = 6.
+    key = _key_with_shared_factor()
+    words = lcg_words(key, 0, 16)
+    trace = recover_modulus(words)
+    assert (trace.terms, trace.gcd) == (13, 6 * key.modulus)
+    assert trace.gcd == 12_884_901_948
+    assert trace.modulus == key.modulus == 2_147_483_658
+    assert trace.gcd % 4 == 0 and trace.gcd % 5 != 0
+    assert solve_parameters(words, trace.gcd // 4) is None
+
+
+def test_the_public_modulus_worked_example() -> None:
+    # Property: modulo 2^8 with alpha = 77, beta = 29, rho_0 = 200 the
+    # words are 69, 222, 227; Delta_0 = 153 is odd, its inverse is 169,
+    # alpha = 5 * 169 mod 256 = 77 and beta = 29, and one step back from
+    # rho_1 gives rho_0 = 200.
+    key = LcgKey(77, 29, 256, 200)
+    words = lcg_words(key, 0, 5)
+    assert words == (69, 222, 227, 100, 49)
+    assert differences(words) == [153, 5, -127, -51]
+    solution = solve_parameters(words[:3], 256)
+    assert solution == LcgSolution(256, 77, 29, 1)
+    assert rewind_lcg(solution, words[0], 0) == key
 
 
 @pytest.mark.parametrize("offset", _ALIGNMENTS)

@@ -70,7 +70,28 @@ def test_the_polynomial_degree_can_be_smaller_than_the_length() -> None:
     assert berlekamp_massey((1, 0, 0, 0, 0, 0, 0, 0)) == Register(1, 1)
 
 
-def test_the_worked_example_of_the_maths_notes() -> None:
+def test_the_unique_worked_example_of_the_maths_notes() -> None:
+    # Property: for the 2L = 8 bits 1,0,1,1,1,1,0,0 of a length-4 register,
+    # Berlekamp-Massey's register after each bit is, in order, 1 + X, 1,
+    # 1 + X^2, 1 + X + X^2, 1 + X, 1 + X, 1 + X + X^2 + X^3 + X^4 and
+    # finally 1 + X^3 + X^4, the only register of length 4 that fits.
+    bits = (1, 0, 1, 1, 1, 1, 0, 0)
+    steps = [berlekamp_massey(bits[:n]) for n in range(1, 9)]
+    assert steps == [
+        Register(1, 0b11),
+        Register(1, 0b1),
+        Register(2, 0b101),
+        Register(2, 0b111),
+        Register(3, 0b11),
+        Register(3, 0b11),
+        Register(4, 0b11111),
+        Register(4, 0b11001),
+    ]
+    assert complexity_profile(bits) == (1, 1, 2, 2, 3, 3, 4, 4)
+    assert _shortest_registers(bits) == (4, {0b11001})
+
+
+def test_the_ambiguous_example_of_the_maths_notes() -> None:
     # Property: for 0,0,1,1,0,1,1,1,0 the shortest length is 5. Two
     # registers of length 5 produce it (the string is shorter than 2*5,
     # so the register is not forced); Berlekamp-Massey returns
@@ -83,6 +104,11 @@ def test_the_worked_example_of_the_maths_notes() -> None:
     assert length == 5
     assert all_registers == {0b101001, 0b110101}
     assert berlekamp_massey(bits) == Register(5, 0b101001)
+    # The two registers part at the tenth bit: sigma_9 = sigma_6 XOR sigma_4
+    # = 1 under the first, sigma_9 = sigma_7 XOR sigma_5 XOR sigma_4 = 0
+    # under the second.
+    assert _produces((0, 0, 1, 0, 1), (*bits, 1))
+    assert _produces((0, 1, 0, 1, 1), (*bits, 0))
 
 
 def test_agrees_with_exhaustive_search_on_every_string_up_to_length_twelve() -> None:
