@@ -5,7 +5,7 @@ This is the formal side of the lab: for every idea and attack in the
 numbers small enough to check by hand. Every hand example is pinned by a unit
 test with exactly these numbers (named in each section, in the `*_test.py`
 file next to the module); the remaining numbers are real output from my
-seed-1 run. Written out in full are the proofs that the differences of a
+seed-1 run, and yours will differ where they come from keys. Written out in full are the proofs that the differences of a
 full-period LCG modulo $2^{32}$ are odd, that $\mu$ divides every term
 $\theta_i$, that every solution of a congruence with $g > 1$ generates the
 same sequence and that the gcd carries the factor $g$, the $2L$ linear system
@@ -130,11 +130,12 @@ $\lvert \mathcal{K} \rvert < \lvert \mathcal{M} \rvert$, and part 2's bound
 secrecy) says the cipher is not perfectly secret: a ciphertext rules some
 messages out. What is asked of $G$ instead is a statement about effort. With
 the keystream as bits $z_0, z_1, \dots$, a generator is next-bit
-unpredictable if for every efficient procedure $\mathcal{A}$ and every
+unpredictable if for every efficient predictor $\Psi$ (a procedure that reads the
+bits so far and outputs a guess for the next; a local name) and every
 position $i$
 
 ```math
-\Pr\bigl[\mathcal{A}(z_0, \dots, z_{i-1}) = z_i\bigr] \le \tfrac{1}{2} + \varepsilon
+\Pr\bigl[\Psi(z_0, \dots, z_{i-1}) = z_i\bigr] \le \tfrac{1}{2} + \varepsilon
 ```
 
 with $\varepsilon$ too small to matter (negligible in the key length), the
@@ -369,12 +370,12 @@ $\Delta_{i+1}$ in the second:
 The two terms with $\alpha$ cancel. ∎
 
 So $\mu$ divides $\gcd(\theta_0, \theta_1, \dots)$, and the gcd of a handful
-of terms is $\mu$ times a small cofactor. Eve's rule, with $G$ the gcd of all
-her terms:
+of terms is $\mu$ times a small cofactor. Eve's rule, with $\Gamma$ the gcd of all
+her terms (a local name; the programs print it as G):
 
-1. Every candidate is $G / k$ for a whole number $k$, with
-   $2^{31} < G / k < 2^{32}$ and $G / k$ above every known word, the public
-   format's bounds. She tries $k$ from the smallest up, so the largest
+1. Every candidate is $\Gamma / \omega$ for a whole number $\omega$, with
+   $2^{31} < \Gamma / \omega < 2^{32}$ and $\Gamma / \omega$ above every known word, the public
+   format's bounds. She tries $\omega$ from the smallest up, so the largest
    candidate first.
 2. A candidate is accepted if the congruences
    $\Delta_{i+1} \equiv \alpha \Delta_i$ hold modulo it for every known pair
@@ -383,8 +384,8 @@ her terms:
 
 The third step is the rule's choice, not a theorem. Multiples of $\mu$ other
 than $\mu$ never compete: each is at least $2\mu > 2^{32}$, outside the
-bounds. The open case is an in-range divisor of $G$ that is not a multiple of
-$\mu$, such as $3\mu/2$ when $G$ carries the factor $3\mu$ and $\mu$ is even
+bounds. The open case is an in-range divisor of $\Gamma$ that is not a multiple of
+$\mu$, such as $3\mu/2$ when $\Gamma$ carries the factor $3\mu$ and $\mu$ is even
 (the worked example below meets one): with few words it can pass the
 congruences too, and being larger than $\mu$ it is tried first. More words
 rule such a candidate out; how many the rule needs in practice is counted by
@@ -394,19 +395,20 @@ a test that README step 2 quotes.
 $-160, -160, -160$, each a multiple of 20 and, as section 9 explains, of 80.
 At full size the key of `test_the_gcd_carries_the_shared_factor_worked_example`
 in `attacks/lcg_solve_test.py` has $\mu = 2147483658 = 6 \cdot 357913943$; its
-first 16 words give 13 terms with gcd $G = 12884901948$. The bounds allow
-$k = 4, 5, 6$, since $G / 3 > 2^{32}$ and $G / 7 < 2^{31}$. At $k = 4$ the
+first 16 words give 13 terms with gcd $\Gamma = 12884901948$. The bounds allow
+$\omega = 4, 5, 6$, since $\Gamma / 3 > 2^{32}$ and $\Gamma / 7 < 2^{31}$. At $\omega = 4$ the
 candidate 3221225487, which is $3\mu/2$, is rejected, because the congruences
-have no common solution modulo it; 5 does not divide $G$; $k = 6$ gives $\mu$.
-On seed 1 the gcd of 13 terms was $\mu$ itself (cofactor 1).
+have no common solution modulo it; 5 does not divide $\Gamma$; $\omega = 6$ gives $\mu$.
+In my seed-1 run the gcd of 13 terms was $\mu$ itself (cofactor 1).
 
 ## 8. When several multipliers fit
 
 **Definition.** Let $g = \gcd(\Delta_0, \mu)$, with alice's $\alpha$ coprime
 to $\mu$. Another multiplier $\alpha'$ fits if
 $\Delta_1 \equiv \alpha' \Delta_0 \pmod{\mu}$; with it goes
-$\beta' = (\rho_1 - \alpha' \rho_0) \bmod \mu$, and $\rho'_i$ is the sequence
-it generates from $\rho'_0 = \rho_0$.
+$\beta' = (\rho_1 - \alpha' \rho_0) \bmod \mu$. Write $\rho'_i$ (a local name,
+for this section only) for the states the step $x \mapsto (\alpha' x + \beta') \bmod \mu$
+generates from $\rho'_0 = \rho_0$.
 
 **Claim.**
 
@@ -444,11 +446,12 @@ wherever her words start, counts the same $g$ multipliers.
    $\mu$, that step is a permutation too, and $\rho_{\lambda - 1}$ is the only
    state it takes to $\rho_0$: both keys step back to the same state, and
    repeating the argument, to the same states all the way. If
-   $d = \gcd(\alpha', \mu) > 1$, the step is not one-to-one: two states
-   $\rho$ and $\rho''$ go to the same point exactly when
-   $\alpha' (\rho - \rho'') \equiv 0 \pmod{\mu}$, that is when
-   $\rho \equiv \rho'' \pmod{\mu / d}$, so every point of the step's image has
-   exactly $d$ preimages, and $\rho_0$ has $d$ predecessors. ∎
+   $\gcd(\alpha', \mu) > 1$, the step is not one-to-one: two states, say
+   $x$ and $y$, go to the same point exactly when
+   $\alpha' (x - y) \equiv 0 \pmod{\mu}$, that is when
+   $x \equiv y \pmod{\mu / \gcd(\alpha', \mu)}$, so every point of the
+   step's image has exactly $\gcd(\alpha', \mu)$ preimages, and $\rho_0$ has
+   that many predecessors. ∎
 
 Eve therefore takes the smallest $\alpha'$ in the class that is coprime to
 $\mu$. One exists, because alice's $\alpha$ is one.
@@ -551,8 +554,8 @@ $(\sigma_i, \dots, \sigma_{i+L-1})$; each step outputs $\sigma_i$ and appends
 \sigma_{i+L} = \bigoplus_{j=1}^{L} \tau_j \sigma_{i+L-j}, \qquad T(X) = 1 + \tau_1 X + \dots + \tau_L X^L
 ```
 
-As a matrix over $\mathbb F_2$, the window moves by the companion matrix
-$A$, which shifts every bit up one place and puts the recurrence in the last
+As a matrix over $\mathbb F_2$, the window moves by the companion matrix,
+written $\Omega$ here, which shifts every bit up one place and puts the recurrence in the last
 row:
 
 ```math
@@ -560,7 +563,7 @@ row:
 ```
 
 Expanding the determinant along the first column leaves $\pm \tau_L$, and
-over $\mathbb F_2$ the sign does not matter: $A$ is invertible exactly when
+over $\mathbb F_2$ the sign does not matter: $\Omega$ is invertible exactly when
 $\tau_L = 1$. Then the step runs backwards, solving the recurrence for its
 oldest bit:
 
@@ -708,8 +711,9 @@ recurrence holds on every later bit). Berlekamp-Massey finds $\Lambda$ and a
 $T(X)$ without knowing $L$, reading one bit at a time.
 
 **Formula.** Before bit $\nu$ it holds a register $(\Lambda, T)$ that produces
-bits $0$ to $\nu - 1$. It computes the discrepancy, which is 1 when that
-register gets bit $\nu$ wrong:
+bits $0$ to $\nu - 1$. It computes the discrepancy, written
+$\mathrm{disc}_\nu$ (a local name), which is 1 when that register gets bit
+$\nu$ wrong:
 
 ```math
 \mathrm{disc}_\nu = \sigma_\nu \oplus \bigoplus_{j=1}^{\Lambda} \tau_j \sigma_{\nu-j}
@@ -761,8 +765,8 @@ string that only looks short. Pinned by
 never wrong, with $2L - 1$ bits it was wrong in 108 to 111 of 200 trials,
 about as often as a coin flip.
 
-On seed 1 the header's 512 bits gave $\Lambda = 61$, reached by bit 118 and
-unchanged over the other 394 bits, accepted because
+In my seed-1 run the header's 512 bits gave $\Lambda = 61$, reached by bit 121
+and unchanged over the other 391 bits, accepted because
 $2 \cdot 61 + 64 = 186 \le 512$.
 
 ## 16. Linear complexity of random bits
@@ -784,7 +788,7 @@ $1 + \tfrac{4}{18} - \tfrac{1}{4} \cdot \tfrac{8}{9} = 1$. Pinned by
 `test_expected_complexity_equals_the_average_over_every_string` in
 `theory/complexity_test.py`, which averages over every string for $\nu$ up
 to 10. For $\nu = 512$ the formula gives 256.222; `make theory` measured
-256.245 over 200 strings of operating-system bits.
+256.080 in my run, over 200 strings of operating-system bits.
 
 The LCG's bits climb like random bits (`make report`: 1024 after 2048 bits)
 because the LCG is linear over $\mathbb Z_\mu$, not over $\mathbb F_2$: the
@@ -829,8 +833,8 @@ on average. With $H(\mathcal{K}) = \log_2 \lvert \mathcal{K} \rvert$:
 the bits its numbers are written in ("96 bits", "128 bits", "2L = 122 bits").
 Her rules allow fewer keys than that:
 
-- **Public modulus**, stored in 96 bits. $\alpha = 4k + 1$ with
-  $1 \le k \le 2^{30} - 1$ ($\alpha = 1$ excluded): $2^{30} - 1$ choices;
+- **Public modulus**, stored in 96 bits. $\alpha \equiv 1 \pmod 4$
+  below $2^{32}$, with $\alpha = 1$ excluded: $2^{30} - 1$ choices;
   $\beta$ odd: $2^{31}$; $\rho_0$ anything: $2^{32}$. Together
   $(2^{30} - 1) \cdot 2^{63} \approx 2^{93}$ keys, about $2^{92}$ trials.
 - **LFSR with** $L = 61$, stored in $2L = 122$ bits. Both end coefficients of
@@ -861,12 +865,12 @@ followed by $j$ as eight bytes, most significant first; the keystream is the
 blocks in order.
 
 **What is measured.** Nothing in this construction is linear over
-$\mathbb Z_\mu$ or $\mathbb F_2$ in the way sections 6 to 15 use. On seed 1
-the gcd of the header's terms was 1 (no modulus between $2^{31}$ and $2^{32}$
-divides it), and the shortest register for its 512 header bits had length
-256, against the at most $(512 - 64) / 2 = 224$ at which Eve accepts one. On
-4096 bits of the disk image's tail it was 2048, exactly $\nu / 2$, and that
-register, run forward, matched 2077 of the next 4096 bits, where guessing
-matches about 2048. These numbers say that the
+$\mathbb Z_\mu$ or $\mathbb F_2$ in the way sections 6 to 15 use. In my
+seed-1 run the gcd of the header's terms was 1 (no modulus between $2^{31}$
+and $2^{32}$ divides it), and the shortest register for its 512 header bits
+had length 255, against the at most $(512 - 64) / 2 = 224$ at which Eve
+accepts one. On 4096 bits of the disk image's tail it was 2046, close to
+$\nu / 2 = 2048$, and that register, run forward, matched 2050 of the next
+4096 bits, where guessing matches about 2048. These numbers say that the
 two attacks of this lab do not recover this keystream, and nothing more; what
 else can be tried against a keystream is part 4.
