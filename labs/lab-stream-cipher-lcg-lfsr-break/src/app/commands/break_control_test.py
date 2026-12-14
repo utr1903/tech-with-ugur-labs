@@ -193,13 +193,15 @@ def test_the_forward_run_reproduces_a_real_lfsr_without_any_generator(
     wire, disk = _lfsr_run(live, invoke, 1)
     frames = read_capture(live.capture_dir, "lfsr")
     others = [(f.offset, header_keystream(f, HEADER)) for f in frames[1:]]
-    total, matched = held_out(replace(wire, key=None), frames[0].offset, 64, others)
-    assert total == 512 * len(others) and matched == total
+    held = held_out(replace(wire, key=None), frames[0].offset, 64, others)
+    assert held.bits == 512 * len(others) and held.matched == held.bits
+    assert held.predicted == b"".join(actual for _, actual in others)
     offset, tail = tail_keystream((live.disk_dir / IMAGE_NAMES["lfsr"]).read_bytes())
     half = DISK_FIT_BYTES
     segment = [(offset + half, tail[half:])]
-    total, matched = held_out(replace(disk, key=None), offset, half, segment)
-    assert total == 8 * (len(tail) - half) and matched == total
+    held = held_out(replace(disk, key=None), offset, half, segment)
+    assert held.bits == 8 * (len(tail) - half) and held.matched == held.bits
+    assert held.predicted == tail[half:]
 
 
 @pytest.mark.parametrize("length", (61, 127))
@@ -216,7 +218,8 @@ def test_extend_register_continues_the_sequence(length: int) -> None:
 
 def test_a_register_of_length_zero_predicts_zeros() -> None:
     # Property: the count equals the number of zero bits held out, and
-    # bits beyond the step bound are left out of the total.
+    # bits beyond the step bound are left out of the total and of the
+    # predicted bits.
     zero = Register(0, 1)
     assert extend_register(zero, (1, 0, 1), 5) == [0] * 5
     solved = KnownSolve(
@@ -225,5 +228,5 @@ def test_a_register_of_length_zero_predicts_zeros() -> None:
     actual = bytes([0b10110000, 0x00, 0xFF])
     near = (10, actual)
     far = (10 + FORWARD_LIMIT_BITS, actual)
-    total, matched = held_out(solved, 0, 1, [near, far])
-    assert total == 24 and matched == 13
+    held = held_out(solved, 0, 1, [near, far])
+    assert (held.bits, held.matched, held.predicted) == (24, 13, bytes(3))

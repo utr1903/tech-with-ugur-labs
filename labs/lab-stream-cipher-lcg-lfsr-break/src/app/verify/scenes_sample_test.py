@@ -79,6 +79,8 @@ def control_scene(
     rng = random.Random("control-scene")
     wire_key, disk_key = HashKey(rng.randbytes(32)), HashKey(rng.randbytes(32))
     frames = encrypt_session(wire_key, 0, messages("control")).frames
-    image = apply_keystream(pack_folder(sample_folder, log=log), disk_key)
+    archive = pack_folder(sample_folder, log=log)
+    image = apply_keystream(archive, disk_key)
     found = ControlFinding(wire_trace(frames), disk_trace(image))
-    return ControlTruth(wire_key, disk_key, messages=8), found
+    offsets = tuple(frame.offset for frame in frames)
+    return ControlTruth(wire_key, disk_key, offsets, len(archive)), found

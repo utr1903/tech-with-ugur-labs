@@ -2,10 +2,12 @@
 
 The same two attacks as steps 1 to 4 run on keystream known from one
 place (the first header on the wire, the zero tail of the disk image).
-Nothing here judges the result: it records what each solver returned
-and how many bits of keystream it reproduces that it was not fitted on.
-The same functions accept on an LFSR capture and on an LCG capture,
-which is how the tests show the trace is not empty.
+Nothing here judges the result: it records what each solver returned,
+the bits it predicted for keystream it was not fitted on, and how many
+of them came out right. The predicted bits are kept so the verifier can
+count the matches again against the true keystream. The same functions
+accept on an LFSR capture and on an LCG capture, which is how the tests
+show the trace is not empty.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.arith.berlekamp_massey import Register
-from app.arith.bits import to_bits
+from app.arith.bits import from_bits, to_bits
 from app.attacks.known import header_keystream, tail_keystream
 from app.attacks.known_solve import KnownSolve, solve_known
 from app.generators.lcg import LcgKey
@@ -46,6 +48,7 @@ class SolverTrace:
     held_out_bits: int  # bits compared that no solver was fitted on
     held_out_matched: int  # how many of them came out right
     method: str  # what predicted them: "lcg", "lfsr" (accepted) or "none"
+    held_out_predicted: bytes  # the predicted bits, in the order compared
 
 
 @dataclass(frozen=True)
@@ -56,7 +59,16 @@ class ControlFinding:
     disk: SolverTrace
 
 
-def _agreeing_bits(a: bytes, b: bytes) -> int:
+@dataclass(frozen=True)
+class HeldOut:
+    """The held-out bits as predicted, and how many matched the keystream."""
+
+    bits: int
+    matched: int
+    predicted: bytes
+
+
+def agreeing_bits(a: bytes, b: bytes) -> int:
     """Returns how many of the bits of `a` and `b` are equal."""
     return 8 * len(a) - int.from_bytes(xor_bytes(a, b), "big").bit_count()
 
@@ -87,23 +99,24 @@ def held_out(
     known_at: int,
     known_len: int,
     segments: Sequence[tuple[int, bytes]],
-) -> tuple[int, int]:
-    """Returns (bits compared, bits matched) on keystream the solvers never saw.
+) -> HeldOut:
+    """Predicts keystream the solvers never saw and counts the matching bits.
 
     `segments` are (byte offset, keystream bytes) after the known bytes,
     which sit at `known_at` and are `known_len` long. With an accepted
     generator every segment is regenerated and compared. Without one the
     shortest register is run forward from the known bits; a segment more
     than FORWARD_LIMIT_BITS away is out of reach and is left out of the
-    count, not scored as a miss.
+    count and of the predicted bits, not scored as a miss.
     """
     if solved.key is not None:
-        total = sum(8 * len(actual) for _, actual in segments)
+        guesses = [keystream(solved.key, offset, len(a)) for offset, a in segments]
         matched = sum(
-            _agreeing_bits(keystream(solved.key, offset, len(actual)), actual)
-            for offset, actual in segments
+            agreeing_bits(guess, actual)
+            for guess, (_, actual) in zip(guesses, segments, strict=True)
         )
-        return total, matched
+        predicted = b"".join(guesses)
+        return HeldOut(8 * len(predicted), matched, predicted)
     # Bits between the end of the known bytes and each segment's start.
     start = 8 * (known_at + known_len)
     reach = [
@@ -112,12 +125,15 @@ def held_out(
         if 8 * (offset + len(actual)) - start <= FORWARD_LIMIT_BITS
     ]
     ahead = max((gap + len(bits) for gap, bits in reach), default=0)
-    predicted = extend_register(solved.fit.register, solved.bits, ahead)
+    forward = extend_register(solved.fit.register, solved.bits, ahead)
+    # Each segment's bits are cut from the run at that segment's gap.
+    guessed = [forward[gap : gap + len(bits)] for gap, bits in reach]
     matched = sum(
-        sum(p == a for p, a in zip(predicted[gap : gap + len(bits)], bits, strict=True))
-        for gap, bits in reach
+        sum(p == a for p, a in zip(guess, bits, strict=True))
+        for guess, (_, bits) in zip(guessed, reach, strict=True)
     )
-    return sum(len(bits) for _, bits in reach), matched
+    predicted = from_bits([bit for guess in guessed for bit in guess])
+    return HeldOut(8 * len(predicted), matched, predicted)
 
 
 def wire_trace(frames: Sequence[Captured]) -> SolverTrace:
@@ -125,8 +141,8 @@ def wire_trace(frames: Sequence[Captured]) -> SolverTrace:
     z = header_keystream(frames[0], HEADER)
     solved = solve_known(z, frames[0].offset, public_modulus=True)
     others = [(f.offset, header_keystream(f, HEADER)) for f in frames[1:]]
-    total, matched = held_out(solved, frames[0].offset, len(z), others)
-    return _trace(len(z), solved, total, matched)
+    held = held_out(solved, frames[0].offset, len(z), others)
+    return _trace(len(z), solved, held)
 
 
 def disk_trace(image: bytes) -> SolverTrace:
@@ -134,11 +150,11 @@ def disk_trace(image: bytes) -> SolverTrace:
     offset, tail = tail_keystream(image)
     fit, rest = tail[:DISK_FIT_BYTES], tail[DISK_FIT_BYTES:]
     solved = solve_known(fit, offset, public_modulus=False)
-    total, matched = held_out(solved, offset, len(fit), [(offset + len(fit), rest)])
-    return _trace(len(fit), solved, total, matched)
+    held = held_out(solved, offset, len(fit), [(offset + len(fit), rest)])
+    return _trace(len(fit), solved, held)
 
 
-def _trace(known: int, solved: KnownSolve, total: int, matched: int) -> SolverTrace:
+def _trace(known: int, solved: KnownSolve, held: HeldOut) -> SolverTrace:
     """Collects the numbers of one run into a trace."""
     # Which generator was accepted follows from the key that was used.
     method = {LfsrKey: "lfsr", LcgKey: "lcg"}.get(type(solved.key), "none")
@@ -148,7 +164,8 @@ def _trace(known: int, solved: KnownSolve, total: int, matched: int) -> SolverTr
         lcg_modulus=solved.modulus.modulus,
         lfsr_length=solved.fit.register.length,
         lfsr_accepted=solved.fit.accepted,
-        held_out_bits=total,
-        held_out_matched=matched,
+        held_out_bits=held.bits,
+        held_out_matched=held.matched,
         method=method,
+        held_out_predicted=held.predicted,
     )

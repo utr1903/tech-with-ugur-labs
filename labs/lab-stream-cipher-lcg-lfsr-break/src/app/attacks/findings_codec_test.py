@@ -109,10 +109,12 @@ def test_a_damaged_disk_payload_names_the_step_to_rerun() -> None:
 def test_a_control_finding_round_trips_through_json(
     tmp_path: Path, log: Logger
 ) -> None:
-    # Property: both traces survive the file, a missing modulus as null
-    # and a 128-bit-sized gcd as an exact integer.
-    wire = SolverTrace(64, 1, None, 258, False, 3584, 1790, "none")
-    disk = SolverTrace(512, 2**100 + 7, 3_000_000_001, 4097, True, 4096, 4096, "lfsr")
+    # Property: both traces survive the file, a missing modulus as null,
+    # a 128-bit-sized gcd as an exact integer and the predicted bits as hex.
+    wire = SolverTrace(64, 1, None, 258, False, 16, 9, "none", b"\x00\xff")
+    disk = SolverTrace(
+        512, 2**100 + 7, 3_000_000_001, 4097, True, 8, 8, "lfsr", b"\x5a"
+    )
     finding = ControlFinding(wire, disk)
     write_finding("control", encode("control", finding), tmp_path, log=log)
     assert decode("control", read_finding("control", tmp_path, log=log)) == finding

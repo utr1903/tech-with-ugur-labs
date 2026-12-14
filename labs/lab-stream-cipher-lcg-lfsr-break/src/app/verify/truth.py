@@ -44,11 +44,17 @@ class DiskTruth:
 
 @dataclass(frozen=True)
 class ControlTruth:
-    """The hash-counter control's two keys and the size of its wire session."""
+    """The hash-counter control's two keys, where its messages sat, its image size."""
 
     wire: HashKey
     disk: HashKey
-    messages: int  # how many messages alice sent in the control session
+    offsets: tuple[int, ...]  # keystream byte of each control message, as sent
+    archive_bytes: int  # the sealed archive's length, which is the image's
+
+    @property
+    def messages(self) -> int:
+        """How many messages alice sent in the control session."""
+        return len(self.offsets)
 
     @property
     def secrets(self) -> tuple[bytes, ...]:
@@ -110,10 +116,12 @@ def _hash_key(name: str, settings: Settings, log: Logger) -> HashKey:
 
 
 def load_control(settings: Settings, *, log: Logger) -> ControlTruth:
-    """The control's wire and disk keys and how many messages were sent."""
+    """The control's keys, the offsets of its messages and its archive's length."""
     return ControlTruth(
         wire=_hash_key(wire_key_name("control"), settings, log),
         disk=_hash_key(IMAGE_KEYS["control"], settings, log),
-        # The held-out count of the wire is tied to this number.
-        messages=len(load_sent("control", settings.keys_dir, log=log).messages),
+        # Where each header's keystream sits: the held-out bits of the wire.
+        offsets=load_sent("control", settings.keys_dir, log=log).offsets,
+        # The same packing the vault sealed, so the tail sits where Eve read it.
+        archive_bytes=len(pack_folder(settings.sample_dir, log=log)),
     )

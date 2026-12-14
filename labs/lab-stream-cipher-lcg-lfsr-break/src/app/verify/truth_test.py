@@ -72,10 +72,11 @@ def test_a_control_key_of_another_family_is_refused(
         load_control(settings, log=log)
 
 
-def test_the_control_truth_is_both_keys_and_how_many_messages_were_sent(
+def test_the_control_truth_is_both_keys_the_sent_offsets_and_the_archive_size(
     settings: Settings, log: Logger
 ) -> None:
-    # Property: the held-out count is tied to the sent record's length.
+    # Property: the held-out positions are tied to the sent record's offsets
+    # and to the length of the archive the vault packs.
     entropy = make_entropy("control-count")
     wire, disk = draw_hash(entropy), draw_hash(entropy)
     save_key("control-wire", wire, settings.keys_dir, log=log)
@@ -84,7 +85,13 @@ def test_the_control_truth_is_both_keys_and_how_many_messages_were_sent(
         Sent("control", (b"a", b"b", b"c"), (0, 1, 2)), settings.keys_dir, log=log
     )
     truth = load_control(settings, log=log)
-    assert (truth.wire, truth.disk, truth.messages) == (wire, disk, 3)
+    assert (truth.wire, truth.disk, truth.offsets, truth.messages) == (
+        wire,
+        disk,
+        (0, 1, 2),
+        3,
+    )
+    assert truth.archive_bytes == len(pack_folder(settings.sample_dir, log=log))
     assert truth.secrets == (wire.secret, disk.secret)
 
 

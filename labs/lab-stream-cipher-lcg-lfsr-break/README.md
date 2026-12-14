@@ -755,8 +755,12 @@ rows of the same kind.*
 
 For each break the verifier compares Eve's key numbers, keystream, messages,
 predictions or archive with what alice and the vault used; when $g > 1$ it
-asks for $\alpha$ only modulo $\mu / g$. For the control it recomputes step
-6's counts and checks that the key appears nowhere in Eve's file.
+asks for $\alpha$ only modulo $\mu / g$. For the control it checks the number
+of held-out bits, regenerates the true keystream at those positions from the
+control key, counts how many of Eve's recorded predicted bits match it and
+compares that with her count, and checks that the key appears nowhere in her
+file. Breaks not yet run are listed as not run; one mismatched row makes the
+step exit non-zero.
 
 ### What a linear test sees: make report
 

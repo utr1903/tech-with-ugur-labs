@@ -1,14 +1,17 @@
 """`make verify` for step 6: the control finding read as a record, and one measurement.
 
 Both solvers were aimed at a hash-counter keystream; Eve's finding
-records what they returned. The verifier cannot recompute how many
-held-out bits her predictor matched without running it, and it does not
-run solvers. So it checks what it can check against the truth: that the
-held-out bits counted are the ones the session and the image provide,
-that the matched count lies between 0 and them, and that no piece of
-either control key is anywhere in the file. What the solvers returned is
-printed as recorded, next to what guessing would give; an accepted
-generator that matched every bit would be printed as such, not hidden.
+records what they returned, the held-out bits her predictor produced
+and how many of them she says matched. The verifier does not run
+solvers. It checks what it can against the truth: that the held-out
+bits counted are the ones the session and the image provide, that the
+matched count lies between 0 and them, that the count is what her
+predicted bits give against the true keystream at those positions
+(regenerated here from the control key), and that no piece of either
+control key is anywhere in the file. An honest count passes whether it
+is near half or every bit: what the solvers returned is printed as
+recorded, next to what guessing would give, and an accepted generator
+that matched every bit would be printed as such, not hidden.
 
 One row is about the comparison keystream itself: the shortest register
 that produces its first CONTROL_BITS bits, computed here from the true
@@ -19,7 +22,12 @@ from __future__ import annotations
 
 from app.arith.berlekamp_massey import berlekamp_massey
 from app.arith.bits import to_bits
-from app.attacks.control_trace import DISK_FIT_BYTES, ControlFinding, SolverTrace
+from app.attacks.control_trace import (
+    DISK_FIT_BYTES,
+    ControlFinding,
+    SolverTrace,
+    agreeing_bits,
+)
 from app.keystream.generator import GeneratorKey, keystream
 from app.net.format import HEADER
 from app.tuning import CONTROL_BITS, CONTROL_TOLERANCE, ZERO_TAIL_BYTES
@@ -37,14 +45,56 @@ _PIECE = 8
 _TARGET = "control"
 
 
-def held_out_bits(truth: ControlTruth) -> dict[str, int]:
-    """The bits each medium holds out, from what was sent and sealed."""
+# Where held-out keystream sits: (byte offset, length) pairs, in the
+# order Eve compared them.
+type Positions = tuple[tuple[int, int], ...]
+
+
+def held_out_positions(truth: ControlTruth) -> dict[str, Positions]:
+    """The keystream each medium holds out, from what was sent and sealed."""
+    # The second half of the image's last ZERO_TAIL_BYTES bytes.
+    disk_at = truth.archive_bytes - ZERO_TAIL_BYTES + DISK_FIT_BYTES
     return {
-        # Every header after the first: 8 * len(HEADER) bits per message.
-        "wire": 8 * len(HEADER) * (truth.messages - 1),
-        # The tail after the bytes the solvers were fitted on.
-        "disk": 8 * (ZERO_TAIL_BYTES - DISK_FIT_BYTES),
+        # The header of every message after the first, in the order sent.
+        "wire": tuple((offset, len(HEADER)) for offset in truth.offsets[1:]),
+        "disk": ((disk_at, ZERO_TAIL_BYTES - DISK_FIT_BYTES),),
     }
+
+
+def held_out_bits(truth: ControlTruth) -> dict[str, int]:
+    """The bits each medium holds out: 8 bits per held-out byte."""
+    return {
+        medium: 8 * sum(length for _, length in positions)
+        for medium, positions in held_out_positions(truth).items()
+    }
+
+
+def recomputed_row(
+    medium: str, key: GeneratorKey, positions: Positions, trace: SolverTrace
+) -> Check:
+    """Eve's matched count next to the count her predicted bits really give."""
+    name = f"{medium}: held-out bits matched: recomputed from the key"
+    # The true keystream at the held-out positions, from the true key.
+    true = b"".join(keystream(key, offset, length) for offset, length in positions)
+    predicted = trace.held_out_predicted
+    # Predicted bits of another length are not a prediction of these bits.
+    if len(predicted) != len(true):
+        return Check(
+            _TARGET,
+            name,
+            f"{8 * len(true)} predicted bits",
+            f"{8 * len(predicted)} predicted bits",
+            False,
+        )
+    # matched = number of i with predicted_i = z_i, counted here again.
+    recomputed = agreeing_bits(predicted, true)
+    return Check(
+        _TARGET,
+        name,
+        str(recomputed),
+        str(trace.held_out_matched),
+        recomputed == trace.held_out_matched,
+    )
 
 
 def _count_rows(medium: str, trace: SolverTrace, expected: int) -> tuple[Check, ...]:
@@ -122,16 +172,25 @@ def control_result(
     truth: ControlTruth, found: ControlFinding, text: str
 ) -> TargetResult:
     """The rows and the recorded numbers of the control finding."""
-    media = (("wire", found.wire), ("disk", found.disk))
+    media = (("wire", truth.wire, found.wire), ("disk", truth.disk, found.disk))
     expected = held_out_bits(truth)
-    counts = tuple(row for m, t in media for row in _count_rows(m, t, expected[m]))
+    positions = held_out_positions(truth)
+    # Per medium: bits counted, matched in range, matched recomputed.
+    counts = tuple(
+        row
+        for medium, key, trace in media
+        for row in (
+            *_count_rows(medium, trace, expected[medium]),
+            recomputed_row(medium, key, positions[medium], trace),
+        )
+    )
     checks = (
         *counts,
         _key_row(truth, text),
         complexity_row("wire", truth.wire),
         complexity_row("disk", truth.disk),
     )
-    notes = [note for medium, trace in media for note in _notes(medium, trace)]
+    notes = [note for medium, _, trace in media for note in _notes(medium, trace)]
     # Only the count rows depend on the record: the other three are
     # computed from the true keys or search for them, and pass for any
     # record. If none of the counts matches, the file is not a record

@@ -117,6 +117,7 @@ def _encode_trace(t: SolverTrace) -> Payload:
     return {
         "held_out_bits": t.held_out_bits,
         "held_out_matched": t.held_out_matched,
+        "held_out_predicted": t.held_out_predicted.hex(),
         "known_bytes": t.known_bytes,
         "lcg_gcd": t.lcg_gcd,
         "lcg_modulus": t.lcg_modulus,
@@ -138,6 +139,7 @@ def _decode_trace(raw: Payload) -> SolverTrace:
         held_out_bits=int(raw["held_out_bits"]),
         held_out_matched=int(raw["held_out_matched"]),
         method=str(raw["method"]),
+        held_out_predicted=bytes.fromhex(raw["held_out_predicted"]),
     )
 
 
