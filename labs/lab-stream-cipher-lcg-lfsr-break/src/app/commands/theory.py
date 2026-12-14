@@ -3,8 +3,9 @@
 Run as eve: pure arithmetic, no keys and no messages. Five sections:
 the two period theorems, the 2L rule of Berlekamp-Massey, the linear
 complexity of random bits and the rate at which a gcd gives the modulus.
-Each section ends with the check it makes, computed from its own numbers;
-the step exits non-zero if any of the five does not hold.
+Items 1 to 4 each end with the check they make, computed from their own
+numbers, and the step exits non-zero if one of them does not hold. Item 5
+is a measurement beside a heuristic estimate, reported and never checked.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from app.theory.complexity import (
     mean_random_complexity,
     settles_at_2l,
 )
-from app.theory.gcd_rate import gap_sentence, gcd_rate, is_below_everywhere
+from app.theory.gcd_rate import gap_sentence, gcd_rate
 from app.theory.lcg_count import count_full_period
 from app.theory.lfsr_count import count_maximal
 from app.tuning import (
@@ -161,14 +162,16 @@ def _section_random() -> bool:
     )
 
 
-def _section_gcd() -> bool:
+def _section_gcd() -> None:
     """Section 5: prints the gcd rate next to 1/zeta(h), as measured."""
     write_line("5. How often h gcd terms give the modulus")
     write_line(
         f"For {GCD_TRIALS} keys per row, drawn as the secret-modulus key is "
         "drawn, the gcd G of h terms Delta_i * Delta_{i+2} - Delta_{i+1}^2 is "
         "compared with g * mu, g = gcd(Delta_0, mu). The share of keys with "
-        "G = g * mu is printed next to 1/zeta(h)."
+        "G = g * mu is printed next to 1/zeta(h), the rate expected if the "
+        "terms were independent random integers. They are not, so this row is "
+        "reported, not checked."
     )
     rows = []
     differences = []
@@ -185,30 +188,24 @@ def _section_gcd() -> bool:
             ]
         )
     table(["h", "G = g * mu", "1 / zeta(h)", "difference"], rows)
+    # The sentence is computed from the rows, so it never claims more
+    # than they show; 1/zeta(h) is an estimate, so nothing is checked here.
     write_line(gap_sentence(differences))
-    # The printed claim must be true: every measured rate below 1/zeta(h).
-    return _check_line(
-        "The measured rate is below 1/zeta(h) in every row",
-        is_below_everywhere(differences),
-    )
 
 
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
-    """Prints the five counting sections, then fails if any check did not hold."""
+    """Prints the five counting sections, then fails if a check of 1-4 did not hold."""
     # Pure arithmetic: no folder, key or message is read.
     del settings
     log.info("Counting...", command=args.command)
-    sections = (
-        _section_period,
-        _section_taps,
-        _section_threshold,
-        _section_random,
-        _section_gcd,
-    )
+    checked = (_section_period, _section_taps, _section_threshold, _section_random)
     held = []
-    for section in sections:
+    for section in checked:
         held.append(section())
         write_line("")
+    # Item 5 is reported only: a heuristic estimate cannot fail the step.
+    _section_gcd()
+    write_line("")
     write_line(f"theory checks that held: {sum(held)} of {len(held)}")
     # One reader line naming the items, not a traceback of the arithmetic.
     failed = [str(i) for i, ok in enumerate(held, start=1) if not ok]

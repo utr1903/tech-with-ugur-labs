@@ -8,6 +8,7 @@ import pytest
 
 from app.commands.invoke import Invoke
 from app.settings import Settings
+from app.theory.gcd_rate import GcdRate
 from app.theory.lcg_count import PeriodCount, count_full_period
 from app.theory.lfsr_count import TapCount, count_maximal
 
@@ -28,10 +29,11 @@ def test_the_command_prints_the_five_sections_in_order(
 def test_every_section_ends_with_a_computed_check_and_the_totals(
     capsys: pytest.CaptureFixture[str], settings: Settings, invoke: Invoke
 ) -> None:
-    # Property: when every check holds the last line counts five of five.
+    # Property: items 1 to 4 are checks; when they hold the last line counts
+    # four of four.
     assert invoke(settings, "theory") == 0
     out = capsys.readouterr().out
-    assert out.splitlines()[-1] == "theory checks that held: 5 of 5"
+    assert out.splitlines()[-1] == "theory checks that held: 4 of 4"
     assert "pair by pair: yes" in out
     assert "at every length: yes" in out
 
@@ -43,7 +45,7 @@ def test_a_false_period_count_fails_the_step_and_names_item_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Property: a count that disagrees with Hull-Dobell prints "no", counts
-    # four of five and exits non-zero with one closing line naming item 1.
+    # three of four and exits non-zero with one closing line naming item 1.
     def wrong(modulus: int) -> PeriodCount:
         return dataclasses.replace(count_full_period(modulus), disagreements=3)
 
@@ -51,7 +53,7 @@ def test_a_false_period_count_fails_the_step_and_names_item_one(
     assert invoke(settings, "theory") == 1
     out = capsys.readouterr().out
     assert "pair by pair: no" in out
-    assert "theory checks that held: 4 of 5" in out
+    assert "theory checks that held: 3 of 4" in out
     last = out.splitlines()[-1]
     assert last == "The command 'theory' failed: theory check 1 did not hold"
 
@@ -72,3 +74,24 @@ def test_a_false_tap_count_fails_the_step_and_names_item_two(
     out = capsys.readouterr().out
     assert "at every length: no" in out
     assert out.splitlines()[-1].endswith("theory check 2 did not hold")
+
+
+def test_the_gcd_rate_is_reported_and_never_decides_the_exit_code(
+    capsys: pytest.CaptureFixture[str],
+    settings: Settings,
+    invoke: Invoke,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Property: item 5 is an estimate, not a check: rates above 1/zeta(h)
+    # get their computed sentence, no yes/no line, and the step exits 0.
+    def above(terms: int, trials: int, seed: int) -> GcdRate:
+        del seed
+        return GcdRate(terms, trials, trials, 0.5)
+
+    monkeypatch.setattr("app.commands.theory.gcd_rate", above)
+    assert invoke(settings, "theory") == 0
+    out = capsys.readouterr().out
+    section = out.split("5. ")[1]
+    assert "The measured rate is not below 1/zeta(h) in every row." in section
+    assert not any(line.endswith((": yes", ": no")) for line in section.splitlines())
+    assert out.splitlines()[-1] == "theory checks that held: 4 of 4"

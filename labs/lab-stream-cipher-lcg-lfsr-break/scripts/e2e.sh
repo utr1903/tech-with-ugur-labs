@@ -375,10 +375,11 @@ run_ok up
 run_ok isolation
 output_has "the isolation audit passed 10 of 10 checks" '^10 of 10 checks passed$'
 
-# Why: the theory step counts what the attacks rely on. Its five items
-# each end in a computed check, and it exits non-zero if one is false.
+# Why: the theory step counts what the attacks rely on. Items 1 to 4
+# each end in a computed check, and it exits non-zero if one is false;
+# item 5 (the gcd rate beside 1/zeta(h)) is an estimate, reported only.
 run_ok theory
-output_has "the theory step's five checks held" '^theory checks that held: 5 of 5$'
+output_has "the theory step's four checks held" '^theory checks that held: 4 of 4$'
 output_lacks "no theory check printed no" ': no( \(.*\))?$'
 
 for seed in "${SEEDS[@]}"; do
