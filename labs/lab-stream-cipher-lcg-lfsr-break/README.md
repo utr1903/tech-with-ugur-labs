@@ -67,8 +67,9 @@ Seven roles, one image, separated only by what each container mounts
 | verifier, the judge | read-only | reads the sample folder | – | – | read-only | none |
 | reporter, for `make report` | – | – | – | – | – | none |
 
-The sent record counts the keystream bytes each key has used; the capture is
-offsets and ciphertext only; the `lab` network has no route to the internet.
+The sent record holds each session's messages and keystream offsets, and
+`used.json` how many keystream bytes each key has used; the capture is offsets
+and ciphertext only; the `lab` network has no route to the internet.
 Eve gets what a real attacker would have: the ciphertext, the stolen disk
 images, and the public scheme (the header every message starts with, the frame
 layout, each capture's and image's generator family, the word and bit order
@@ -202,9 +203,10 @@ Previous captures, images and findings were cleared.
 Every scene has its own key, never printed. The bit counts are storage
 sizes, the bits the key's numbers are written in; alice's rules below allow
 fewer keys than that (about $2^{93}$ for step 1, see
-[MATHS.md](MATHS.md#18-key-size-is-not-work)). The seed fixes the register
-length, $L = (61, 89, 107, 127)$ at position $(\text{seed} - 1) \bmod 4$, so
-seeds 1 to 4 meet all four. How alice draws a good key:
+[MATHS.md](MATHS.md#18-the-number-of-keys-is-not-the-work)). The seed fixes
+the register length, $L = (61, 89, 107, 127)$ at position
+$(\text{seed} - 1) \bmod 4$, so seeds 1 to 4 meet all four. How alice draws a
+good key:
 
 - **LCG, public modulus.** $\mu = 2^{32}$, $\alpha \equiv 1 \pmod 4$ and not 1,
   $\beta$ odd, $\rho_0$ anything: the Hull-Dobell conditions for $2^{32}$, so
@@ -344,7 +346,8 @@ So $\mu$ divides the gcd of a few terms, which is $\mu$ times a small
 cofactor. Eve removes the cofactor with the public format's bounds: $\mu$ lies
 between $2^{31}$ and $2^{32}$ and above every known word, and the recurrence
 must hold on every known word with a multiplier coprime to $\mu$ (alice's own
-key rule). Of the divisors that pass, she takes the largest.
+key rule). Of the divisors that pass, she takes the largest
+([the rule and the proof](MATHS.md#7-the-secret-modulus-from-a-gcd)).
 
 ```bash
 make lcg-secret
@@ -404,8 +407,9 @@ and the break then says so, as in this seed-4 run of mine:
 
 `make verify` then asks for $\alpha$ only modulo $\mu / g$. The $1/\zeta(h)$
 rate often quoted for how many terms are needed overestimates here (step 5
-measures it); on 20,000 random keys Eve's rule needed at most 10 whole words,
-and a header holds 15 or 16.
+measures it). A test counts the whole words the rule needs on 20,000 keys
+drawn from a fixed seed (`attacks/lcg_solve_test.py`): five gave $\mu$ for
+19,213 of them, the slowest key needed 11, and a header holds 15 or 16.
 
 ### Step 3: the LFSR
 
@@ -590,9 +594,10 @@ and [the disk](MATHS.md#17-reading-a-disk-image-backwards).
 
 **The idea.** Both breaks rest on statements about periods, how many bits pin
 a register down, what random bits look like and how fast a gcd finds a
-modulus. This step checks the first three by exact counting on small cases,
-the fourth as a sample mean within a tolerance, and measures the fifth. For $\nu$ random bits the expected linear complexity is
-(cited in MATHS.md):
+modulus. This step checks the first two by exact counting on small cases, the
+third on 200 seeded random registers per length, the fourth as a sample mean
+within a tolerance, and measures the fifth. For $\nu$ random bits the expected
+linear complexity is (cited in MATHS.md):
 
 ```math
 \mathbb{E}[\Lambda] = \frac{\nu}{2} + \frac{4 + (\nu \bmod 2)}{18} - 2^{-\nu} \left( \frac{\nu}{3} + \frac{2}{9} \right)
@@ -649,10 +654,10 @@ theory checks that held: 4 of 4
 *Changes from run to run: `measured`, `difference` and the line under them in
 item 4, which uses fresh random bits. Every other trial uses a fixed seed.*
 
-**What it shows.** With fewer than $2L$ bits the register misses the next bit
-about half the time, hence Eve's $2L$ plus a margin; and the heuristic
-$1/\zeta(h)$ overestimates in every row. Item 5 is reported, not checked, and
-does not decide the exit code.
+**What it shows.** With fewer than $2L$ bits the register missed the next bit
+in 97 to 153 of 200 trials, half the time or more, hence Eve's $2L$ plus a
+margin; and the heuristic $1/\zeta(h)$ overestimates in every row. Item 5 is
+reported, not checked, and does not decide the exit code.
 
 In full: [MATHS.md, the period of an LCG](MATHS.md#4-the-period-of-an-lcg),
 [of an LFSR](MATHS.md#12-the-period-of-an-lfsr),
@@ -709,7 +714,8 @@ where one is accepted. Run forward anyway, it matched 2077 of 4096 held-out
 bits, within the printed spread of guessing, and 1716 of 3584, which is 76
 below 1792, about 2.5 times the printed spread; a single run can land a few
 spreads away, and your numbers will differ. The lab claims only that these
-two attacks did not recover this keystream; what else can be tried is part 4.
+two attacks did not recover this keystream; what else can be tried is part 4
+([the comparison keystream](MATHS.md#19-the-comparison-keystream)).
 
 ### Checking every break: make verify
 
@@ -727,40 +733,37 @@ make verify
 docker compose --profile steps run --rm verifier app verify
 lcg
   check                         expected                 found                    match
-  keystream bytes 0..2138       sha256 50d0c8541e992b59  sha256 50d0c8541e992b59  yes
-  multiplier alpha              2276305657               2276305657               yes
-  increment beta                1878798771               1878798771               yes
-  start rho_0                   1133783698               1133783698               yes
+  keystream bytes 0..2138       sha256 66be4f7ac9d1021a  sha256 66be4f7ac9d1021a  yes
+...
   messages                      8 of 8                   8 of 8                   yes
-  prediction, bytes 2075..2138  sha256 118e155516483c3f  sha256 118e155516483c3f  yes
-lcg-secret
-  check                           expected                 found                    match
-  modulus mu                      2650564205               2650564205               yes
+  prediction, bytes 2075..2138  sha256 dfaf4c17282ccd9d  sha256 dfaf4c17282ccd9d  yes
 ...
 lfsr
   check                         expected                 found                    match
   length L                      61                       61                       yes
 ...
 control
-  check                                            expected              found    match
+  check                                                 expected              found    match
+  wire: held-out bits counted                           3584                  3584     yes
+  wire: held-out bits matched, in range                 0..3584               1768     yes
+  wire: held-out bits matched: recomputed from the key  1768                  1768     yes
 ...
-  wire: shortest register for 4096 keystream bits  2048 give or take 16  2049     yes
+  wire: shortest register for 4096 keystream bits       2048 give or take 16  2050     yes
 ...
-checks passed: 43 of 43; targets not run: none
+checks passed: 44 of 44; targets not run: none
 ```
 
 *Changes from run to run: every key number, hash and count computed from the
-keys, in both columns; the row names and the `yes` column do not. I cut 34
-rows of the same kind.*
+keys, in both columns; the row names and the `yes` column do not. This is a
+later seed-1 run than the steps above, so its numbers differ from theirs. I
+cut 36 rows of the same kind and the notes under the tables.*
 
 For each break the verifier compares Eve's key numbers, keystream, messages,
-predictions or archive with what alice and the vault used; when $g > 1$ it
-asks for $\alpha$ only modulo $\mu / g$. For the control it checks the number
-of held-out bits, regenerates the true keystream at those positions from the
-control key, counts how many of Eve's recorded predicted bits match it and
-compares that with her count, and checks that the key appears nowhere in her
-file. Breaks not yet run are listed as not run; one mismatched row makes the
-step exit non-zero.
+predictions or archive with what alice and the vault used ($\alpha$ only modulo
+$\mu / g$ when $g > 1$). For the control it regenerates the true keystream at
+the held-out positions from the control key, recounts how many of Eve's
+recorded predicted bits match it, and checks that no key byte is in her file.
+A break not yet run is listed as not run; one mismatched row exits non-zero.
 
 ### What a linear test sees: make report
 
@@ -843,8 +846,7 @@ PASS  wire-no-keys-volume  no keys volume
 ```
 
 The ten checks cover Eve's mounts (an allow-list), network, environment and
-seed, and who writes the findings; `make e2e` also probes the walls from
-inside the running containers.
+seed, and who writes the findings; `make e2e` also probes the walls live.
 
 ### Everything at once: make e2e
 
@@ -852,23 +854,20 @@ inside the running containers.
 audit and `make theory`, then for each seed from 1 to 5 `make keys`, every
 step and `make verify`, with the walls probed from inside the containers. On
 seed 5 it also reruns every break for byte-identical findings and checks that
-each send continues its keystream and a second seal is refused. It ends with
-(the seconds change from run to run):
+each send continues its keystream and a second seal is refused. Pass or fail,
+it ends with `make clean` (`KEEP=1 make e2e` keeps everything), after this
+summary (the seconds change from run to run):
 
 ```text
 PASS  output/known-bytes.csv exists and is not empty
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 259 of 259, 272s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 259 of 259, 271s
 ```
-
-Pass or fail, it ends with `make clean`; `KEEP=1 make e2e` leaves everything
-for a look around.
 
 ### When a step fails
 
 A step that cannot run prints one line saying what to do; here a wire break
-before anything was sent and `make verify` before any break (the disk break
-before `make disk` names the missing image the same way):
+before anything was sent and `make verify` before any break:
 
 ```text
 docker compose --profile steps run --rm eve app break lcg
@@ -885,16 +884,14 @@ Findings older than the capture (a second `make lcg` without a second
 `make break-lcg`) fail `make verify` with the note `these findings may be from
 before the last send; run make break-lcg again`.
 
-A second `make disk` is not an error; it prints this and opens the images
-that are there:
+A second `make disk` is not an error; it prints this and opens the images:
 
 ```text
 The image was already sealed under these keys; a keystream is used once, so draw new keys with `make keys` to seal again.
 ```
 
-The one-shot steps log at `critical`, so one line is all you see. To see a step's
-structured JSON log, raise the level (bob and the wire log at `info` all the
-time; `docker compose logs bob wire` shows them):
+The one-shot steps log at `critical`; to see a step's JSON log, raise the level
+(bob and the wire log at `info`; `docker compose logs bob wire` shows them):
 
 ```bash
 LOG_LEVEL=info make break-lcg
@@ -916,7 +913,7 @@ src/app/
 ├── verify/     the verifier's checks and the isolation audit
 ├── report/     linear complexity profiles, the known-bytes table and the plot
 ├── commands/   one module per `app` command, which the Make targets run
-├── tuning.py   every constant, each with the measurement behind it
+├── tuning.py   every constant, each with the reason behind it
 └── __main__.py the `app` entrypoint; settings, errors, logging and output
                 live in small modules beside it
 ```
@@ -947,8 +944,7 @@ make clean
 ```
 
 This stops the lab, deletes its containers, network and volumes, empties
-`output/`, and removes both images the lab built (the one `make up` builds and
-the quality-gate image of `make test` and `make e2e`).
+`output/`, and removes both lab images (`make up`'s and the quality gate's).
 
 The text in `corpus/` and `sample-folder/letters.txt` is from a public-domain
 novel; see [corpus/ATTRIBUTION.md](corpus/ATTRIBUTION.md).

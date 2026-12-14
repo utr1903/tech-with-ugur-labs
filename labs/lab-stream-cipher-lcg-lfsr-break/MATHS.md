@@ -10,9 +10,13 @@ full-period LCG modulo $2^{32}$ are odd, that $\mu$ divides every term
 $\theta_i$, that every solution of a congruence with $g > 1$ generates the
 same sequence and that the gcd carries the factor $g$, the $2L$ linear system
 for a small register, and why a Mersenne prime exponent makes every
-irreducible polynomial primitive. Hull-Dobell, the count of primitive
-polynomials, Massey's $2\Lambda$ bound, the expected linear complexity of
-random bits and the $1/\zeta(h)$ rate are cited, not proved.
+irreducible polynomial primitive. Cited, not proved: Yao's next-bit test
+(section 1), Hull-Dobell (section 4), the $1/\zeta(h)$ rate (section 9), the
+count of primitive polynomials and the periods of an LFSR (section 12),
+Lagrange's theorem and the theorem on the minimal polynomial of a linear
+recurring sequence (section 13), Massey's results on Berlekamp-Massey
+(section 15), the expected linear complexity of random bits (section 16) and
+the count of irreducible polynomials (section 18).
 
 ## Notation
 
@@ -377,10 +381,14 @@ her terms:
    with some $\alpha$ coprime to it, alice's own key rule.
 3. She takes the first accepted candidate as $\mu$.
 
-The third step is the rule's choice, not a theorem: with few words a multiple
-of $\mu$ can also satisfy the congruences, and only the bounds exclude it. On
-20,000 random keys the rule returned alice's $\mu$ every time from 10 whole
-words on (section 9).
+The third step is the rule's choice, not a theorem. Multiples of $\mu$ other
+than $\mu$ never compete: each is at least $2\mu > 2^{32}$, outside the
+bounds. The open case is an in-range divisor of $G$ that is not a multiple of
+$\mu$, such as $3\mu/2$ when $G$ carries the factor $3\mu$ and $\mu$ is even
+(the worked example below meets one): with few words it can pass the
+congruences too, and being larger than $\mu$ it is tried first. More words
+rule such a candidate out; how many the rule needs in practice is counted by
+a test that README step 2 quotes.
 
 **Worked example.** Section 8's example ($\mu = 20$) gives terms
 $-160, -160, -160$, each a multiple of 20 and, as section 9 explains, of 80.
@@ -388,9 +396,9 @@ At full size the key of `test_the_gcd_carries_the_shared_factor_worked_example`
 in `attacks/lcg_solve_test.py` has $\mu = 2147483658 = 6 \cdot 357913943$; its
 first 16 words give 13 terms with gcd $G = 12884901948$. The bounds allow
 $k = 4, 5, 6$, since $G / 3 > 2^{32}$ and $G / 7 < 2^{31}$. At $k = 4$ the
-candidate 3221225487 is rejected, because the congruences have no common
-solution modulo it; 5 does not divide $G$; $k = 6$ gives $\mu$. On seed 1
-the gcd of 13 terms was $\mu$ itself (cofactor 1).
+candidate 3221225487, which is $3\mu/2$, is rejected, because the congruences
+have no common solution modulo it; 5 does not divide $G$; $k = 6$ gives $\mu$.
+On seed 1 the gcd of 13 terms was $\mu$ itself (cofactor 1).
 
 ## 8. When several multipliers fit
 
@@ -502,8 +510,8 @@ same states. Measured, the heuristic overestimates. `make theory` draws
 2000 secret-modulus keys per row and finds the gcd of $h$ terms equal to
 $g \mu$ in 0.519 of them for $h = 2$, 0.791 for $h = 3$ and 0.902 for $h = 4$,
 below 0.608, 0.832 and 0.924 in every row and closer as $h$ grows. The step
-prints these numbers and does not assert them. In the lab the rule never
-needed more than 10 whole words on 20,000 random keys, and a header holds 15
+prints these numbers and does not assert them. How many whole words Eve's
+rule needs is counted by a test that README step 2 quotes; a header holds 15
 or 16.
 
 **Worked example.** Section 8's words give
@@ -592,8 +600,9 @@ start has the period $\lambda$ of that definition. There are
 ```
 
 primitive polynomials of degree $L$ (R. Lidl and H. Niederreiter, *Finite
-Fields*, Cambridge University Press, 2nd ed. 1997, Theorem 3.5 for the
-count, chapter 8 for the periods).
+Fields*, Cambridge University Press, 2nd ed. 1997: chapter 3 for the count,
+as the number of irreducible polynomials of degree $L$ whose order is
+$2^L - 1$; chapter 8 for the periods).
 
 **Worked example.** $L = 4$: $\varphi(15) = 8$, and $8 / 4 = 2$ primitive
 polynomials, $1 + X + X^4$ and $1 + X^3 + X^4$, both with period 15. A third,
@@ -806,7 +815,7 @@ $\rho_0$, the key's start. The LFSR's window at bit 237568 steps back 237568
 times to $\sigma_0, \dots, \sigma_{60}$. For both images `make verify` found
 the SHA-256 of Eve's archive equal to the vault's.
 
-## 18. Key size is not work
+## 18. The number of keys is not the work
 
 **Formula.** If every key in $\mathcal{K}$ is equally likely, trying keys one
 by one finds the right one after $(\lvert \mathcal{K} \rvert + 1) / 2$ trials
