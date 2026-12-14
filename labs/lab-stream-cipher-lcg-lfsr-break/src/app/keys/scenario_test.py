@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.errors import SettingsError
-from app.keys.scenario import Scenario, draw_scenario
+from app.keys.scenario import Scenario, draw_scenario, parse_seed
 from app.tuning import LFSR_LENGTHS
 
 
@@ -26,3 +26,20 @@ def test_a_seed_below_one_is_refused_in_one_line() -> None:
     for seed in (0, -3):
         with pytest.raises(SettingsError, match="1 or more"):
             draw_scenario(seed)
+
+
+@pytest.mark.parametrize("text", ["abc", "", "-3", "0", "00", "1.5", " 2", "\u0663"])
+def test_a_seed_that_is_not_a_whole_number_of_one_or_more_is_refused(
+    text: str,
+) -> None:
+    # Property: only ASCII digits naming 1 or more are a seed; the error
+    # names SEED and the text that was given.
+    with pytest.raises(
+        SettingsError, match=r"SEED must be a whole number of 1 or more"
+    ):
+        parse_seed(text)
+
+
+def test_a_seed_of_digits_is_read_as_its_number() -> None:
+    # Property: leading zeros are allowed and read as the number they spell.
+    assert [parse_seed(t) for t in ("1", "007", "42")] == [1, 7, 42]

@@ -12,6 +12,7 @@ from __future__ import annotations
 import textwrap
 
 from app.attacks.disk_solve import TailSolve
+from app.commands.break_lfsr import show_refusal
 from app.commands.render import LABEL_WIDTH, labelled
 from app.generators.lfsr import LfsrKey
 from app.output import write_line
@@ -82,15 +83,11 @@ def _show_lfsr(solved: TailSolve) -> None:
     register = fit.register
     length = register.length
     write_line(f"Berlekamp-Massey on the tail's {fit.known_bits} known bits")
-    needed = 2 * length + BM_MARGIN_BITS
+    # The same words as the wire's refusal of a register.
     if not fit.accepted:
-        write_line(
-            f"Not accepted: the register found has length {length}, which needs "
-            f"2L + {BM_MARGIN_BITS} = {needed} known bits; {fit.known_bits} were known"
-        )
-        if needed <= fit.known_bits:
-            write_line("  it has no tap at X^L, so it cannot be run backwards")
+        show_refusal(fit)
         return
+    needed = 2 * length + BM_MARGIN_BITS
     labelled("L", str(length))
     # tau_j = 1 for these j in 1..L; tau_0 = 1 always.
     taps = [str(j) for j in range(1, length + 1) if register.polynomial >> j & 1]

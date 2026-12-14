@@ -13,7 +13,7 @@ from app.keys.store import load_draw, load_key
 from app.keystream.generator import GeneratorKey, keystream
 from app.logging_setup import Logger
 from app.settings import Settings
-from app.vault.archive import pack_folder, zero_tail
+from app.vault.archive import pack_folder
 from app.vault.images import IMAGE_KEYS, IMAGE_NAMES, file_digests
 from app.vault.sectors import apply_keystream
 
@@ -45,8 +45,8 @@ def test_seal_then_open_round_trips_with_matching_digests(
 def test_image_is_the_archive_under_the_keystream_and_leaks_it_at_the_end(
     settings: Settings, invoke: Invoke, log: Logger, name: str
 ) -> None:
-    # Property: image = archive XOR keystream from offset 0, so the last
-    # zero_tail(archive) image bytes are the keystream at those offsets.
+    # Property: image = archive XOR keystream from offset 0, so the image
+    # bytes over the archive's trailing zeros are the keystream there.
     invoke(settings, "keys", "--seed", str(_SEED))
     invoke(settings, "seal", "control" if name == "control" else "disk")
     image = (settings.disk_dir / IMAGE_NAMES[name]).read_bytes()
@@ -54,7 +54,7 @@ def test_image_is_the_archive_under_the_keystream_and_leaks_it_at_the_end(
     key = load_key(IMAGE_KEYS[name], settings.keys_dir, log=log)
     assert image != archive
     assert apply_keystream(image, key) == archive
-    tail = zero_tail(archive)
+    tail = len(archive) - len(archive.rstrip(b"\0"))
     assert tail >= 16
     stream = keystream(key, 0, len(image))
     assert image[-tail:] == stream[-tail:]
@@ -240,3 +240,29 @@ def test_a_refused_second_seal_still_opens(
     invoke(settings, "seal", "disk")
     capsys.readouterr()
     assert invoke(settings, "open", "disk") == 0
+
+
+@pytest.mark.parametrize(
+    ("record", "step"),
+    [
+        ('{"control": "x"}', "make control"),
+        ('{"disk": "x"}', "make disk"),
+        ("[]", "make control"),
+    ],
+)
+def test_a_damaged_seal_record_names_the_step_that_writes_it(
+    settings: Settings,
+    invoke: Invoke,
+    capsys: pytest.CaptureFixture[str],
+    record: str,
+    step: str,
+) -> None:
+    # Property: a bad control entry names `make control`, a bad disk entry
+    # `make disk`, and a file that is no record at all the step being run.
+    invoke(settings, "keys", "--seed", str(_SEED))
+    settings.disk_dir.mkdir(parents=True, exist_ok=True)
+    (settings.disk_dir / "sealed.json").write_text(record)
+    capsys.readouterr()
+    assert invoke(settings, "seal", "control") == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 1 and step in lines[0]

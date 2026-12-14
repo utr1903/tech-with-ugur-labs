@@ -15,8 +15,8 @@ from app.attacks import disk_break
 from app.attacks.disk_break import (
     ImageFinding,
     break_image,
-    decrypt_backwards,
     read_archive,
+    walk_back,
 )
 from app.attacks.disk_solve import solve_tail
 from app.attacks.known import tail_keystream
@@ -70,7 +70,7 @@ def test_an_lfsr_image_is_read_to_its_first_byte(
     # archive and the key reached at byte 0 is exactly Alice's.
     key = draw_lfsr(length, make_entropy(f"disk-lfsr-{length}"))
     archive, image = _sealed(key, sample_folder, log)
-    finding = break_image(image, "lfsr")
+    finding = break_image(image, "lfsr").finding
     assert finding.key == key
     assert finding.multipliers == 1
     assert finding.archive_sha256 == _digest(archive)
@@ -88,7 +88,7 @@ def test_a_secret_modulus_image_is_read_to_its_first_byte(
     # multipliers that act alike (all of them, when gcd > 1), and the
     # decrypted image is the archive.
     archive, image = _sealed(key, sample_folder, log)
-    finding = break_image(image, "lcg")
+    finding = break_image(image, "lcg").finding
     found = finding.key
     assert isinstance(found, LcgKey)
     assert (found.modulus, found.start) == (key.modulus, key.start)
@@ -106,7 +106,7 @@ def test_the_shared_factor_gives_several_multipliers(
     # Property: with gcd 6 six multipliers fit, and the image still opens.
     key = _shared_factor_key()
     archive, image = _sealed(key, sample_folder, log)
-    finding = break_image(image, "lcg")
+    finding = break_image(image, "lcg").finding
     assert finding.multipliers == 6
     assert finding.archive_sha256 == _digest(archive)
 
@@ -120,16 +120,16 @@ def _tail_key_lcg(key: LcgKey, image: bytes) -> LcgKey:
     return LcgKey(key.multiplier, key.increment, key.modulus, before)
 
 
-def test_decrypt_backwards_from_the_true_lcg_tail_state(
+def test_walking_back_from_the_true_lcg_tail_state_decrypts(
     sample_folder: Path, log: Logger
 ) -> None:
     # Property: given the state at the tail, the whole image decrypts.
     key = _secret_keys()[0]
     archive, image = _sealed(key, sample_folder, log)
-    assert decrypt_backwards(image, _tail_key_lcg(key, image)) == archive
+    assert walk_back(image, _tail_key_lcg(key, image))[0] == archive
 
 
-def test_decrypt_backwards_from_the_true_lfsr_tail_window(
+def test_walking_back_from_the_true_lfsr_tail_window_decrypts(
     sample_folder: Path, log: Logger
 ) -> None:
     # Property: given the window at the tail's first bit, the image decrypts.
@@ -138,7 +138,7 @@ def test_decrypt_backwards_from_the_true_lfsr_tail_window(
     first_bit = 8 * (len(image) - ZERO_TAIL_BYTES)
     window = int("".join(map(str, lfsr_bits(key, first_bit, key.length))), 2)
     tail_key = LfsrKey(key.length, key.polynomial, window)
-    assert decrypt_backwards(image, tail_key) == archive
+    assert walk_back(image, tail_key)[0] == archive
 
 
 def _forbid(*names: tuple[object, str]) -> Callable[[pytest.MonkeyPatch], None]:
@@ -194,7 +194,7 @@ def test_the_part_before_the_tail_is_reached_only_by_stepping_back(
 
     _FORWARD(monkeypatch)
     monkeypatch.setattr(disk_break, name, counted)
-    finding = break_image(image, family)
+    finding = break_image(image, family).finding
     assert finding.archive_sha256 == _digest(archive)
     expected = steps if steps is not None else 8 * (len(image) - ZERO_TAIL_BYTES)
     assert calls == expected
@@ -206,7 +206,9 @@ def test_a_hash_counter_image_gives_no_key(
 ) -> None:
     # Property: no generator is accepted, so nothing is decrypted or hashed.
     _, image = _sealed(HashKey(random.Random(5).randbytes(32)), sample_folder, log)
-    assert break_image(image, family) == ImageFinding(family, None, 0, "", (), False)
+    assert break_image(image, family).finding == ImageFinding(
+        family, None, 0, "", (), False
+    )
 
 
 def test_a_key_found_over_data_that_is_no_archive_gives_no_names() -> None:
@@ -216,7 +218,7 @@ def test_a_key_found_over_data_that_is_no_archive_gives_no_names() -> None:
     plain = random.Random(2).randbytes(60 * SECTOR - ZERO_TAIL_BYTES) + bytes(
         ZERO_TAIL_BYTES
     )
-    finding = break_image(apply_keystream(plain, key), "lfsr")
+    finding = break_image(apply_keystream(plain, key), "lfsr").finding
     assert finding.key == key
     assert finding.archive_sha256 == _digest(plain)
     assert finding.files == () and not finding.magic_ok

@@ -82,10 +82,3 @@ def unpack_archive(data: bytes, destination: Path, *, log: Logger) -> None:
         raise
     else:
         log.info("Unpacking archive succeeded.", destination=str(destination))
-
-
-def zero_tail(archive: bytes) -> int:
-    """Counts the zero bytes at the very end of `archive`."""
-    # The end-of-archive blocks and the record padding are all zeros, so
-    # under c = m XOR z this many bytes of ciphertext are keystream itself.
-    return len(archive) - len(archive.rstrip(b"\0"))

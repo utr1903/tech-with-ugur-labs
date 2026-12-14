@@ -87,8 +87,11 @@ def _show_fit(fit: LfsrFit) -> None:
     )
 
 
-def _show_refusal(fit: LfsrFit) -> None:
-    """Writes how many bits were known and why the register found was refused."""
+def show_refusal(fit: LfsrFit) -> None:
+    """Writes how many bits were known and why the register found was refused.
+
+    Shared with the disk break, so both refuse a register in the same words.
+    """
     length = fit.register.length
     needed = 2 * length + BM_MARGIN_BITS
     write_line(
@@ -113,7 +116,7 @@ def break_lfsr_target(settings: Settings, log: Logger) -> None:
     _show_profile(bits)
     fit = fit_register(bits)
     if not fit.accepted:
-        _show_refusal(fit)
+        show_refusal(fit)
         found = nothing_found(frames, session=session, known_bytes=len(HEADER))
         finish(session, found, "key: none accepted", settings, log)
         return

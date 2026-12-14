@@ -70,11 +70,18 @@ def test_keys_output_is_the_same_for_one_seed_and_keys_differ(
     assert load_key("lcg-wire", settings.keys_dir, log=silent_log) != key
 
 
-def test_a_seed_below_one_prints_one_reader_line(
-    settings: Settings, invoke: Invoke, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("seed", ["0", "abc", "", "-1"])
+def test_a_bad_seed_prints_one_reader_line_and_writes_nothing(
+    settings: Settings,
+    invoke: Invoke,
+    capsys: pytest.CaptureFixture[str],
+    seed: str,
 ) -> None:
-    # Property: seed 0 fails with exit code 1 and one line.
-    assert invoke(settings, "keys", "--seed", "0") == 1
+    # Property: seed 0, text, nothing or a negative number fails with exit
+    # code 1 and one line, no usage message, and leaves no key behind.
+    assert invoke(settings, "keys", "--seed", seed) == 1
     assert capsys.readouterr().out == (
-        "The command 'keys' failed: the seed must be 1 or more, not 0\n"
+        "The command 'keys' failed: SEED must be a whole number of 1 or more, "
+        f"such as SEED=1, not {seed!r}\n"
     )
+    assert not settings.keys_dir.exists() or not any(settings.keys_dir.iterdir())

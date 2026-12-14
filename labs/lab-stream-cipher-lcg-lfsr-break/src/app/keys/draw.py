@@ -15,7 +15,7 @@ from collections.abc import Callable
 from app.arith.gf2 import is_irreducible
 from app.errors import CipherError, KeyStoreError
 from app.generators.hashctr import BLOCK_BYTES, HashKey
-from app.generators.lcg import LcgKey, lcg_next
+from app.generators.lcg import MAX_MODULUS, LcgKey, lcg_next
 from app.generators.lcg_draw import draw_secret_lcg
 from app.generators.lfsr import LfsrKey
 from app.keys.scenario import Scenario
@@ -40,9 +40,6 @@ KEY_NAMES = (
 # (under 2% for the period, about 1 in L / 2 for the taps) it never fires.
 MAX_REDRAWS = 10_000
 
-# The public modulus: the full four-byte word.
-_PUBLIC_MODULUS = 2**32
-
 
 def below(entropy: Entropy, n: int) -> int:
     """Returns a uniform integer in 0 .. n - 1 from `entropy`, by rejection."""
@@ -64,12 +61,10 @@ def below(entropy: Entropy, n: int) -> int:
 def draw_lcg_public(entropy: Entropy) -> LcgKey:
     """Draws mu = 2^32, alpha = 1 mod 4, beta odd and any rho_0 (Hull-Dobell)."""
     # alpha = 4k + 1 with k >= 1 (alpha = 1 is excluded), below 2^32.
-    k = 1 + below(entropy, _PUBLIC_MODULUS // 4 - 1)
+    k = 1 + below(entropy, MAX_MODULUS // 4 - 1)
     # beta = 2j + 1 is odd, so gcd(beta, 2^32) = 1.
-    j = below(entropy, _PUBLIC_MODULUS // 2)
-    return LcgKey(
-        4 * k + 1, 2 * j + 1, _PUBLIC_MODULUS, below(entropy, _PUBLIC_MODULUS)
-    )
+    j = below(entropy, MAX_MODULUS // 2)
+    return LcgKey(4 * k + 1, 2 * j + 1, MAX_MODULUS, below(entropy, MAX_MODULUS))
 
 
 def returns_within(key: LcgKey, steps: int) -> bool:

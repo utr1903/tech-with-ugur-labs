@@ -7,14 +7,7 @@ decrypts the whole image. Her only input is the two image files.
 
 from __future__ import annotations
 
-from app.attacks.disk_break import (
-    DiskFinding,
-    ImageFinding,
-    finding_from,
-    nothing_found,
-    walk_back,
-)
-from app.attacks.disk_solve import solve_tail
+from app.attacks.disk_break import DiskFinding, ImageFinding, break_image
 from app.attacks.findings import write_finding
 from app.attacks.findings_codec import encode
 from app.commands.break_disk_show import (
@@ -30,18 +23,17 @@ from app.vault.images import IMAGE_NAMES, read_image
 
 
 def _break_one(family: str, image: bytes) -> ImageFinding:
-    """Runs the break on one image, printing each stage as it happens."""
-    solved = solve_tail(image, family)
+    """Runs the attack's break on one image, then prints each of its stages."""
+    broken = break_image(image, family)
+    solved = broken.solved
     show_public_fact(IMAGE_NAMES[family], image, solved.tail)
     show_solved(solved)
+    # Nothing was decrypted, so there is no archive to show.
     if solved.key is None:
-        return nothing_found(family)
-    # The whole image from the last sector to the first, by stepping back.
-    plain, start = walk_back(image, solved.key)
-    finding = finding_from(solved, plain, start)
-    show_backwards(solved, plain, finding)
-    show_archive(finding)
-    return finding
+        return broken.finding
+    show_backwards(solved, broken.plain, broken.finding)
+    show_archive(broken.finding)
+    return broken.finding
 
 
 def break_disk_target(settings: Settings, log: Logger) -> None:

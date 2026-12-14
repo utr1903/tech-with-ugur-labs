@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 
 import pytest
 
 from app.attacks.findings import Payload
 from app.commands.invoke import Invoke
+from app.keys.store import save_key, wire_key_name
+from app.logging_setup import Logger
 from app.settings import Settings
+from app.verify.key_checks_test import shared_factor_key
 
 # Words that would state a verdict instead of a comparison.
 _VERDICTS = ("secure", "broken", "safe", "success")
@@ -136,3 +140,27 @@ def test_a_control_finding_without_a_sent_record_names_make_control(
     last = out.splitlines()[-1]
     assert "make control" in last and last.startswith("The command 'verify' failed")
     assert "Traceback" not in out
+
+
+def test_a_secret_modulus_with_six_fitting_multipliers_matches_every_row(
+    live: Settings,
+    invoke: Invoke,
+    silent_log: Logger,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Property: a key with g = gcd(Delta_0, mu) = 6 written into the key
+    # store goes through the real send, break and verify; Eve's multiplier
+    # need not be alice's, and every row still matches, g included.
+    _run(live, invoke, ("keys", "--seed", "2"))
+    key = shared_factor_key()
+    save_key(wire_key_name("lcg-secret"), key, live.keys_dir, log=silent_log)
+    _run(live, invoke, ("send", "lcg-secret"), ("break", "lcg-secret"))
+    capsys.readouterr()
+    assert invoke(live, "verify") == 0
+    out = capsys.readouterr().out
+    assert _unmatched(out) == []
+    assert re.search(r"multipliers = gcd\(Delta_0, mu\) +6 +6 +yes$", out, re.M)
+    # alpha is asked for only modulo mu / g, and Eve's agrees there.
+    residue = f"{key.multiplier % (key.modulus // 6)} mod {key.modulus // 6}"
+    assert re.search(rf"alpha mod mu/g +{residue} +{residue} +yes$", out, re.M)
+    assert out.splitlines()[-1].startswith("checks passed: 7 of 7;")

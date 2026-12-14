@@ -9,8 +9,10 @@ from __future__ import annotations
 
 # Sender, recipient, a format line and a blank line: 64 bytes, the same in
 # every message. 64 bytes is enough for each attack with bytes to spare
-# for a check: the secret-modulus LCG needed at most 9 whole words of
-# them (36 bytes) and the LFSR needs 2 * 127 + 64 = 318 of the 512 bits.
+# for a check: the gcd rule for the secret modulus nearly always needs far
+# fewer than the 15 or 16 whole words a header holds (the seeded count in
+# attacks/lcg_solve_test.py), and the LFSR needs 2 * 127 + 64 = 318 of
+# the 512 bits.
 HEADER = b"From: alice\nTo: bob\nContent-Type: text/plain; charset=us-ascii\n\n"
 
 

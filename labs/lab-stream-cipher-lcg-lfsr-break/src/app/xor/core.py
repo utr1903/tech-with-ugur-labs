@@ -18,13 +18,3 @@ def xor_bytes(a: bytes, b: bytes) -> bytes:
         raise CipherError(f"cannot XOR {len(a)} bytes with {len(b)} bytes")
     # out[i] = a[i] XOR b[i]
     return bytes(x ^ y for x, y in zip(a, b, strict=True))
-
-
-def xor_cycle(data: bytes, key: bytes) -> bytes:
-    """XORs `data` with `key` repeated from its first byte as often as needed."""
-    # An empty key has no byte to repeat.
-    if not key:
-        raise CipherError("the key is empty, so it cannot be repeated")
-    # out[i] = data[i] XOR key[i mod len(key)]
-    n = len(key)
-    return bytes(d ^ key[i % n] for i, d in enumerate(data))

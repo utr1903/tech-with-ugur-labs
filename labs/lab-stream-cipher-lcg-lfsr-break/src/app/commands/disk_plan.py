@@ -8,14 +8,15 @@ same draw of the keys is refused.
 
 from __future__ import annotations
 
+from app.attacks import disk_solve
 from app.keys.jsonfile import int_field, read_json, write_json_atomic
 from app.keys.store import load_draw
 from app.logging_setup import Logger
 from app.settings import Settings
 
 # The two things a reader can seal: the disk of step 4 (one image per
-# generator) and the control's image of step 6.
-TARGETS = {"disk": ("lcg", "lfsr"), "control": ("control",)}
+# generator family the disk break solves) and the control's image of step 6.
+TARGETS = {"disk": disk_solve.FAMILIES, "control": ("control",)}
 
 # What each image is sealed under, in words for the reader.
 FAMILIES = {
@@ -30,15 +31,21 @@ FAMILIES = {
 _RECORD = "sealed.json"
 
 
-def _read_record(settings: Settings, log: Logger) -> dict[str, int]:
-    """Reads the seal record; no file means nothing was sealed yet."""
+def _read_record(target: str, settings: Settings, log: Logger) -> dict[str, int]:
+    """Reads the seal record for `target`; no file means nothing was sealed yet."""
     path = settings.disk_dir / _RECORD
     if not path.is_file():
         return {}
     try:
         log.info("Reading seal record...", path=str(path))
-        payload = read_json(path, "disk")
-        record = {t: int_field(payload, t, path.name, "disk") for t in payload}
+        # A damaged file names the step of the target being sealed or
+        # opened; a damaged entry names the step that wrote that entry
+        # (each target is sealed by the `make` step of the same name).
+        payload = read_json(path, target)
+        record = {
+            t: int_field(payload, t, path.name, t if t in TARGETS else target)
+            for t in payload
+        }
     except Exception:
         log.exception("Reading seal record failed.", path=str(path))
         raise
@@ -49,12 +56,12 @@ def _read_record(settings: Settings, log: Logger) -> dict[str, int]:
 
 def sealed_draw(target: str, settings: Settings, *, log: Logger) -> int | None:
     """Returns the draw of keys that sealed `target`, or None if it never was."""
-    return _read_record(settings, log).get(target)
+    return _read_record(target, settings, log).get(target)
 
 
 def already_sealed(target: str, settings: Settings, *, log: Logger) -> bool:
     """Says whether `target` was already sealed under the current draw of keys."""
-    record = _read_record(settings, log)
+    record = _read_record(target, settings, log)
     # `make keys` draws new keys and a new number; only a match refuses.
     return record.get(target) == load_draw(settings.keys_dir, log=log)
 
@@ -64,7 +71,7 @@ def record_sealed(target: str, settings: Settings, *, log: Logger) -> None:
     path = settings.disk_dir / _RECORD
     draw = load_draw(settings.keys_dir, log=log)
     # The other target's entry stays as it is.
-    record = {**_read_record(settings, log), target: draw}
+    record = {**_read_record(target, settings, log), target: draw}
     try:
         log.info("Writing seal record...", path=str(path), draw=draw)
         write_json_atomic(path, dict(record))

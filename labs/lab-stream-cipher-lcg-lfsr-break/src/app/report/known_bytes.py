@@ -14,9 +14,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
 
+from app.arith.bits import to_bits
 from app.attacks.known import whole_words
-from app.attacks.known_solve import public_solution, solve_known
-from app.attacks.lcg_solve import rewind_lcg
+from app.attacks.known_solve import public_fit
+from app.attacks.lcg_solve import recover_modulus, rewind_lcg, solve_parameters
+from app.attacks.lfsr_solve import fit_register, rewind_lfsr
 from app.errors import AttackError, ReportError
 from app.keys.draw import (
     Entropy,
@@ -34,7 +36,7 @@ class Column:
 
     name: str
     draw: Callable[[Entropy], GeneratorKey]
-    public_modulus: bool  # the wire's public-modulus solve is allowed
+    rule: str  # the solver of its scene: "public", "secret" or "lfsr"
 
 
 @dataclass(frozen=True)
@@ -47,30 +49,37 @@ class RecoveryRow:
 
 
 COLUMNS = (
-    Column("LCG public", draw_lcg_public, True),
-    Column("LCG secret", draw_lcg_secret, False),
+    Column("LCG public", draw_lcg_public, "public"),
+    Column("LCG secret", draw_lcg_secret, "secret"),
     *(
-        Column(f"LFSR L={length}", partial(draw_lfsr, length), False)
+        Column(f"LFSR L={length}", partial(draw_lfsr, length), "lfsr")
         for length in LFSR_LENGTHS
     ),
 )
 COLUMN_NAMES = tuple(c.name for c in COLUMNS)
 
 
-def _solve(known: bytes, public_modulus: bool) -> GeneratorKey | None:
-    """Runs the solver the column's scene uses, on keystream known from byte 0."""
-    if not public_modulus:
-        return solve_known(known, 0, public_modulus=False).key
-    # Step 1 uses the public rule on its own, as eve's public break does:
-    # three whole words give alpha, and the rest of the words must agree.
+def _solve(known: bytes, rule: str) -> GeneratorKey | None:
+    """Runs the solver of the column's scene on keystream known from byte 0."""
+    # Steps 3 and 4: Berlekamp-Massey alone, on the known bits.
+    if rule == "lfsr":
+        bits = to_bits(known)
+        fit = fit_register(bits)
+        return rewind_lfsr(fit.register, bits, 0) if fit.accepted else None
     first, words = whole_words(known, 0)
-    if len(words) < MIN_PUBLIC_WORDS:
-        return None
-    solution = public_solution(words)
+    # Step 1: three whole words give alpha, and the rest must agree.
+    if rule == "public":
+        if len(words) < MIN_PUBLIC_WORDS:
+            return None
+        solution = public_fit(words).accepted
+    # Step 2: mu from the gcd of the terms, then the congruence modulo mu.
+    else:
+        mu = recover_modulus(words).modulus
+        solution = None if mu is None else solve_parameters(words, mu)
     return None if solution is None else rewind_lcg(solution, words[0], first)
 
 
-def recovered_from(stream: bytes, known_bytes: int, *, public_modulus: bool) -> bool:
+def recovered_from(stream: bytes, known_bytes: int, *, rule: str) -> bool:
     """Says whether the first `known_bytes` of `stream` give the next bytes.
 
     `stream` is a key's keystream from byte 0 and must be at least
@@ -78,7 +87,7 @@ def recovered_from(stream: bytes, known_bytes: int, *, public_modulus: bool) -> 
     """
     # Eve gets nothing but the leading bytes, as under a known header.
     try:
-        found = _solve(stream[:known_bytes], public_modulus)
+        found = _solve(stream[:known_bytes], rule)
     except AttackError:
         # Fewer words than the rule needs: nothing is returned, so nothing
         # is recovered.
@@ -106,7 +115,7 @@ def recovery_table(
             key = column.draw(entropy)
             stream = keystream(key, 0, longest)
             for row_index, known in enumerate(byte_counts):
-                if recovered_from(stream, known, public_modulus=column.public_modulus):
+                if recovered_from(stream, known, rule=column.rule):
                     counts[row_index][column_index] += 1
     return tuple(
         RecoveryRow(known, trials, tuple(row))

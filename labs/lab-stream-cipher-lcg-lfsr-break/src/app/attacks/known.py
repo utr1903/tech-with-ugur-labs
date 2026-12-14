@@ -21,10 +21,12 @@ from app.xor.core import xor_bytes
 
 # The furthest keystream byte a capture may reach before Eve refuses it.
 # A session of this lab is about 2,000 bytes, and a secret-modulus key is
-# never used past 4 * 2^16 bytes, so 2^24 (16 MiB) leaves room for
-# thousands of reruns under the public modulus while keeping every
-# generator Eve runs to a few seconds at most.
-MAX_CAPTURE_OFFSET = 2**24
+# never used past 4 * 2^16 bytes, so 2^20 (1 MiB) leaves room for
+# hundreds of reruns under the public modulus. The bound is set by the
+# slowest generator: an LFSR is stepped one bit at a time, so reaching
+# byte 2^20 (or stepping back from it to bit 0) is 2^23 steps, a matter
+# of seconds; an LCG gets there in 2^18 word steps.
+MAX_CAPTURE_OFFSET = 2**20
 
 
 def check_offsets(frames: Sequence[Captured]) -> None:

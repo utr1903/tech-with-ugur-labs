@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from collections import Counter
 from math import gcd
 
 import pytest
@@ -160,3 +161,33 @@ def test_too_few_words_are_refused_with_a_reader_line() -> None:
 def test_a_word_at_or_above_the_modulus_rules_it_out() -> None:
     # Property: a state is a residue of mu, so a larger word means another mu.
     assert solve_parameters((5, 7, 11), 10) is None
+
+
+def _words_needed(key: LcgKey) -> int:
+    """The fewest whole words from which the gcd rule returns the key's mu."""
+    words = lcg_words(key, 0, 15)
+    for count in range(5, 16):
+        if recover_modulus(words[:count]).modulus == key.modulus:
+            return count
+    return 16
+
+
+def test_how_many_whole_words_the_gcd_rule_needs_on_20000_seeded_keys() -> None:
+    # Property: the measurement the README and MATHS.md quote. On 20,000
+    # keys drawn as alice draws mu, alpha, beta and rho_0 (without her
+    # period check), from a fixed seed, five words give mu for most keys,
+    # a few need more, one needs 11, and every key is solved from 15
+    # words, the fewest a header holds.
+    rng = random.Random("words-needed")
+    needed = Counter(
+        _words_needed(draw_secret_lcg(rng.randrange)) for _ in range(20_000)
+    )
+    assert sorted(needed.items()) == [
+        (5, 19_213),
+        (6, 603),
+        (7, 148),
+        (8, 20),
+        (9, 7),
+        (10, 8),
+        (11, 1),
+    ]

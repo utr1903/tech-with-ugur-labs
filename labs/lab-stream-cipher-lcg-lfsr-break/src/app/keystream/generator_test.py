@@ -8,16 +8,11 @@ from app.errors import CipherError
 from app.generators.hashctr import HashKey, hash_bytes
 from app.generators.lcg import LcgKey, lcg_bytes
 from app.generators.lfsr import LfsrKey, lfsr_bytes
-from app.keystream.generator import FAMILIES, GeneratorKey, Take, keystream, take_next
+from app.keystream.generator import GeneratorKey, Take, keystream, take_next
 
 LCG = LcgKey(1664525, 1013904223, 2**32, 5)
 LFSR = LfsrKey(16, (1 << 16) | (1 << 14) | (1 << 13) | (1 << 11) | 1, 0xACE1)
 HASH = HashKey(bytes(range(32)))
-
-
-def test_the_policy_names_the_four_families() -> None:
-    # Property: the family names are the ones the steps use.
-    assert FAMILIES == ("lcg", "lcg-secret", "lfsr", "control")
 
 
 def test_keystream_dispatches_on_the_kind_of_key() -> None:

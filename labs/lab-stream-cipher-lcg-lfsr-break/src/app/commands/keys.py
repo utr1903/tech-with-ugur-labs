@@ -12,10 +12,10 @@ import argparse
 import secrets
 
 from app.commands.render import Subparsers, labelled
-from app.generators.lcg import LcgKey
+from app.generators.lcg import MAX_MODULUS, LcgKey
 from app.generators.lfsr import LfsrKey
 from app.keys.draw import KEY_NAMES, draw_keys
-from app.keys.scenario import draw_scenario
+from app.keys.scenario import draw_scenario, parse_seed
 from app.keys.store import (
     load_draw,
     save_draw,
@@ -35,7 +35,8 @@ _NAME_WIDTH = 17
 def register(subparsers: Subparsers) -> None:
     """Adds `app keys --seed N` to the parser."""
     parser = subparsers.add_parser("keys", help="draw the keys and the scenario")
-    parser.add_argument("--seed", type=int, required=True)
+    # Read as text and checked in `run`, so a bad seed is one reader line.
+    parser.add_argument("--seed", required=True)
     parser.set_defaults(run=run)
 
 
@@ -44,7 +45,7 @@ def describe(key: GeneratorKey) -> str:
     if isinstance(key, LcgKey):
         # alpha, beta and rho_0 are 32 bits each; a secret modulus mu adds
         # 32 more. The public modulus 2^32 is not part of the key.
-        if key.modulus == 2**32:
+        if key.modulus == MAX_MODULUS:
             return "LCG, public modulus, 96 bits (alpha, beta, rho_0)"
         return "LCG, secret modulus, 128 bits (mu, alpha, beta, rho_0)"
     if isinstance(key, LfsrKey):
@@ -55,8 +56,10 @@ def describe(key: GeneratorKey) -> str:
 
 def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     """Draws the scenario for `args.seed` and fresh keys, and stores them."""
-    # The seed fixes the choices; the key numbers come from the OS.
-    scenario = draw_scenario(args.seed)
+    # The seed fixes the choices; the key numbers come from the OS. It
+    # is checked before anything is drawn or written.
+    seed = parse_seed(args.seed)
+    scenario = draw_scenario(seed)
     keys = draw_keys(scenario, secrets.token_bytes)
     for name, key in keys.items():
         save_key(name, key, settings.keys_dir, log=log)
@@ -68,7 +71,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     # old disk keys no longer matches, so the new keys may seal once.
     save_draw(load_draw(settings.keys_dir, log=log) + 1, settings.keys_dir, log=log)
 
-    write_line(f"Keys drawn for seed {args.seed}")
+    write_line(f"Keys drawn for seed {seed}")
     # Family and size only: the numbers of a key are the secret.
     for name, key in keys.items():
         labelled(name, describe(key), width=_NAME_WIDTH)

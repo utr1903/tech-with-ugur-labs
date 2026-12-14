@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from app.attacks.known import whole_words
+from app.attacks.known_solve import public_fit
 from app.attacks.lcg_solve import (
     LcgSolution,
     differences,
@@ -21,7 +22,6 @@ from app.attacks.lcg_solve import (
 from app.attacks.wire_break import nothing_found, read_with
 from app.commands.break_wire import finish, first_known, show_known
 from app.commands.render import labelled, table
-from app.generators.lcg import MAX_MODULUS
 from app.logging_setup import Logger
 from app.net.format import HEADER
 from app.output import write_line
@@ -71,12 +71,13 @@ def _show_solution(solution: LcgSolution, first: int, modulus: str) -> None:
 
 
 def _public(first: int, words: Sequence[int]) -> LcgSolution | None:
-    """Solves alpha and beta modulo 2^32 from three words; the rest are the check."""
+    """Prints the public-modulus rule: alpha and beta, then the check."""
     write_line(
         f"Solving Delta_1 = alpha * Delta_0 (mod 2^32) from the first "
         f"{MIN_PUBLIC_WORDS} words"
     )
-    solution = solve_parameters(words[:MIN_PUBLIC_WORDS], MAX_MODULUS)
+    fit = public_fit(words)
+    solution = fit.solution
     if solution is None:
         labelled("alpha", "no solution")
         return None
@@ -91,17 +92,10 @@ def _public(first: int, words: Sequence[int]) -> LcgSolution | None:
         )
         return None
     _show_solution(solution, first, "2^32")
-    # rho_{i+1} = (alpha * rho_i + beta) mod 2^32, stepped from the first
-    # word; the words not used to solve are compared with what it gives.
-    states = [words[0]]
-    for _ in words[1:]:
-        states.append(
-            (solution.multiplier * states[-1] + solution.increment) % MAX_MODULUS
-        )
-    rest = list(zip(states, words, strict=True))[MIN_PUBLIC_WORDS:]
-    matched = sum(s == w for s, w in rest)
-    labelled("check", f"{matched} of {len(rest)} other header words follow from them")
-    return solution if matched == len(rest) else None
+    labelled(
+        "check", f"{fit.matched} of {fit.checked} other header words follow from them"
+    )
+    return fit.accepted
 
 
 def _secret(first: int, words: Sequence[int]) -> LcgSolution | None:

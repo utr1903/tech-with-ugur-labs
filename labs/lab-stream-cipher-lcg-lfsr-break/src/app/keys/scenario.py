@@ -21,6 +21,17 @@ class Scenario:
     lfsr_length: int
 
 
+def parse_seed(text: str) -> int:
+    """Reads the seed as typed: a whole number of 1 or more, digits only."""
+    # Checked here rather than by argparse, so "abc", "", "-3" or "0" is
+    # one reader line and not a usage message.
+    if not (text.isascii() and text.isdigit()) or int(text) < 1:
+        raise SettingsError(
+            f"SEED must be a whole number of 1 or more, such as SEED=1, not {text!r}"
+        )
+    return int(text)
+
+
 def draw_scenario(seed: int) -> Scenario:
     """Picks the LFSR length L for `seed`, the same every time."""
     if seed < 1:

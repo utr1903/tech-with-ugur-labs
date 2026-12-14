@@ -1,9 +1,10 @@
-"""Tuning constants of the lab, each with the measurement behind it.
+"""Tuning constants of the lab, each with the reason behind it.
 
 The theory sizes keep that step to a few seconds while every printed
 number is stable enough to read; the key and message sizes are what the
-attacks were measured to need. The comment on each says what was seen
-when it was tried.
+attacks were seen to need. The comment on each says where the lab shows
+the number again (a step's output or a test), or, where it cannot, that
+it is what I saw in my own runs.
 """
 
 from __future__ import annotations
@@ -12,74 +13,74 @@ from __future__ import annotations
 # operating-system bits, so those numbers are the same on every run.
 THEORY_SEED = 1729
 
-# Section 2: tap-set lengths whose tap sets are all stepped. Together they
-# take about a second; L = 12 alone has 2048 tap sets of up to 4095
-# steps each.
+# Theory item 2: tap-set lengths whose tap sets are all stepped. L = 12
+# alone has 2048 tap sets of up to 4095 steps each; together they took
+# about a second in my runs.
 LFSR_COUNT_LENGTHS = range(2, 13)
 
-# Section 3: register lengths, how many bits short of 2L Berlekamp-Massey
-# is given, and the trials per cell. With 200 trials the wrong-next-bit
-# counts for one missing bit were 107, 102 and 100 of 200 at L = 8, 16
-# and 32: close to half, so 200 separates "about half" from "never".
+# Theory item 3: register lengths, how many bits short of 2L
+# Berlekamp-Massey is given, and the trials per cell. The trials are
+# seeded, so `make theory` prints the same counts every time; with one bit
+# missing they come out close to half of 200, so 200 separates "about
+# half" from "never".
 THRESHOLD_LENGTHS = (8, 16, 32)
 THRESHOLD_MISSING = (1, 2, 4, 8)
 THRESHOLD_TRIALS = 200
 
-# Section 4: bits per random string, trials, and the tolerance on the mean
-# linear complexity. Over 200 repeats of 200 strings of 512 bits the mean
-# strayed at most 0.218 from the expectation, so 0.5 leaves room for
-# chance without hiding a difference.
+# Theory item 4: bits per random string, trials, and the tolerance on the
+# mean linear complexity. `make theory` prints the difference of each run;
+# in my runs it stayed well inside 0.5, which leaves room for chance
+# without hiding a real difference.
 RANDOM_BITS = 512
 RANDOM_TRIALS = 200
 COMPLEXITY_TOLERANCE = 0.5
 
-# Section 5: how many difference terms feed the gcd, and the keys per row.
-# With 2000 keys the measured rate over eight seeds moved by up to 0.034
-# (h = 2), 0.013 (h = 3) and 0.016 (h = 4); the mean gap to 1/zeta(h) was
-# 0.088, 0.034 and 0.017, so the rows read as below it, but the h = 4 gap
-# is close to the spread between seeds.
+# Theory item 5: how many difference terms feed the gcd, and the keys per
+# row. `make theory` prints the rate for THEORY_SEED. In my runs with other
+# seeds the rates moved by a few hundredths, about as much as the h = 4
+# gap to 1/zeta(h), so that row is read with care.
 GCD_TERMS = (2, 3, 4)
 GCD_TRIALS = 2000
 
-# Section 5 draws moduli strictly between this value and 2^32, as the lab's
+# Theory item 5 draws moduli strictly between this value and 2^32, as the lab's
 # secret-modulus key does, so mu has the full four bytes' worth of bits.
 SECRET_MODULUS_MIN = 2**31
 
 # Key generation: the register lengths a seed chooses from. Each 2^L - 1
 # is a prime, so every irreducible tap polynomial of degree L gives the
 # longest period without factoring anything. Drawing taps until one is
-# irreducible took about L / 2 tries on average (31, 46, 51 and 64 for
-# the four lengths) and at most 427, under two seconds at L = 127.
+# irreducible took about L / 2 tries on average in my runs, a second or
+# two at the most at L = 127.
 LFSR_LENGTHS = (61, 89, 107, 127)
 
 # Key generation: a secret-modulus key is redrawn while its state comes
-# back to the start within this many steps (words). Of 2005 keys 39 were
-# redrawn (1.9%) and a draw took about 30 ms, 111 ms at the worst.
+# back to the start within this many steps (words). In my runs about one
+# key in fifty was redrawn, and a draw took tens of milliseconds.
 PERIOD_BOUND_WORDS = 2**16
 
 # Messages: eight per session, bodies of 120 to 240 bytes. With the
-# 64-byte header a session came to 1,670 to 2,314 bytes, far below the
-# 4 * 2^16 bytes a secret-modulus key is checked for.
+# 64-byte header a session is 8 * 184 = 1,472 to 8 * 304 = 2,432 bytes,
+# far below the 4 * 2^16 bytes a secret-modulus key is checked for.
 MESSAGE_COUNT = 8
 MESSAGE_SHORTEST = 120
 MESSAGE_LONGEST = 240
 
 # Eve, both LCG breaks: how many keystream bytes past the end of the
-# capture she writes down, bytes alice has not used yet. The rebuilt
-# generator predicted all 64 exactly in every one of 6,150 sessions tried.
+# capture she writes down, bytes alice has not used yet. `make verify`
+# compares all 64 with the true keystream on every run.
 PREDICTED_BYTES = 64
 
 # Eve, secret modulus: the gcd of the terms is mu times a small cofactor,
 # and she tries the divisors gcd / k from the largest down. From a whole
-# header she never needed more than 119 of them. The cap only binds when
-# gcd(Delta_0, mu) is about 2^20 or more, roughly one key in a million;
+# header she needed at most about a hundred of them in my runs. The cap
+# only binds when gcd(Delta_0, mu) is about 2^20 or more, which is rare;
 # then she reports no modulus instead of searching for minutes.
 COFACTOR_CAP = 2**20
 
 # Eve, secret modulus: whole words the gcd rule needs at least. Five words
-# give four differences and two terms, the fewest a gcd can combine. On
-# 20,000 random keys five words were enough for 19,267 of them and the
-# rule never needed more than 10; a header holds 15 or 16.
+# give four differences and two terms, the fewest a gcd can combine. How
+# many it needs in practice is counted on seeded keys in
+# attacks/lcg_solve_test.py; a header holds 15 or 16.
 MIN_SECRET_WORDS = 5
 
 # Eve, public modulus: three words give the two differences that
@@ -88,10 +89,10 @@ MIN_SECRET_WORDS = 5
 MIN_PUBLIC_WORDS = 3
 
 # Eve, LFSR: bits beyond 2L that Berlekamp-Massey must have seen before
-# she trusts the register it found. The header bits of the hash-counter
-# keystream and of random bits gave a shortest register of at least 252
-# of 512 bits, far above the 224 at which a register is accepted; every
-# LFSR of the lab's lengths was accepted from its header.
+# she trusts the register it found. Step 6 prints the shortest register
+# of a hash-counter header, which sits near 256 of 512 bits, far above the
+# 224 at which a register is accepted; every LFSR of the lab's lengths is
+# accepted from its header (make e2e runs each length).
 BM_MARGIN_BITS = 64
 
 # Eve, disk: how many bytes at the end of an image she treats as keystream.
@@ -99,9 +100,9 @@ BM_MARGIN_BITS = 64
 # anything XORed with zeros is the keystream itself, so the last 1,024
 # bytes are the part of the keystream she can rely on for any archive.
 # (The lab's own archive has a longer zero tail, but that is a fact about
-# this folder, not about the format.) 1,024 bytes were enough to solve
-# every secret-modulus LCG (205 of 205 tried) and every LFSR length (820
-# of 820) exactly.
+# this folder, not about the format.) 1,024 bytes solved every
+# secret-modulus LCG and every LFSR length exactly in my runs; `make
+# break-disk` shows it for the keys of each seed.
 ZERO_TAIL_BYTES = 1024
 
 # Report, profiles: how many bits of each keystream the linear complexity
@@ -125,10 +126,10 @@ REPORT_KNOWN_BYTES = (8, 12, 16, 20, 24, 32, 40, 48, 64)
 REPORT_TRIALS = 25
 
 # Verify, control: how many bits of each control keystream the shortest
-# register is computed for, and how far from half of them it may lie. Over
-# thousands of fresh keys the shortest register for 4,096 bits of this
-# keystream stayed within a handful of 2,048; the band is several times
-# that, so chance does not trip it and a register-like keystream (whose
-# length would be far from 2,048) still does.
+# register is computed for, and how far from half of them it may lie. In
+# my runs the shortest register for 4,096 bits of this keystream stayed
+# within a handful of 2,048 (`make verify` prints it); the band is several
+# times that, so chance does not trip it and a register-like keystream
+# (whose length would be far from 2,048) still does.
 CONTROL_BITS = 4096
 CONTROL_TOLERANCE = 16

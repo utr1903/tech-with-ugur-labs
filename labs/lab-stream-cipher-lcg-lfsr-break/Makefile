@@ -12,7 +12,7 @@ COMPOSE := docker compose --profile steps
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys lcg break-lcg lcg-secret break-lcg-secret lfsr break-lfsr disk break-disk theory control break-control verify report isolation e2e test clean
+.PHONY: help up check-up check-seed keys lcg break-lcg lcg-secret break-lcg-secret lfsr break-lfsr disk break-disk theory control break-control verify report isolation e2e test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -29,10 +29,24 @@ check-up:
 	@docker image inspect stream-cipher-lcg-lfsr:local >/dev/null 2>&1 || \
 		{ echo "The lab is not built: run \`make up\` first."; exit 1; }
 
+# Why: `make keys` clears every volume, so a mistyped SEED (0, -1, abc,
+# or nothing) must stop it before anything is removed, with one line.
+# A plain shell `case`, which GNU Make 3.81 runs as it is.
+check-seed:
+	@case '$(SEED)' in \
+		''|*[!0-9]*) ok=no ;; \
+		*[1-9]*) ok=yes ;; \
+		*) ok=no ;; \
+	esac; \
+	if [ "$$ok" = no ]; then \
+		echo "SEED must be a whole number of 1 or more, such as SEED=1, not '$(SEED)'; nothing was cleared."; \
+		exit 1; \
+	fi
+
 # Why: new keys mean a new session. Every volume (keys, captures, disk
 # images, findings) is removed first, so nothing from an earlier run can
 # be mistaken for this one; bob and the wire then start fresh.
-keys: check-up ## Start a clean slate and draw every generator key (scenario from SEED, default 1)
+keys: check-seed check-up ## Start a clean slate and draw every generator key (scenario from SEED, default 1)
 	docker compose --profile steps down --volumes --remove-orphans
 	docker compose up -d --wait
 	$(COMPOSE) run --rm alice app keys --seed $(SEED)
@@ -132,9 +146,9 @@ isolation: check-up ## Audit that Eve has no keys, plaintext, seed or network
 # Why: one command that walks the whole lecture on five seeds and fails
 # loudly if any step, break, check or wall does not hold; it probes
 # Eve's walls from inside the containers, runs the breaks twice to show
-# her findings are byte-identical, and cleans up after itself (KEEP=1
-# keeps the lab for inspection).
-e2e: ## Run every step on five seeds and verify them (about five minutes)
+# her findings are byte-identical, and cleans up after itself like
+# `make clean` (KEEP=1 keeps the lab for inspection).
+e2e: ## Run every step on five seeds and verify them (about five minutes); ends by deleting the lab's volumes, images and output/ (KEEP=1 keeps them)
 	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)

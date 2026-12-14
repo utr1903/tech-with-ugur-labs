@@ -13,10 +13,8 @@ from app.generators.hashctr import HashKey, hash_bytes
 from app.generators.lcg import LcgKey, lcg_bytes
 from app.generators.lfsr import LfsrKey, lfsr_bytes
 
-# The scenes of the lecture: an LCG with a public modulus, an LCG with a
-# secret one, an LFSR, and the hash-counter control.
-FAMILIES = ("lcg", "lcg-secret", "lfsr", "control")
-
+# A key of any generator of the lecture: the LCG (public or secret
+# modulus), the LFSR or the hash-counter control.
 GeneratorKey = LcgKey | LfsrKey | HashKey
 
 

@@ -40,12 +40,6 @@ def labelled(label: str, value: str, *, width: int = LABEL_WIDTH) -> None:
     write_line(f"  {label:<{width}}{value}")
 
 
-def hex_key(key: Sequence[int]) -> str:
-    """Writes a byte key as hexadecimal digits."""
-    # Each key symbol is a byte, so two hex digits each.
-    return bytes(key).hex()
-
-
 def table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> None:
     """Writes `rows` under `header`, each column as wide as its widest cell."""
     # Width per column = the longest cell, header included.

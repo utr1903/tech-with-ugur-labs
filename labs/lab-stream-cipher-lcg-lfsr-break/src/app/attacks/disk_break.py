@@ -37,6 +37,15 @@ class ImageFinding:
 
 
 @dataclass(frozen=True)
+class ImageBreak:
+    """One image broken: the solve at the tail, what it decrypted, the finding."""
+
+    solved: TailSolve
+    plain: bytes  # the decrypted image; empty when nothing was accepted
+    finding: ImageFinding
+
+
+@dataclass(frozen=True)
 class DiskFinding:
     """Both images of step 4."""
 
@@ -92,16 +101,6 @@ def walk_back(
     return plain + bytes(ZERO_TAIL_BYTES), start_lfsr
 
 
-def decrypt_backwards(image: bytes, tail_key: LcgKey | LfsrKey) -> bytes:
-    """Decrypts `image` from its last sector to its first.
-
-    `tail_key` is the solved generator positioned at the tail: its start
-    (LCG, the state before the tail's first word) or state (LFSR, the
-    window at the tail's first bit).
-    """
-    return walk_back(image, tail_key)[0]
-
-
 def read_archive(plain: bytes) -> tuple[tuple[str, ...], bool]:
     """Returns the entry names of a tar archive and whether it says ustar."""
     # The standard library reads the names; nothing is extracted to disk.
@@ -135,10 +134,12 @@ def nothing_found(family: str) -> ImageFinding:
     return ImageFinding(family, None, 0, "", (), False)
 
 
-def break_image(image: bytes, family: str) -> ImageFinding:
+def break_image(image: bytes, family: str) -> ImageBreak:
     """Solves the generator at the tail and reads the image backwards."""
     solved = solve_tail(image, family)
+    # Nothing accepted at the tail: there is nothing to decrypt.
     if solved.key is None:
-        return nothing_found(family)
+        return ImageBreak(solved, b"", nothing_found(family))
+    # The whole image from the last sector to the first, by stepping back.
     plain, start = walk_back(image, solved.key)
-    return finding_from(solved, plain, start)
+    return ImageBreak(solved, plain, finding_from(solved, plain, start))

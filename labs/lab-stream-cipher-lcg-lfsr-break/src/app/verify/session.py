@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from app.attacks.control_trace import ControlFinding
 from app.attacks.disk_break import DiskFinding
-from app.attacks.findings import TARGETS
+from app.attacks.findings import TARGETS, WIRE_TARGETS
 from app.attacks.wire_break import WireFinding
 from app.errors import LabError, VerificationError
 from app.logging_setup import Logger
@@ -26,7 +26,7 @@ from app.verify.truth import (
     load_found,
     load_wire,
 )
-from app.verify.wire import WIRE_TARGETS, wire_result
+from app.verify.wire import wire_result
 
 # The name of the one row of a target whose inputs could not be read.
 INPUTS_ROW = "inputs"

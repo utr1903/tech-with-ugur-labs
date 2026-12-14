@@ -10,12 +10,12 @@ from app.keys.conftest import make_entropy
 from app.keys.draw import draw_lcg_public, draw_lcg_secret, draw_lfsr
 from app.verify.key_checks import (
     NO_GENERATOR,
-    equivalent_lcg,
     lcg_checks,
     lfsr_checks,
     shared_factor,
 )
 from app.verify.report import Check
+from app.verify.scenes_sample_test import equivalent_lcg
 
 # Keystream bytes compared in these tests.
 _SPAN = 2048

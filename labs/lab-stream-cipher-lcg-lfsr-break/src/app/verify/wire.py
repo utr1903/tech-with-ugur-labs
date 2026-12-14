@@ -19,9 +19,6 @@ from app.verify.key_checks import lcg_checks, lfsr_checks, row, short_hash
 from app.verify.report import Check, TargetResult, stale_hint
 from app.verify.truth import WireTruth
 
-# The wire breaks, and the generator each one rebuilds.
-WIRE_TARGETS = ("lcg", "lcg-secret", "lfsr")
-
 
 def _key_rows(
     target: str, truth: WireTruth, found: WireFinding, span: int

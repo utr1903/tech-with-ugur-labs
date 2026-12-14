@@ -48,15 +48,6 @@ def shared_factor(key: LcgKey) -> int:
     return gcd(delta, key.modulus)
 
 
-def equivalent_lcg(key: LcgKey, multiplier: int) -> LcgKey:
-    """The key with `multiplier` whose first state after rho_0 is the same."""
-    # beta' = rho_1 - alpha' * rho_0 mod mu keeps rho_1, and with it every
-    # later state when alpha' = alpha mod mu/g.
-    rho_1 = lcg_next(key, key.start)
-    increment = (rho_1 - multiplier * key.start) % key.modulus
-    return LcgKey(multiplier % key.modulus, increment, key.modulus, key.start)
-
-
 def row(target: str, name: str, expected: str, found: str | None) -> Check:
     """A row that matches when `found` is given and equals `expected`."""
     # None: there was no value to compare, so the row cannot match.

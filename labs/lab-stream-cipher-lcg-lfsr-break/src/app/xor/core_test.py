@@ -7,7 +7,7 @@ import random
 import pytest
 
 from app.errors import CipherError
-from app.xor.core import xor_bytes, xor_cycle
+from app.xor.core import xor_bytes
 
 
 def _rand(rng: random.Random, n: int) -> bytes:
@@ -44,29 +44,10 @@ def test_cryptopals_fixed_xor_vector() -> None:
     assert xor_bytes(a, b) == bytes.fromhex("746865206b696420646f6e277420706c6179")
 
 
-def test_cryptopals_repeating_key_vector() -> None:
-    # Property: the published repeating-key example starts and ends as printed.
-    text = (
-        b"Burning 'em, if you ain't quick and nimble\nI go crazy when I hear a cymbal"
-    )
-    out = xor_cycle(text, b"ICE").hex()
-    assert out.startswith(
-        "0b3637272a2b2e63622c2e69692a23693a2a3c6324202d623d63343c2a2622"
-    )
-    assert out.endswith("2e27282f")
-
-
 def test_unequal_lengths_are_refused() -> None:
     # Property: bytes without a partner are an error, not silently dropped.
     with pytest.raises(CipherError):
         xor_bytes(b"ab", b"a")
-
-
-def test_cycle_repeats_the_key_from_its_start() -> None:
-    # Property: byte i meets key[i mod len(key)]; an empty key is refused.
-    assert xor_cycle(bytes(5), b"\x01\x02") == b"\x01\x02\x01\x02\x01"
-    with pytest.raises(CipherError):
-        xor_cycle(b"abc", b"")
 
 
 def test_key_reuse_worked_example() -> None:
@@ -92,4 +73,4 @@ def test_malleability_worked_example() -> None:
 def test_zero_plaintext_worked_example() -> None:
     # Property: 0 XOR k = k, so zeros print the key.
     key = bytes.fromhex("a6b85c")
-    assert xor_cycle(bytes(6), key) == bytes.fromhex("a6b85ca6b85c")
+    assert xor_bytes(bytes(3), key) == key

@@ -49,7 +49,7 @@ def test_a_false_period_count_fails_the_step_and_names_item_one(
     def wrong(modulus: int) -> PeriodCount:
         return dataclasses.replace(count_full_period(modulus), disagreements=3)
 
-    monkeypatch.setattr("app.commands.theory.count_full_period", wrong)
+    monkeypatch.setattr("app.commands.theory_counts.count_full_period", wrong)
     assert invoke(settings, "theory") == 1
     out = capsys.readouterr().out
     assert "pair by pair: no" in out
@@ -69,7 +69,7 @@ def test_a_false_tap_count_fails_the_step_and_names_item_two(
     def wrong(length: int) -> TapCount:
         return dataclasses.replace(count_maximal(length), maximal=0)
 
-    monkeypatch.setattr("app.commands.theory.count_maximal", wrong)
+    monkeypatch.setattr("app.commands.theory_counts.count_maximal", wrong)
     assert invoke(settings, "theory") == 1
     out = capsys.readouterr().out
     assert "at every length: no" in out
@@ -88,7 +88,7 @@ def test_the_gcd_rate_is_reported_and_never_decides_the_exit_code(
         del seed
         return GcdRate(terms, trials, trials, 0.5)
 
-    monkeypatch.setattr("app.commands.theory.gcd_rate", above)
+    monkeypatch.setattr("app.commands.theory_trials.gcd_rate", above)
     assert invoke(settings, "theory") == 0
     out = capsys.readouterr().out
     section = out.split("5. How often h gcd terms give the modulus")[1]

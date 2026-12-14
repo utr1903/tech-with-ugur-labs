@@ -3,7 +3,9 @@
 Test support, kept on the test side (it holds no tests of its own).
 Each scene encrypts with a known key exactly as alice or the vault does,
 runs Eve's own break on the result and returns the truth the verifier
-would load next to the finding the break left.
+would load next to the finding the break left. It also builds the other
+keys that give the same keystream when g > 1, which the checks of the
+multiplier rows need.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from app.attacks.findings_codec import decode
 from app.attacks.wire_break import WireFinding
 from app.commands.break_command import ATTACKS
 from app.generators.hashctr import HashKey
-from app.generators.lcg import LcgKey
+from app.generators.lcg import LcgKey, lcg_next
 from app.generators.lfsr import LfsrKey
 from app.keys.sent import Sent
 from app.logging_setup import Logger
@@ -31,6 +33,15 @@ from app.vault.archive import pack_folder
 from app.vault.images import file_digests
 from app.vault.sectors import apply_keystream
 from app.verify.truth import ControlTruth, DiskTruth, WireTruth
+
+
+def equivalent_lcg(key: LcgKey, multiplier: int) -> LcgKey:
+    """The key with `multiplier` whose first state after rho_0 is the same."""
+    # beta' = rho_1 - alpha' * rho_0 mod mu keeps rho_1, and with it every
+    # later state when alpha' = alpha mod mu/g.
+    rho_1 = lcg_next(key, key.start)
+    increment = (rho_1 - multiplier * key.start) % key.modulus
+    return LcgKey(multiplier % key.modulus, increment, key.modulus, key.start)
 
 
 def messages(label: str) -> tuple[bytes, ...]:
@@ -65,8 +76,8 @@ def disk_scene(
     """Seals the sample folder under both keys and reads both images back."""
     archive = pack_folder(sample_folder, log=log)
     found = DiskFinding(
-        break_image(apply_keystream(archive, lcg), "lcg"),
-        break_image(apply_keystream(archive, lfsr), "lfsr"),
+        break_image(apply_keystream(archive, lcg), "lcg").finding,
+        break_image(apply_keystream(archive, lfsr), "lfsr").finding,
     )
     names = tuple(sorted(file_digests(sample_folder)))
     return DiskTruth(lcg, lfsr, archive, names), found

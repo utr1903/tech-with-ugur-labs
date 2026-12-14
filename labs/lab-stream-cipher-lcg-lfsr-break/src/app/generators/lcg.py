@@ -15,6 +15,9 @@ from app.arith.modular import inverse
 from app.errors import CipherError
 
 WORD_BYTES = 4
+
+# 2^32, the largest modulus a four-byte word holds: the public modulus of
+# step 1, and the bound every secret modulus stays below. Defined here only.
 MAX_MODULUS = 2 ** (8 * WORD_BYTES)
 
 

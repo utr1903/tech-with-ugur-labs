@@ -8,7 +8,7 @@ import pytest
 
 from app.errors import VaultError
 from app.logging_setup import Logger
-from app.vault.archive import pack_folder, unpack_archive, zero_tail
+from app.vault.archive import pack_folder, unpack_archive
 
 
 def _folder(root: Path) -> Path:
@@ -52,14 +52,9 @@ def test_pack_rejects_a_missing_folder(tmp_path: Path, log: Logger) -> None:
         pack_folder(tmp_path / "nope", log=log)
 
 
-def test_zero_tail_counts_the_trailing_zero_bytes() -> None:
-    # Property: only zeros at the very end are counted.
-    assert zero_tail(b"ab" + bytes(10)) == 10
-    assert zero_tail(b"ab") == 0
-
-
 def test_real_sample_folder_ends_in_at_least_two_zero_sectors(
     sample_folder: Path, log: Logger
 ) -> None:
     # Property: the shipped folder packs to an archive ending in 1024 or more zeros.
-    assert zero_tail(pack_folder(sample_folder, log=log)) >= 1024
+    archive = pack_folder(sample_folder, log=log)
+    assert archive.endswith(bytes(1024))

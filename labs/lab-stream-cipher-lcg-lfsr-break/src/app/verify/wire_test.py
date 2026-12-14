@@ -12,10 +12,10 @@ from app.keys.conftest import make_entropy
 from app.keys.draw import draw_lcg_public, draw_lcg_secret, draw_lfsr
 from app.logging_setup import Logger
 from app.tuning import LFSR_LENGTHS, PREDICTED_BYTES
-from app.verify.key_checks import NO_GENERATOR, equivalent_lcg, shared_factor
+from app.verify.key_checks import NO_GENERATOR, shared_factor
 from app.verify.key_checks_test import shared_factor_key
 from app.verify.report import Check, stale_hint
-from app.verify.scenes_sample_test import wire_scene
+from app.verify.scenes_sample_test import equivalent_lcg, wire_scene
 from app.verify.wire import wire_result
 
 

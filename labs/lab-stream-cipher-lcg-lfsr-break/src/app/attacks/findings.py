@@ -15,9 +15,12 @@ from typing import Any
 from app.errors import AttackError
 from app.logging_setup import Logger
 
+# The three wire breaks, whose findings are all of one kind.
+WIRE_TARGETS: tuple[str, ...] = ("lcg", "lcg-secret", "lfsr")
+
 # Every break leaves one finding under one of these names: the three wire
 # breaks, the disk break and the control.
-TARGETS: tuple[str, ...] = ("lcg", "lcg-secret", "lfsr", "disk", "control")
+TARGETS: tuple[str, ...] = (*WIRE_TARGETS, "disk", "control")
 
 # A finding as JSON-safe values: bytes are stored as hex strings.
 type Payload = dict[str, Any]
