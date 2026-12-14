@@ -54,6 +54,11 @@ def _check_key(key: LcgKey) -> None:
         # then it retraces the real key's states exactly.
         if gcd(alpha, mu) == 1:
             assert _backwards(other, mu) == _backwards(key, mu)
+        else:
+            # rho_0 has gcd(alpha', mu) predecessors under this step, not
+            # one: it cannot be run backwards uniquely.
+            before = [x for x in range(mu) if (alpha * x + beta) % mu == key.start]
+            assert len(before) == gcd(alpha, mu)
     # (2) every term is a multiple of g * mu.
     for i in range(len(delta) - 2):
         assert (delta[i] * delta[i + 2] - delta[i + 1] ** 2) % (g * mu) == 0
@@ -61,7 +66,8 @@ def _check_key(key: LcgKey) -> None:
 
 def test_both_facts_hold_for_every_key_of_a_small_modulus() -> None:
     # Property: g solutions, one forward sequence, coprime ones retrace it
-    # backwards, and g * mu divides every term, for every key with mu <= 24.
+    # backwards, the others give rho_0 gcd(alpha', mu) predecessors, and
+    # g * mu divides every term, for every key with mu <= 24.
     for mu in range(2, LARGEST_MODULUS + 1):
         for alpha in range(1, mu):
             if gcd(alpha, mu) != 1:

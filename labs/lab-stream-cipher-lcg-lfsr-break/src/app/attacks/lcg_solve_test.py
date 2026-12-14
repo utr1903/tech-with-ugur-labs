@@ -96,6 +96,10 @@ def test_the_gcd_carries_the_shared_factor_worked_example() -> None:
     assert (trace.terms, trace.gcd) == (13, 6 * key.modulus)
     assert trace.gcd == 12_884_901_948
     assert trace.modulus == key.modulus == 2_147_483_658
+    # The bounds: gcd / 3 is above every four-byte word, gcd / 7 below 2^31,
+    # and gcd / k lies strictly between 2^31 and 2^32 for k = 4, 5, 6.
+    assert trace.gcd // 3 >= 2**32 and trace.gcd // 7 <= 2**31
+    assert all(2**31 < trace.gcd // k < 2**32 for k in (4, 5, 6))
     assert trace.gcd % 4 == 0 and trace.gcd % 5 != 0
     assert solve_parameters(words, trace.gcd // 4) is None
 

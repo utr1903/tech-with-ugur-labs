@@ -22,11 +22,8 @@ anyone else's system.
 
 - Docker with Compose v2 (tested with Docker 28.3.2 and Compose v2.39.1).
 - GNU Make (tested with 3.81, the version macOS ships).
-- A few GB of free disk space for the image, and about five minutes for the
-  full unattended run.
-
-Nothing else: Python, the libraries and the quality tools all live in the
-container image.
+- A few GB of free disk space and about five minutes for the full run;
+  Python, the libraries and the quality tools all live in the image.
 
 ## Run it
 
@@ -38,10 +35,9 @@ make up
 make e2e
 ```
 
-`make e2e` prints every step and ends with a summary line such as
-`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 255 of 255, 241s`.
-A failed check is named with its seed and step. The rest of this README is the
-long path: the same steps one at a time, with the mathematics next to each.
+`make e2e` prints every step and ends with a one-line summary; a failed check
+is named with its seed and step. The rest of this README is the long path: the
+same steps one at a time, with the mathematics next to each.
 
 ## The lecture
 
@@ -71,28 +67,21 @@ Seven roles, one image, separated only by what each container mounts
 | verifier, the judge | read-only | reads the sample folder | – | – | read-only | none |
 | reporter, for `make report` | – | – | – | – | – | none |
 
-**Keys and sent record** also counts the keystream bytes each key has used.
-**Messages** is `corpus/messages.txt`; **capture** is offsets and ciphertext
-only. The reporter draws keys of its own and writes only into `output/`. The
-`lab` network has no route to the internet.
-
-Eve gets what a real attacker would have: the ciphertext that crossed the
-wire, the stolen disk images, and the public scheme: the header every message
-starts with, the frame layout, which generator family each capture and image
-used, the word and bit order below, and how a tar archive ends. She never sees
-a key, a message body, the seed or the network; see
-[The walls around Eve](#the-walls-around-eve-make-isolation).
+The sent record counts the keystream bytes each key has used; the capture is
+offsets and ciphertext only; the `lab` network has no route to the internet.
+Eve gets what a real attacker would have: the ciphertext, the stolen disk
+images, and the public scheme (the header every message starts with, the frame
+layout, each capture's and image's generator family, the word and bit order
+below, how a tar archive ends). She never sees a key, a message body, the seed
+or the network; see [The walls around Eve](#the-walls-around-eve-make-isolation).
 
 ### Notation
 
-Used in this README, in [MATHS.md](MATHS.md) and in the code comments (in
-plain text there: `rho_{i+1} = (alpha * rho_i + beta) mod mu`,
-`sigma_{i+L} = XOR_j tau_j * sigma_{i+L-j}`). The rows up to $\delta$ are
-parts 1 and 2's, unchanged, and keep their meaning; the rest are new.
-Textbooks usually write the LCG as $x_{n+1} = (a x_n + c) \bmod m$ and the
-LFSR with $s_n$, $c_i$ and $C(x)$, but in this series those letters already
-mean the alphabet size, the message, the ciphertext and a single symbol, so
-everything that belongs to a generator gets a Greek letter of its own.
+Used here, in [MATHS.md](MATHS.md) and, in plain text (`rho_i`, `tau_j`), in
+the code comments. The rows up to $\delta$ are parts 1 and 2's, unchanged.
+Textbooks write the LCG as $x_{n+1} = (a x_n + c) \bmod m$ and the LFSR with
+$s_n$, $c_i$ and $C(x)$; in this series those letters are taken (alphabet
+size, message, ciphertext, symbol), so the generators get Greek letters.
 
 | Symbol | Meaning |
 | --- | --- |
@@ -210,7 +199,10 @@ Keys drawn for seed 1
 Previous captures, images and findings were cleared.
 ```
 
-Every scene has its own key, never printed. The seed fixes the register
+Every scene has its own key, never printed. The bit counts are storage
+sizes, the bits the key's numbers are written in; alice's rules below allow
+fewer keys than that (about $2^{93}$ for step 1, see
+[MATHS.md](MATHS.md#18-key-size-is-not-work)). The seed fixes the register
 length, $L = (61, 89, 107, 127)$ at position $(\text{seed} - 1) \bmod 4$, so
 seeds 1 to 4 meet all four. How alice draws a good key:
 
@@ -235,8 +227,8 @@ seeds 1 to 4 meet all four. How alice draws a good key:
 **The idea.** A generator $G$ stretches a short key $k$ into a keystream
 $z = G(k)$, used as part 2's pad. With far fewer keys than messages perfect
 secrecy is gone; what is asked of $G$ instead is that nobody can predict its
-next bit from the ones before better than a coin flip. The oldest generator
-is one line of modular arithmetic.
+next bit from the ones before better than a coin flip. A classic generator is
+one line of modular arithmetic.
 
 **Definition.** The LCG multiplies, adds and reduces; its states, four bytes
 each, are the keystream:
@@ -276,10 +268,9 @@ the book) went out back to back in one keystream, none used twice, and bob
 opened all eight. Each frame carries its keystream offset in clear: where a
 message starts, not what the keystream is.
 
-**Run it twice.** A generator does not run out, so a second `make lcg` (or
-`lcg-secret`, `lfsr`) continues: alice prints `continues at keystream byte
-2075; nothing starts again`, and the capture holds the new session. Run the
-break again too; `make verify` reminds you.
+**Run it twice.** A second `make lcg` (or `lcg-secret`, `lfsr`) continues the
+keystream (`continues at keystream byte 2075; nothing starts again`); run the
+break again too, and `make verify` reminds you if you do not.
 
 **Break it.** XOR under the header gives 16 keystream words, the states
 $\rho_1$ to $\rho_{16}$. Subtracting consecutive states removes $\beta$, and
@@ -320,9 +311,7 @@ Solving Delta_1 = alpha * Delta_0 (mod 2^32) from the first 3 words
   rho_0       1133783698, 1 step back from rho_1
 key: 96 bits (alpha, beta, rho_0); known plaintext used: 64 bytes of one header
 The rebuilt generator reproduces the header of 7 of 7 other messages
-  message 1   h him, to lay his private actions open to the world. His cha...
 ...
-  message 8   y, "I believed myself perfectly calm and cool, but I am sinc...
 Predicted keystream: the 64 bytes after the capture, from byte 2075, which alice has not used yet
     cf9e29c50a71377c6df83d99b8b552e5
 ...
@@ -332,7 +321,7 @@ Predicted keystream: the 64 bytes after the capture, from byte 2075, which alice
 `beta`, `rho_0` and the predicted keystream.*
 
 **Why it worked.** Three words gave $\alpha$ and $\beta$, the other 13 header
-words check them, and one step back gives $\rho_0$: the whole 96-bit key, from
+words check them, and one step back gives $\rho_0$: the whole key, stored in 96 bits, from
 12 known bytes. It reads every body, and its next 64 bytes are keystream alice
 has not used yet (`make verify` compares them).
 Worked examples: [MATHS.md, the LCG](MATHS.md#3-the-linear-congruential-generator),
@@ -392,25 +381,19 @@ Predicted keystream: the 64 bytes after the capture, from byte 1893, which alice
 line under `beta` (below).*
 
 **Why it worked.** Thirteen terms gave the modulus itself, and the rest is
-step 1 modulo $\mu$. Two points of this attack are usually stated loosely; this
-lab found both by counting every small case (all 53,144 keys with
-$\mu \le 24$, in `src/app/attacks/lcg_corrections_test.py`):
+step 1 modulo $\mu$. Two points of this attack are usually stated loosely;
+this lab checked both by counting every key with $\mu \le 24$:
 
-1. **Several multipliers can fit, and all of them are right.** When
-   $g = \gcd(\Delta_0, \mu) > 1$, the congruence
-   $\Delta_1 \equiv \alpha' \Delta_0 \pmod{\mu}$ has $g$ solutions, and no
-   further output picks one out: every later difference is a multiple of $g$
-   too, so each solution, with $\beta' = \rho_1 - \alpha' \rho_0$, generates the
-   same forward sequence from the same state as alice's key. Eve's $\alpha'$
-   need not be alice's $\alpha$. She takes the smallest one coprime to $\mu$,
-   because only an invertible multiplier can be run backwards (alice's own is
-   one, so one exists).
-2. **The gcd is a multiple of $g \mu$, not only of $\mu$.** Each term carries
-   the factor $g$ on top of $\mu$, which is why Eve divides out a small
-   cofactor with the format's bounds instead of taking the gcd as $\mu$.
+1. When $g = \gcd(\Delta_0, \mu) > 1$, $g$ multipliers fit and all of them
+   generate alice's keystream; Eve takes the smallest one coprime to $\mu$,
+   which need not be alice's
+   ([proof](MATHS.md#8-when-several-multipliers-fit)).
+2. Every term, and so the gcd, is a multiple of $g \mu$, not only of $\mu$,
+   which is why Eve divides out the cofactor with the format's bounds
+   ([proof](MATHS.md#9-the-gcd-carries-the-factor-g)).
 
-Seed 1's key has $g = 1$. On about two key draws in five $g > 1$, and the
-break then shows it, as in this seed-4 run of mine:
+The key of my seed-1 run had $g = 1$. On about two key draws in five $g > 1$,
+and the break then says so, as in this seed-4 run of mine:
 
 ```text
   cofactor    gcd / mu = 6
@@ -419,19 +402,10 @@ break then shows it, as in this seed-4 run of mine:
   6 multipliers fit this congruence; all of them generate the same keystream
 ```
 
-The `multipliers fit` line is how you recognise the case, and the cofactor is
-then a multiple of $g$. `make verify` then asks for $\alpha$ only
-modulo $\mu / g$, and for $\mu$, $\rho_0$ and the keystream exactly. Proofs:
-[MATHS.md, the modulus from a gcd](MATHS.md#7-the-secret-modulus-from-a-gcd),
-[several multipliers](MATHS.md#8-when-several-multipliers-fit) and
-[the factor g](MATHS.md#9-the-gcd-carries-the-factor-g).
-
-How many terms are needed? For independent random integers, $h$ cofactors
-would share no factor with probability $1/\zeta(h)$: 0.608 for two, 0.832 for
-three. That is a heuristic, and here it overestimates, because consecutive
-terms are built from the same states; step 5 measures by how much. On 20,000
-random keys Eve's rule needed at most 10 whole words, and a header holds 15
-or 16.
+`make verify` then asks for $\alpha$ only modulo $\mu / g$. The $1/\zeta(h)$
+rate often quoted for how many terms are needed overestimates here (step 5
+measures it); on 20,000 random keys Eve's rule needed at most 10 whole words,
+and a header holds 15 or 16.
 
 ### Step 3: the LFSR
 
@@ -497,8 +471,8 @@ Predicted keystream: the 64 bytes after the capture, from byte 1929, which alice
 bit count under the profile (118 here), the taps, `T(X)`, `state` and the
 predicted keystream. `L` changes with the seed only.*
 
-**Why it worked.** The profile climbs about one cell per two bits, reaches 61
-and stays there for the other 394 bits: Eve was never told $L$, the profile
+**Why it worked.** The profile climbs along half the bits seen (32 at 64
+bits), reaches 61 by bit 118 and stays there for the other 394 bits: Eve was never told $L$, the profile
 showed it. She accepts a register only if $2L$ plus a margin of 64 bits fits
 in what she knows ($186 \le 512$), which a random-looking string, whose
 shortest register is about half its length, never does; and only with
@@ -540,18 +514,10 @@ Sealed the sample folder under the LCG with a secret modulus keystream
   first 16 bytes  2ad7f5131e1d047df317de1badd9734a
   last 16 bytes   833a1f5b6a0846fe5266bc919e5a2406
 Sealed the sample folder under the LFSR keystream
-  image           disk-lfsr.img
-  archive         30720 bytes, 60 sectors
-  first 16 bytes  4b4f032fb4defb682f6914827ebe5daf
-  last 16 bytes   5db806f8abc45aa05f65b8ea51275936
+...
 A tar archive ends in zero bytes, so the last bytes of each image are keystream bytes themselves.
 docker compose --profile steps run --rm vault app open disk
 Opened disk-lcg.img
-          file                                                            sha256  matches the sample folder
-   letters.txt  3888a84cc2a858dccb421d36662195f42b964058ea9345eb21a668390a3876c4                        yes
-...
-      todo.txt  cd94bf0f058b2401e9650a203a8dd40a3700f4f8d033410de675d61e4fc8a69a                        yes
-Opened disk-lfsr.img
 ...
 ```
 
@@ -624,8 +590,8 @@ and [the disk](MATHS.md#17-reading-a-disk-image-backwards).
 
 **The idea.** Both breaks rest on statements about periods, how many bits pin
 a register down, what random bits look like and how fast a gcd finds a
-modulus. This step checks the first four by exact counting on small cases and
-measures the fifth. For $\nu$ random bits the expected linear complexity is
+modulus. This step checks the first three by exact counting on small cases,
+the fourth as a sample mean within a tolerance, and measures the fifth. For $\nu$ random bits the expected linear complexity is
 (cited in MATHS.md):
 
 ```math
@@ -643,18 +609,13 @@ make theory
 ```text
 docker compose --profile steps run --rm eve app theory
 1. Period of the LCG modulo 2^8
-Every pair (alpha, beta) is stepped from the state 0 until it returns; a full period is a return after exactly 2^8 steps and not before. The count is compared with the Hull-Dobell conditions.
+...
   pairs  full period  Hull-Dobell holds  disagree
   65536         8192               8192         0
 The stepped count equals the Hull-Dobell count, pair by pair: yes
 
 2. Tap sets with the maximal period 2^L - 1
-Every tap set of length L (tau_L = 1, the other L - 1 taps free) is stepped from the window 1 until it returns; the count of those taking exactly 2^L - 1 steps is compared with phi(2^L - 1) / L.
-   L  tap sets  maximal  phi(2^L - 1) / L
-   2         2        1                 1
-   3         4        2                 2
 ...
-  12      2048      144               144
 The count equals phi(2^L - 1) / L at every length: yes
 
 3. Berlekamp-Massey given 2L bits, and fewer
@@ -688,15 +649,10 @@ theory checks that held: 4 of 4
 *Changes from run to run: `measured`, `difference` and the line under them in
 item 4, which uses fresh random bits. Every other trial uses a fixed seed.*
 
-**What it shows.** The 8,192 full-period pairs are exactly the Hull-Dobell
-ones (64 multipliers $\alpha \equiv 1 \pmod 4$ times 128 odd increments).
-The maximal tap sets number $\varphi(2^L - 1)/L$ at every length. With $2L$
-bits the register is never wrong, with fewer it misses the next bit about half
-the time or more: hence Eve's $2L$ plus a margin. Random bits sit near
-$\nu/2$, which step 6 and the report compare with. The gcd of $h$ terms is
-exactly $g \mu$ a little less often than $1/\zeta(h)$ in every row, closer as
-$h$ grows: the heuristic overestimates. Item 5 is a measurement beside an
-estimate, not a check, and does not decide the step's exit code.
+**What it shows.** With fewer than $2L$ bits the register misses the next bit
+about half the time, hence Eve's $2L$ plus a margin; and the heuristic
+$1/\zeta(h)$ overestimates in every row. Item 5 is reported, not checked, and
+does not decide the exit code.
 
 In full: [MATHS.md, the period of an LCG](MATHS.md#4-the-period-of-an-lcg),
 [of an LFSR](MATHS.md#12-the-period-of-an-lfsr),
@@ -747,12 +703,13 @@ These are the two attacks of this lab: the gcd rule and the congruence for the L
 *Changes from run to run: `gcd of the terms` (nearly always 1), `shortest
 register` and `held-out bits matched`.*
 
-**What it shows.** Measurements, not a verdict. The gcd was 1, so no modulus
-in range divides it; the shortest register sat at half the known bits, as for
-random bits, far above where one is accepted; run forward anyway it matched
-1716 of 3584 and 2077 of 4096 held-out bits, within the spread of guessing.
-The lab claims nothing more about this keystream than that it was not
-recovered by these two attacks. What else can be tried against one is part 4.
+**What it shows.** Measurements, not a verdict. No modulus in range divides
+a gcd of 1, and the shortest register sat at half the known bits, far above
+where one is accepted. Run forward anyway, it matched 2077 of 4096 held-out
+bits, within the printed spread of guessing, and 1716 of 3584, which is 76
+below 1792, about 2.5 times the printed spread; a single run can land a few
+spreads away, and your numbers will differ. The lab claims only that these
+two attacks did not recover this keystream; what else can be tried is part 4.
 
 ### Checking every break: make verify
 
@@ -796,16 +753,10 @@ checks passed: 43 of 43; targets not run: none
 keys, in both columns; the row names and the `yes` column do not. I cut 34
 rows of the same kind.*
 
-For each wire break the verifier compares Eve's key numbers, her keystream
-from byte 0 to the end of her prediction (by SHA-256), the messages and the 64
-predicted bytes; when $g > 1$ the row reads `multiplier alpha mod mu/g`, with
-a note on how many multipliers fit. For each image it compares the key
-numbers, the whole keystream, the archive's SHA-256, the file names and the
-tar magic. For the control it checks that step 6's counts are counts of what
-was sent and sealed, that the key appears nowhere in Eve's file, and that the
-shortest register for 4096 bits of each control keystream, computed from the
-key, is within 16 of half. Breaks not run yet are named
-(`targets not run`); one row that does not match fails the step.
+For each break the verifier compares Eve's key numbers, keystream, messages,
+predictions or archive with what alice and the vault used; when $g > 1$ it
+asks for $\alpha$ only modulo $\mu / g$. For the control it recomputes step
+6's counts and checks that the key appears nowhere in Eve's file.
 
 ### What a linear test sees: make report
 
@@ -853,25 +804,17 @@ runs:
 
 ![The shortest LFSR that reproduces the first n bits of four keystreams: the LFSR of length 127 climbs along n/2 and stops at 127 after 254 bits, while the secret-modulus LCG, the SHA-256 counter keystream and operating-system random bytes all climb along n/2 to about 1024 at 2048 bits](images/linear-complexity.png)
 
-The LFSR climbs along $\nu/2$ and stops at $L = 127$ after $2L = 254$ bits;
-that flat line is what Berlekamp-Massey reads. The LCG's bits climb like
-random bits to 1024 at 2048 bits, because the LCG is linear over the integers
-modulo $\mu$, not over bits. The LCG passes this test, and passing it did not
-save it: step 2 needed one header and a gcd.
+The LFSR stops at $L = 127$ after $2L = 254$ bits, the flat line
+Berlekamp-Massey reads. The LCG's bits climb like random bits, because the LCG
+is linear over the integers modulo $\mu$, not over bits; it passes this test,
+and passing it did not save it: step 2 needed one header and a gcd.
 
-The table counts, of 25 fresh keys, those whose next 64 bytes an attack
-reproduced from the first $k$ keystream bytes. Each attack has a threshold,
-all or nothing on either side:
-
-- **LCG public**: 3 whole words, 12 bytes, the two differences that fix
-  $\alpha$.
-- **LCG secret**: 5 whole words, 20 bytes, the fewest that give two gcd terms.
-  At exactly 5 words a key now and then keeps a cofactor the bounds do not
-  remove (23 of 25 here); from 6 words on every key fell.
-- **LFSR**: $2L + 64$ bits, shown at the next row: 186 bits (24 bytes) for
-  $L = 61$, 242 (32 bytes) for 89, 278 and 318 (40 bytes) for 107 and 127.
-
-A 64-byte header is past every threshold. Reported, not asserted.
+The table counts the keys whose next 64 bytes an attack reproduced from the
+first $k$ keystream bytes. The thresholds: 3 whole words (12 bytes) for the
+public modulus; 5 words (20 bytes) for the secret one, where a key now and
+then keeps a cofactor the bounds do not remove (23 of 25 here); $2L + 64$ bits
+for the LFSR, shown at the next row (24, 32 and 40 bytes). A 64-byte header is
+past every threshold.
 
 ### The walls around Eve: make isolation
 
@@ -890,58 +833,44 @@ make isolation
 docker compose --profile steps config --format json | docker compose --profile steps run --rm -T verifier app check-isolation
 PASS  eve-no-keys-volume  no keys volume
 PASS  eve-no-plaintext-mount  no plaintext source
-PASS  eve-no-seed  no seed
-PASS  eve-no-network  network_mode is none
-PASS  eve-no-inherited-access  nothing inherited
-PASS  eve-environment-allow-list  only log level and path settings
-PASS  eve-mounts-allow-list  capture and disk read-only, findings writable
-PASS  eve-inputs-read-only  all inputs read-only
-PASS  findings-only-eve-and-verifier  eve writes it, the verifier reads it, nobody else
+...
 PASS  wire-no-keys-volume  no keys volume
 10 of 10 checks passed
 ```
 
-Eve's mounts are an allow-list; any other mount, network, environment
-variable beyond the log level and her paths, or mention of a seed fails. The
-audit reads the configuration only; `make e2e` also checks inside Eve's
-running container that the key, message and sample paths do not exist.
+The ten checks cover Eve's mounts (an allow-list), network, environment and
+seed, and who writes the findings; `make e2e` also probes the walls from
+inside the running containers.
 
 ### Everything at once: make e2e
 
-`make e2e` is the whole lecture, unattended: the quality gate, `make up`, the
-isolation audit and `make theory`, then for each seed from 1 to 5 `make keys`,
-every step and `make verify`, with the walls probed from inside the
-containers on seed 1. On seed 5 it then deletes Eve's findings, reruns every
-break and requires byte-identical findings (the attacks use no clock and no
-randomness), runs each sending step a second time and requires it to continue
-the keystream and its break to pass again, and requires a second seal to be
-refused. Last comes `make report`. It takes about five minutes on a laptop,
-the quality gate included, and ends with:
+`make e2e` is the whole lecture, unattended: the quality gate, the isolation
+audit and `make theory`, then for each seed from 1 to 5 `make keys`, every
+step and `make verify`, with the walls probed from inside the containers. On
+seed 5 it also reruns every break for byte-identical findings and checks that
+each send continues its keystream and a second seal is refused. It ends with
+(the seconds change from run to run):
 
 ```text
 PASS  output/known-bytes.csv exists and is not empty
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 255 of 255, 241s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 259 of 259, 272s
 ```
 
 Pass or fail, it ends with `make clean`; `KEEP=1 make e2e` leaves everything
-as the run left it, for a look around (then `make clean`).
+for a look around.
 
 ### When a step fails
 
-A step that cannot run prints one line saying what to do. A wire break before
-anything was sent, the disk break before `make disk`, and `make verify`
-before any break:
+A step that cannot run prints one line saying what to do; here a wire break
+before anything was sent and `make verify` before any break (the disk break
+before `make disk` names the missing image the same way):
 
 ```text
 docker compose --profile steps run --rm eve app break lcg
 The command 'break' failed: no captured lcg traffic, run `make lcg` first
 
 make: *** [break-lcg] Error 1
-docker compose --profile steps run --rm eve app break disk
-The command 'break' failed: disk-lcg.img not found, run `make disk` first
-
-make: *** [break-disk] Error 1
 docker compose --profile steps run --rm verifier app verify
 The command 'verify' failed: no findings to compare yet: run a break first, such as `make break-lcg`
 
@@ -949,16 +878,8 @@ make: *** [verify] Error 1
 ```
 
 Findings older than the capture (a second `make lcg` without a second
-`make break-lcg`) show up in the verifier's table as a prediction that does
-not match, with a note under it:
-
-```text
-  prediction, bytes 4150..4213  sha256 e86dc771bc345b80  from byte 2075           no
-  these findings may be from before the last send; run make break-lcg again
-...
-checks passed: 5 of 6; targets not run: lcg-secret, lfsr, disk, control
-The command 'verify' failed: 1 of 6 rows did not match
-```
+`make break-lcg`) fail `make verify` with the note `these findings may be from
+before the last send; run make break-lcg again`.
 
 A second `make disk` is not an error; it prints this and opens the images
 that are there:
@@ -996,20 +917,19 @@ src/app/
                 live in small modules beside it
 ```
 
-Every module names the step it implements, and every line that implements a
-formula quotes it in the notation above. Start with `generators/`, then
-`arith/` and `attacks/`. Tests (`*_test.py`) sit beside their modules, and
-each worked example in MATHS.md is pinned by one; `make test` runs Ruff, mypy
-in strict mode, deptry and pytest, with the `galois` package as an
-independent cross-check of Berlekamp-Massey in the tests only.
+Every module names the step it implements, and every formula in the code is
+quoted in the notation above. Start with `generators/`, then `arith/` and
+`attacks/`. Tests sit beside their modules and pin every worked example of
+MATHS.md; `make test` runs Ruff, mypy in strict mode, deptry and pytest, with
+`galois` as an independent cross-check of Berlekamp-Massey in the tests only.
 
 ## What to keep, and where the series goes next
 
 A short key stretched by a generator gives up perfect secrecy, and needs
-instead a keystream nobody can predict. Both generators here have long,
-provable periods, and no keystream byte was used twice; still, a few known
-bytes, which real protocols and file formats always provide, gave the whole
-generator, forwards and backwards. The sentence to keep: **a keystream must be
+instead a keystream nobody can predict. No keystream byte was used twice here,
+and the LFSR and the public-modulus LCG have long, provable periods; still, a
+few known bytes, of the kind protocol headers and file formats give away,
+gave the whole generator, forwards and backwards. The sentence to keep: **a keystream must be
 unpredictable from its own past, not just long**.
 
 Which leaves the next question of the series: how is a keystream built that

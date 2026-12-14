@@ -91,7 +91,7 @@ def test_the_gcd_rate_is_reported_and_never_decides_the_exit_code(
     monkeypatch.setattr("app.commands.theory.gcd_rate", above)
     assert invoke(settings, "theory") == 0
     out = capsys.readouterr().out
-    section = out.split("5. ")[1]
+    section = out.split("5. How often h gcd terms give the modulus")[1]
     assert "The measured rate is not below 1/zeta(h) in every row." in section
     assert not any(line.endswith((": yes", ": no")) for line in section.splitlines())
     assert out.splitlines()[-1] == "theory checks that held: 4 of 4"

@@ -139,11 +139,11 @@ probability taken over a uniform key. This is A. C. Yao's next-bit test
 of this lab fail it as badly as possible: after a few known bits, Eve predicts
 every further bit with probability 1.
 
-**Worked example.** On seed 1, step 1's key has 96 bits and its session
-carried 2075 bytes, 16,600 bits: $2^{96}$ keys against up to $2^{16600}$
-messages of that length. At most one message in $2^{16504}$ can be reached
-from a given ciphertext by some key, so the ciphertext alone says a great
-deal. What keeps a stream cipher useful is that working out which messages
+**Worked example.** Step 1's key is stored in 96 bits, and alice's rules
+allow about $2^{93}$ keys (section 18). On seed 1 its session carried 2075
+bytes, 16,600 bits: about $2^{93}$ keys against up to $2^{16600}$ messages of
+that length. At most one message in about $2^{16507}$ can be reached from a
+given ciphertext by some key, so the ciphertext alone says a great deal. What keeps a stream cipher useful is that working out which messages
 those are costs too much, and step 1 shows that here it costs almost
 nothing.
 
@@ -375,7 +375,12 @@ her terms:
 2. A candidate is accepted if the congruences
    $\Delta_{i+1} \equiv \alpha \Delta_i$ hold modulo it for every known pair
    with some $\alpha$ coprime to it, alice's own key rule.
-3. The first accepted candidate is $\mu$.
+3. She takes the first accepted candidate as $\mu$.
+
+The third step is the rule's choice, not a theorem: with few words a multiple
+of $\mu$ can also satisfy the congruences, and only the bounds exclude it. On
+20,000 random keys the rule returned alice's $\mu$ every time from 10 whole
+words on (section 9).
 
 **Worked example.** Section 8's example ($\mu = 20$) gives terms
 $-160, -160, -160$, each a multiple of 20 and, as section 9 explains, of 80.
@@ -404,8 +409,8 @@ it generates from $\rho'_0 = \rho_0$.
    same states as alice's key; one that is not cannot be stepped back
    uniquely.
 
-So one more output never picks the right multiplier, as the attack is often
-described: no output tells them apart, and none needs to. And since
+So, contrary to how the attack is often described, a further output does not
+pick out the right multiplier: no output tells them apart, and none needs to. And since
 $\Delta_i \equiv \alpha^i \Delta_0$ with $\alpha$ coprime to $\mu$, every
 $\gcd(\Delta_i, \mu)$ is the same $g$, so Eve, who sees the differences from
 wherever her words start, counts the same $g$ multipliers.
@@ -430,17 +435,23 @@ wherever her words start, counts the same $g$ multipliers.
    $\rho_{\lambda - 1}$ to $\rho_\lambda = \rho_0$. If $\alpha'$ is coprime to
    $\mu$, that step is a permutation too, and $\rho_{\lambda - 1}$ is the only
    state it takes to $\rho_0$: both keys step back to the same state, and
-   repeating the argument, to the same states all the way. If $\alpha'$ is
-   not coprime to $\mu$, the step is not one-to-one, and several states lead
-   to $\rho_0$. ∎
+   repeating the argument, to the same states all the way. If
+   $d = \gcd(\alpha', \mu) > 1$, the step is not one-to-one: two states
+   $\rho$ and $\rho''$ go to the same point exactly when
+   $\alpha' (\rho - \rho'') \equiv 0 \pmod{\mu}$, that is when
+   $\rho \equiv \rho'' \pmod{\mu / d}$, so every point of the step's image has
+   exactly $d$ preimages, and $\rho_0$ has $d$ predecessors. ∎
 
 Eve therefore takes the smallest $\alpha'$ in the class that is coprime to
 $\mu$. One exists, because alice's $\alpha$ is one.
 
 **Worked example.** Alice's key $\alpha = 13$, $\beta = 12$, $\mu = 20$,
 $\rho_0 = 1$ gives 5, 17, 13, 1, 5, 17, … . Here $\Delta_0 = 4$, so $g = 4$.
-Eve sees the words 5, 17, 13, 1, 5, 17, with differences 12, $-4$, $-12$, 4,
-12; the congruence $12 \alpha' \equiv -4 \pmod{20}$ reduces to
+Eve sees the words $\rho_1, \dots, \rho_6$ = 5, 17, 13, 1, 5, 17, with
+differences $\Delta_1, \dots, \Delta_5$ = 12, $-4$, $-12$, 4, 12 (and
+$\gcd(\Delta_1, 20) = 4 = g$); the congruence
+$\Delta_2 \equiv \alpha' \Delta_1$, that is $12 \alpha' \equiv -4 \pmod{20}$,
+reduces to
 $3 \alpha' \equiv -1 \pmod 5$, so $\alpha' \equiv 3 \pmod 5$:
 
 | $\alpha'$ | $\beta' = 5 - \alpha'$ mod 20 | $\gcd(\alpha', 20)$ | states from $\rho_0 = 1$ |
@@ -456,8 +467,11 @@ which has the four solutions 3, 8, 13 and 18; with 3 it gives
 $3^{-1} (1 - 2) = 7 \cdot 19 = 133 \equiv 13 = \rho_3$, the true
 predecessor. Pinned by `test_the_worked_example_of_the_maths_notes` in
 `attacks/lcg_corrections_test.py`, and the claim itself by
-`test_both_facts_hold_for_every_key_of_a_small_modulus`, which checks all
-three parts for every key with $\mu \le 24$, 53,144 keys.
+`test_both_facts_hold_for_every_key_of_a_small_modulus`, which checks, for
+every key with $\mu \le 24$ (53,144 keys), that there are $g$ solutions, that
+each gives the same states forwards, that each coprime one gives the same
+states backwards, and that under each other one $\rho_0$ has
+$\gcd(\alpha', \mu)$ predecessors.
 
 ## 9. The gcd carries the factor g
 
@@ -493,8 +507,8 @@ needed more than 10 whole words on 20,000 random keys, and a header holds 15
 or 16.
 
 **Worked example.** Section 8's words give
-$\theta_0 = 12 \cdot (-12) - (-4)^2 = -160$, and $\theta_1$, $\theta_2$ are
-$-160$ too: multiples of $g \mu = 80$, with $\gamma = 2$ left over. The full
+$\theta_1 = \Delta_1 \Delta_3 - \Delta_2^2 = 12 \cdot (-12) - (-4)^2 = -160$,
+and $\theta_2$, $\theta_3$ are $-160$ too: multiples of $g \mu = 80$, with $\gamma = 2$ left over. The full
 size key of section 7 has $g = 6$ and gcd exactly $6 \mu$, $\gamma = 1$.
 Pinned by the two tests named there and in section 8; `zeta(2)` and
 `zeta(4)` are checked against $\pi^2 / 6$ and $\pi^4 / 90$ in
@@ -578,7 +592,8 @@ start has the period $\lambda$ of that definition. There are
 ```
 
 primitive polynomials of degree $L$ (R. Lidl and H. Niederreiter, *Finite
-Fields*, Cambridge University Press, 2nd ed. 1997, Theorems 3.5 and 8.44).
+Fields*, Cambridge University Press, 2nd ed. 1997, Theorem 3.5 for the
+count, chapter 8 for the periods).
 
 **Worked example.** $L = 4$: $\varphi(15) = 8$, and $8 / 4 = 2$ primitive
 polynomials, $1 + X + X^4$ and $1 + X^3 + X^4$, both with period 15. A third,
@@ -613,11 +628,20 @@ every non-zero start, and its linear complexity is exactly $L$.
 4. $2^L - 1$ is prime and the order is not 1 by step 2, so it is $2^L - 1$:
    $T(X)$ is primitive.
 5. For the linear complexity: a register of length $L$ produces the
-   sequence, so $\Lambda \le L$. The shortest register's polynomial divides
-   every polynomial that produces the sequence (cited, Lidl and Niederreiter,
-   Theorem 8.42, for the minimal polynomial), in particular $T(X)$, which is
-   irreducible. A non-zero sequence needs a polynomial of degree at least 1,
-   so the shortest one is $T(X)$ itself and $\Lambda = L$. ∎
+   sequence, so $\Lambda \le L$. The cited theorem (Lidl and Niederreiter,
+   chapter 8, on the minimal polynomial of a linear recurring sequence) is
+   about the infinite periodic sequence and the characteristic polynomial of
+   a recurrence, $X^L T(1/X)$, the reciprocal of $T(X)$: the sequence's
+   minimal polynomial, of degree $\Lambda$, divides the characteristic
+   polynomial of every recurrence the sequence satisfies, in particular
+   $X^L T(1/X)$. That polynomial is irreducible, because $T(X)$ is and has
+   constant term 1, and a non-zero sequence has a minimal polynomial of
+   degree at least 1, so the minimal polynomial is $X^L T(1/X)$ itself and
+   $\Lambda = L$. ∎
+
+For an infinite periodic sequence, then, $\Lambda$ is the degree of the
+minimal polynomial. A finite string is different: there a shortest register
+can have a $T(X)$ of degree below its length, as at bit 1 of section 15.
 
 All four lengths of the lab are such exponents: $2^{61} - 1$, $2^{89} - 1$,
 $2^{107} - 1$ and $2^{127} - 1$ are Mersenne primes. So alice only has to test
@@ -708,8 +732,9 @@ register after each bit:
 | 7 | 0 | 1 | 4 | $1 + X^3 + X^4$ |
 
 The profile, $\Lambda$ after each bit, is 1, 1, 2, 2, 3, 3, 4, 4, and the
-final register is section 14's. (A length can exceed the degree of $T(X)$:
-at bit 1 the register of length 1 with $\tau_1 = 0$ says $\sigma_1 = 0$.)
+final register is section 14's. (For a finite string a length can exceed the
+degree of $T(X)$, see section 13: at bit 1 the register of length 1 with
+$\tau_1 = 0$ says $\sigma_1 = 0$.)
 Pinned row by row by `test_the_unique_worked_example_of_the_maths_notes` in
 `arith/berlekamp_massey_test.py`.
 
@@ -783,21 +808,42 @@ the SHA-256 of Eve's archive equal to the vault's.
 
 ## 18. Key size is not work
 
-**Formula.** Trying keys one by one, a uniform key of $H(\mathcal{K})$ bits is
-found after about half of them on average:
+**Formula.** If every key in $\mathcal{K}$ is equally likely, trying keys one
+by one finds the right one after $(\lvert \mathcal{K} \rvert + 1) / 2$ trials
+on average. With $H(\mathcal{K}) = \log_2 \lvert \mathcal{K} \rvert$:
 
 ```math
 \mathbb{E}[\text{trials}] = \frac{2^{H(\mathcal{K})} + 1}{2} \approx 2^{H(\mathcal{K}) - 1}
 ```
 
-**Worked example.** Step 1's key has 96 bits: about $2^{95} \approx 4 \cdot 10^{28}$
-trials. Eve's solve took two subtractions, one Euclid run on 32-bit numbers
-(a few dozen divisions), two multiplications and 13 checks. The LFSR's key on
-seed 1 has $2L = 122$ bits; Berlekamp-Massey on the 512 header bits costs at
-most $512^2 = 262144$ bit operations, against $2^{121}$ trials. The lab
-prints the key size beside the known bytes used in every break for this
-reason: the size of a key says how hard it is to guess, not how hard it is
-to compute from what the generator gives away.
+**Counting alice's keys.** The programs label each key with its storage size,
+the bits its numbers are written in ("96 bits", "128 bits", "2L = 122 bits").
+Her rules allow fewer keys than that:
+
+- **Public modulus**, stored in 96 bits. $\alpha = 4k + 1$ with
+  $1 \le k \le 2^{30} - 1$ ($\alpha = 1$ excluded): $2^{30} - 1$ choices;
+  $\beta$ odd: $2^{31}$; $\rho_0$ anything: $2^{32}$. Together
+  $(2^{30} - 1) \cdot 2^{63} \approx 2^{93}$ keys, about $2^{92}$ trials.
+- **LFSR with** $L = 61$, stored in $2L = 122$ bits. Both end coefficients of
+  $T(X)$ are 1, and $T(X)$ must be irreducible. Since 61 is prime, there are
+  $(2^{61} - 2) / 61 \approx 2^{55.1}$ irreducible polynomials of degree 61
+  (the count of irreducible polynomials, Lidl and Niederreiter, chapter 3),
+  all with constant term 1. The state is any non-zero window, $2^{61} - 1$
+  choices. Together about $2^{116.1}$ keys, about $2^{115}$ trials.
+- **Secret modulus**, stored in 128 bits. $\mu$ has $2^{31} - 1$ choices,
+  $\alpha$ is one of the $\varphi(\mu) - 1$ coprime values other than 1
+  (on average about $6 / \pi^2$ of $\mu$), $\beta$ and $\rho_0$ are below
+  $\mu$: about $2^{125}$ keys, a little fewer after the redraws for a short
+  period.
+
+**Worked example.** Step 1's key: about $2^{92} \approx 5 \cdot 10^{27}$ trials.
+Eve's solve took two subtractions, one Euclid run on 32-bit numbers (a few
+dozen divisions), two multiplications and 13 checks. The LFSR's key on seed 1:
+about $2^{115}$ trials; Berlekamp-Massey on the 512 header bits costs at most
+$512^2 = 262144$ bit operations. The lab prints the storage size beside the
+known bytes used in every break for this reason: the number of keys says how
+hard a key is to guess, not how hard it is to compute from what the generator
+gives away.
 
 ## 19. The comparison keystream
 
