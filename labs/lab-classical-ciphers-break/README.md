@@ -823,8 +823,9 @@ isolation audit, a check on the real filesystems that Eve cannot see the
 plaintext or the keys, then every step and `make verify` on seeds 1 to 5. It
 then deletes Eve's findings, reruns every break, and requires byte-identical
 findings (the attacks use no clock and no randomness that is not derived from
-the ciphertext), and finally runs `make report`. On my machine it took
-161 seconds, the quality gate included. It ends with:
+the ciphertext), runs `make report`, and finally runs `make figures` and
+requires every figure to equal its copy in `images/`. On my machine it took
+139 seconds, the quality gate included. It ends with:
 
 ```text
 The findings are identical after rerunning every break.
@@ -832,14 +833,21 @@ docker compose --profile steps run --rm verifier app report
   plot        /app/output/index-of-coincidence.png
   table       /app/output/sweep.md
 The report wrote its plot and its table.
+docker compose --profile steps run --rm verifier app figures
+Figures of the hand examples, drawn by the lab's own ciphers
+  figure      /app/output/caesar-shift.svg
+  figure      /app/output/substitution-table.svg
+  figure      /app/output/vigenere-key.svg
+  figure      /app/output/vigenere-columns.svg
+The figures equal the committed copies in images/.
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 161s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 139s
 ```
 
 A successful run then runs `make clean`, so the lab, its volumes and images,
-and the plot and table it wrote to `output/` are all gone afterwards. To keep
+and the plot, table and figures it wrote to `output/` are all gone afterwards. To keep
 them, for example to look at the report, run it as `E2E_KEEP=1 make e2e`: the
-lab stays running with seed 5's state and `output/` keeps both files. A failed
+lab stays running with seed 5's state and `output/` keeps everything it wrote. A failed
 run always leaves everything in place; `make clean` tidies up after either.
 
 ### When a step fails
