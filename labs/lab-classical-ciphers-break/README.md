@@ -165,6 +165,14 @@ $k \in \mathbb{Z}_{26}$:
 E_k(x) = (x + k) \bmod n, \qquad D_k(y) = (y - k) \bmod n, \qquad |\mathcal{K}| = n
 ```
 
+**By hand.** With $k = 13$ the shift is ROT13, and `ATTACKATDAWN` encrypts
+to `NGGNPXNGQNJA`. Each letter of the alphabet sits over the letter it
+becomes: A = 0 goes to $(0 + 13) \bmod 26 = 13$, which is N, and T = 19 goes
+to $(19 + 13) \bmod 26 = 6$, which is G, because past Z the count wraps back
+to A.
+
+![The alphabet A to Z, numbered 0 to 25, over the same alphabet shifted by k = 13, N to M, which wraps from Z back to A under column 13; the seven letters of ATTACKATDAWN are shaded and arrowed down to what they become; below, the message ATTACKATDAWN over its ciphertext NGGNPXNGQNJA](images/caesar-shift.svg)
+
 **Run it.** Alice cuts 20 messages of 200 letters from the book, encrypts each
 one and sends it through the wire to bob:
 
@@ -260,6 +268,14 @@ letters stay double: `SS` in `HATASSOON` became `UU`, `OO` became `HH`. A
 substitution hides which letter is which, but not which positions hold the
 same letter.
 
+The key of that run is drawn from SEED 1, so it is the same on every machine.
+Here it is as a table, with the letters of `HATASSOON` traced through it:
+
+![The alphabet A to Z over the substitution key of seed 1, XZLKWBFETNJRQAHVGMUOPDICYS; the six letters of HATASSOON are shaded and arrowed down to what they become; below, HATASSOON over its ciphertext EXOXUUHHA, with SS to UU and OO to HH bracketed: same letter, same disguise](images/substitution-table.svg)
+
+Every S becomes U and every O becomes H, wherever they stand. This table is
+the one Eve recovers below.
+
 **Break it.** Trying $2^{88}$ keys is out of the question, so Eve climbs
 instead. She scores a candidate decryption by how English its groups of four
 letters (quadgrams) look,
@@ -316,6 +332,15 @@ c_i = (m_i + k_{i \bmod L}) \bmod n
 
 Every message starts again at key position 0.
 
+**By hand.** The textbook pair is `ATTACKATDAWN` under the key `LEMON`, so
+$L = 5$, giving `LXFOPVEFRNHR`. The key is written out again and again under
+the message, and each letter is shifted by the key letter under it: A + L is
+0 + 11 = 11, which is L, and T + E is 19 + 4 = 23, which is X. At $i = 5$
+the key starts over at L, and the two Ts at positions 1 and 2 become
+different letters, X and F.
+
+![ATTACKATDAWN with its positions i = 0 to 11, the key LEMON written under it twice and then LE, and the ciphertext LXFOPVEFRNHR; each key position k_0 to k_4 has its own shade, which the ciphertext letter it produced shares; brackets mark the full periods i = 0 to 4 and i = 5 to 9](images/vigenere-key.svg)
+
 ```bash
 make vigenere
 ```
@@ -338,8 +363,16 @@ messages correctly.
 
 **Break it.** The weakness is the repetition. If the key has length $L$, then
 the letters at positions $0, L, 2L, \dots$ were all shifted by the same $k_0$:
-that column is a plain Caesar cipher. Eve finds $L$ with the index of
-coincidence, the probability that two letters drawn from a text are equal:
+that column is a plain Caesar cipher. In the hand example, with $L = 5$, the
+twelve letters split into five such columns:
+
+![ATTACKATDAWN under LEMON split by key position: k_0 = L (shift 11) takes A, K, W at i = 0, 5, 10 to L, V, H; k_1 = E (shift 4) takes T, A, N to X, E, R; k_2 = M (shift 12) takes T, T to F, F; k_3 = O (shift 14) takes A, D to O, R; k_4 = N (shift 13) takes C, A to P, N](images/vigenere-columns.svg)
+
+Inside one column every letter moves by the same amount: the two Ts of
+column 2 both became F. Each row is a Caesar cipher of its own.
+
+Eve finds $L$ with the index of coincidence, the probability that two
+letters drawn from a text are equal:
 
 ```math
 \kappa = \frac{\sum_{i} n_i (n_i - 1)}{N (N - 1)}
@@ -723,6 +756,30 @@ attack recovered every letter on each seed whose full table I read (1, 2
 and 5). These are
 measurements, reported and not asserted; nothing fails if they move.
 
+### The figures: make figures
+
+The figures of steps 1, 2 and 3 are not drawn by hand. `make figures` runs
+the hand examples through the lab's own ciphers and draws what comes out:
+
+```bash
+make figures
+```
+
+**What you should see:**
+
+```text
+docker compose --profile steps run --rm verifier app figures
+Figures of the hand examples, drawn by the lab's own ciphers
+  figure      /app/output/caesar-shift.svg
+  figure      /app/output/substitution-table.svg
+  figure      /app/output/vigenere-key.svg
+  figure      /app/output/vigenere-columns.svg
+```
+
+The files land in `output/`. They come out the same, byte for byte, on every
+run, and `make e2e` checks that each one equals its copy in `images/`, the one
+this README shows.
+
 ### The walls around Eve: make isolation
 
 The lecture's claim that Eve works from ciphertext alone holds only if the
@@ -819,6 +876,7 @@ src/app/
 ├── vault/      tar archive and sector-by-sector encryption of the disk
 ├── verify/     the verifier's checks and the isolation audit
 ├── report/     the index plot and the traffic sweep
+├── figures/    the README's figures, drawn from the hand examples
 ├── commands/   one module per `app` command, which the Make targets run
 ├── tuning.py   every attack constant, each with the measurement behind it
 └── __main__.py the `app` entrypoint; settings, errors, logging and output
