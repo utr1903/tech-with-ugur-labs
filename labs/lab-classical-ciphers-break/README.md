@@ -41,7 +41,7 @@ make clean
 ```
 
 `make e2e` prints every step as it goes and ends with a summary line such as
-`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 161s`. If a step
+`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 139s`. If a step
 fails, it names the seed and the step and leaves the lab running so you can
 look around. On success it cleans up after itself, so the final `make clean`
 only matters after a failure; it is harmless either way.
@@ -271,7 +271,7 @@ same letter.
 The key of that run is drawn from SEED 1, so it is the same on every machine.
 Here it is as a table, with the letters of `HATASSOON` traced through it:
 
-![The alphabet A to Z over the substitution key of seed 1, XZLKWBFETNJRQAHVGMUOPDICYS; the six letters of HATASSOON are shaded and arrowed down to what they become; below, HATASSOON over its ciphertext EXOXUUHHA, with SS to UU and OO to HH bracketed: same letter, same disguise](images/substitution-table.svg)
+![The alphabet A to Z over the substitution key of seed 1, XZLKWBFETNJRQAHVGMUOPDICYS; the six letters of HATASSOON are shaded and arrowed down to what they become; below, HATASSOON over its ciphertext EXOXUUHHA, with UU and HH bracketed under the ciphertext: SS to UU and OO to HH, same letter, same disguise](images/substitution-table.svg)
 
 Every S becomes U and every O becomes H, wherever they stand. This table is
 the one Eve recovers below.
@@ -368,8 +368,9 @@ twelve letters split into five such columns:
 
 ![ATTACKATDAWN under LEMON split by key position: k_0 = L (shift 11) takes A, K, W at i = 0, 5, 10 to L, V, H; k_1 = E (shift 4) takes T, A, N to X, E, R; k_2 = M (shift 12) takes T, T to F, F; k_3 = O (shift 14) takes A, D to O, R; k_4 = N (shift 13) takes C, A to P, N](images/vigenere-columns.svg)
 
-Inside one column every letter moves by the same amount: the two Ts of
-column 2 both became F. Each row is a Caesar cipher of its own.
+Each row of the figure is one column: every letter in it moves by the same
+amount, so the two Ts in the $k_2$ row, key letter M, both became F. Each
+column is a Caesar cipher of its own.
 
 Eve finds $L$ with the index of coincidence, the probability that two
 letters drawn from a text are equal:
