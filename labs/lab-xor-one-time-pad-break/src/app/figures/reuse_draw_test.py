@@ -67,3 +67,16 @@ def test_reuse_figures_fit_and_keep_margins(check_layout: LayoutCheck) -> None:
     r = _rows()
     check_layout(draw_pad_reuse(r))
     check_layout(draw_crib_drag(r.c_xor, CRIB, crib_rows(r.c_xor, CRIB, REUSE_M2)))
+
+
+def test_only_the_xored_rows_sit_above_each_rule(texts_by_id: TextsById) -> None:
+    # Property: the pad stands apart from both blocks, so above each rule
+    # are only the two rows XORed into the row below it.
+    figure = draw_pad_reuse(_rows())
+    found = texts_by_id(figure)
+    pad_left = text_position(figure, "pad-0")[0] - 0.5
+    pad_right = text_position(figure, "pad-4")[0] + 0.5
+    assert pad_left > text_position(figure, "m1-4")[0] + 0.5
+    assert pad_right < text_position(figure, "c1-0")[0] - 0.5
+    assert found["title-m2"].startswith("$\\oplus\\ m_2$")
+    assert found["title-c2"] == "$\\oplus\\ c_2$"

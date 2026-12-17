@@ -28,10 +28,13 @@ from app.figures.parts import (
 REUSE_WIDTH_INCHES = 8.0
 CRIB_WIDTH_INCHES = 6.0
 
-# The reuse figure, in cells: two blocks of five, side by side.
+# The reuse figure, in cells: two blocks of five, side by side, and the
+# pad between them, apart from both, so that above each rule stand only
+# the two rows XORed into the row below it.
 _LEFT_X = 3.2
-_RIGHT_X = 11.6
-_REUSE_WIDE = 19.6
+_PAD_X = 8.8
+_RIGHT_X = 14.4
+_REUSE_WIDE = 22.4
 _REUSE_HIGH = 7.6
 _Y = {"pad": 5.6, "m1": 4.0, "m2": 2.7, "result": 0.9}
 
@@ -67,14 +70,23 @@ def draw_pad_reuse(rows: ReuseRows) -> Figure:
     size = len(rows.pad)
     figure, axis = canvas(REUSE_WIDTH_INCHES, _REUSE_WIDE, _REUSE_HIGH)
     zero = rows.c_xor.index(0) if 0 in rows.c_xor else None
-    label(axis, _LEFT_X + size / 2, 7.15, "alice: one pad, two messages")
+    label(axis, _LEFT_X + size / 2, 7.15, "alice: two messages")
     label(axis, _RIGHT_X + size / 2, 7.15, "eve: the wire")
-    label(axis, 0.1, _Y["pad"] + 0.5, "$k$  pad", ha="left")
-    _row(axis, _LEFT_X, _Y["pad"], "pad", rows.pad, ORANGE)
+    label(axis, _PAD_X + size / 2, 7.15, "$k$, the pad", gid="title-pad")
+    _row(axis, _PAD_X, _Y["pad"], "pad", rows.pad, ORANGE)
     for name, message, cipher in (("1", rows.m1, rows.c1), ("2", rows.m2, rows.c2)):
         y = _Y[f"m{name}"]
         text = message.decode("ascii")
-        label(axis, 0.1, y + 0.5, f"$m_{name}$ '{text}'", ha="left")
+        # The second row is XORed onto the first: the series' row order.
+        xor = "\\oplus\\ " if name == "2" else ""
+        label(
+            axis,
+            0.1,
+            y + 0.5,
+            f"${xor}m_{name}$ '{text}'",
+            gid=f"title-m{name}",
+            ha="left",
+        )
         _row(axis, _LEFT_X, y, f"m{name}", message)
         # Each message XOR the pad is the ciphertext on the wire.
         arrow(axis, (_LEFT_X + size + 0.2, y + 0.5), (_RIGHT_X - 0.2, y + 0.5))
@@ -85,7 +97,14 @@ def draw_pad_reuse(rows: ReuseRows) -> Figure:
             "$\\oplus\\ k$",
             points=SMALL_POINTS,
         )
-        label(axis, _RIGHT_X + size + 0.2, y + 0.5, f"$c_{name}$", ha="left")
+        label(
+            axis,
+            _RIGHT_X + size + 0.2,
+            y + 0.5,
+            f"${xor}c_{name}$",
+            gid=f"title-c{name}",
+            ha="left",
+        )
         _row(axis, _RIGHT_X, y, f"c{name}", cipher)
     result = _Y["result"]
     for x in (_LEFT_X, _RIGHT_X):

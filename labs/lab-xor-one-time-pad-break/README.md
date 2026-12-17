@@ -40,7 +40,7 @@ make clean
 ```
 
 `make e2e` prints every step and ends with a summary line such as
-`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 109s`. A failed
+`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 117s`. A failed
 step is named, and the lab is left running so you can look around; on success
 it cleans up after itself, so the final `make clean` is harmless either way.
 The rest of this README is the long path: the same steps one at a time, with
@@ -438,7 +438,7 @@ The same thing with bytes: `we go` and `no it` under the pad `3c 5a 11 99 07`.
 Alice's side is on the left, what the wire carries on the right; the bottom
 rows are equal and neither mentions the pad:
 
-![The pad 3c 5a 11 99 07 over m_1 = we go (77 65 20 67 6f) and m_2 = no it (6e 6f 20 69 74); each XORed with the pad gives c_1 = 4b 3f 31 fe 68 and c_2 = 52 35 31 f0 73; m_1 XOR m_2 and c_1 XOR c_2 are both 19 0a 00 0e 1b, and the 00 marks the position where both messages hold the same byte](images/pad-reuse.svg)
+![Alice's two messages on the left, m_1 = we go (77 65 20 67 6f) and m_2 = no it (6e 6f 20 69 74), and the pad 3c 5a 11 99 07 between the two sides; each message XORed with the pad gives c_1 = 4b 3f 31 fe 68 and c_2 = 52 35 31 f0 73; m_1 XOR m_2 and c_1 XOR c_2 are both 19 0a 00 0e 1b, and the 00 marks the position where both messages hold the same byte](images/pad-reuse.svg)
 
 The `00` already tells Eve that both messages hold the same byte at position
 2, without telling her which byte (it is a space). Who sees what:
@@ -933,12 +933,12 @@ findings (the attacks use no clock and no randomness), runs `make otp` a
 second time and requires the refusal, runs `make report`, and finally runs
 `make figures` and requires every figure to equal its copy in `images/`. It
 takes two to four minutes on a laptop, the quality gate included, and less
-once the lab image is built (109 seconds on mine). It ends with:
+once the lab image is built (117 seconds on mine). It ends with:
 
 ```text
 The figures equal the committed copies in images/.
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 109s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 117s
 ```
 
 A successful run ends with `make clean`, so the lab, its volumes, images and

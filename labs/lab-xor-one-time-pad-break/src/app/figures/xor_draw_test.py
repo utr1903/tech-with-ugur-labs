@@ -80,3 +80,13 @@ def test_outside_font_settings_do_not_change_the_files(
             write_svg(draw(), tmp_path / "b" / f"{name}.svg", log=log)
         first = (tmp_path / "a" / f"{name}.svg").read_bytes()
         assert (tmp_path / "b" / f"{name}.svg").read_bytes() == first
+
+
+def test_the_byte_figure_names_its_rows_as_the_notation_table(
+    texts_by_id: TextsById,
+) -> None:
+    # Property: k, the key, on top; then the message m; the result is c.
+    found = texts_by_id(_byte_figure())
+    assert found["title-k"] == "$k$"
+    assert found["title-m"] == "$\\oplus\\ m$"
+    assert found["title-c"] == "$c = m \\oplus k$"

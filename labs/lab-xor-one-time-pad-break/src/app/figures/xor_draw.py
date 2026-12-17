@@ -25,6 +25,8 @@ BYTE_WIDTH_INCHES = 5.5
 PAD_WIDTH_INCHES = 8.0
 
 _LABEL_WIDE = 4.6
+# The byte figure has short row titles, so its cells start nearer the edge.
+_BYTE_LABEL_WIDE = 3.4
 # Rows of the byte figure, by the y of their lower edge.
 _BYTE_ROWS = {"k": 3.4, "m": 2.1, "c": 0.4}
 _BYTE_HIGH = 4.8
@@ -59,27 +61,31 @@ def _char(axis: Axes, x: float, y: float, byte: int, gid: str) -> None:
 
 def draw_xor_byte(rows: XorRows) -> Figure:
     """Draws one byte of each row as bits: k on top, then m, then c."""
-    wide = _LABEL_WIDE + 8 + 3.4
+    wide = _BYTE_LABEL_WIDE + 8 + 3.4
     figure, axis = canvas(BYTE_WIDTH_INCHES, wide, _BYTE_HIGH)
     key, message, result = rows.keystream[0], rows.plaintext[0], rows.ciphertext[0]
     names = {
-        "k": (key, f"'{chr(key)}'", "$y$"),
-        "m": (message, f"'{chr(message)}'", "$\\oplus\\ x$"),
-        "c": (result, "", "$x \\oplus y$"),
+        "k": (key, f"'{chr(key)}'", "$k$"),
+        "m": (message, f"'{chr(message)}'", "$\\oplus\\ m$"),
+        "c": (result, "", "$c = m \\oplus k$"),
     }
     for name, (byte, char, title) in names.items():
         y = _BYTE_ROWS[name]
-        label(axis, 0.1, y + 0.5, title, ha="left")
+        label(axis, 0.1, y + 0.5, title, gid=f"title-{name}", ha="left")
         for b in range(8):
             bit = byte >> (7 - b) & 1
             # A 1 in k flips the bit of m under it; the flipped bits of c match.
             flips = key >> (7 - b) & 1
             colour = {"k": ORANGE, "c": GREEN}.get(name) if flips else None
-            cell(axis, _LABEL_WIDE + b, y, str(bit), f"{name}-{b}", colour=colour)
+            cell(axis, _BYTE_LABEL_WIDE + b, y, str(bit), f"{name}-{b}", colour=colour)
         label(
-            axis, _LABEL_WIDE + 8.3, y + 0.5, f"{byte:02x}  {char}".rstrip(), ha="left"
+            axis,
+            _BYTE_LABEL_WIDE + 8.3,
+            y + 0.5,
+            f"{byte:02x}  {char}".rstrip(),
+            ha="left",
         )
-    _rule(axis, _LABEL_WIDE, _LABEL_WIDE + 8, 1.75)
+    _rule(axis, _BYTE_LABEL_WIDE, _BYTE_LABEL_WIDE + 8, 1.75)
     return figure
 
 
