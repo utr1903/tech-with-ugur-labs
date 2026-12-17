@@ -57,6 +57,7 @@ def cell(
     *,
     colour: str | None = None,
     width: float = 1.0,
+    points: int = BIT_POINTS,
 ) -> None:
     """Draws a square cell with its lower-left corner at (x, y) and a value."""
     axis.add_patch(
@@ -77,7 +78,7 @@ def cell(
         ha="center",
         va="center",
         family=MONO_FONT,
-        fontsize=BIT_POINTS,
+        fontsize=points,
         color=INK,
         gid=gid,
     )
