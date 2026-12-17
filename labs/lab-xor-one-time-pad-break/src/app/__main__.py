@@ -13,6 +13,7 @@ from app.commands import (
     break_command,
     check_isolation,
     cribdrag,
+    figures,
     keys,
     listen,
     proof,
@@ -44,6 +45,7 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     proof,
     verify,
     report,
+    figures,
     check_isolation,
 )
 

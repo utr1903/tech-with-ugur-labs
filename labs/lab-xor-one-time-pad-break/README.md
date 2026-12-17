@@ -40,7 +40,7 @@ make clean
 ```
 
 `make e2e` prints every step and ends with a summary line such as
-`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 215s`. A failed
+`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 117s`. A failed
 step is named, and the lab is left running so you can look around; on success
 it cleans up after itself, so the final `make clean` is harmless either way.
 The rest of this README is the long path: the same steps one at a time, with
@@ -201,6 +201,24 @@ only:
 ```math
 E_k(m) = m \oplus k, \qquad D_k(c) = c \oplus k, \qquad \mathcal{P} = \mathcal{C} = \mathcal{K} = \mathbb{F}_2^{8N}
 ```
+
+**By hand.** The letter `w` is the byte 0x77, in bits 0111 0111, and `n` is
+0x6e, 0110 1110. XOR writes 1 wherever the two differ, which gives 0001 1001,
+the byte 0x19. It is not addition mod 256: 0x77 plus 0x6e is 229, while their
+XOR is 25, because XOR never carries from one bit into the next. In the figure
+the key byte is on top; each of its 1 bits flips the message bit below it:
+
+![The byte n, 0x6e = 01101110, on top, XORed with w, 0x77 = 01110111, gives 0x19 = 00011001; the five result bits under a 1 of n are shaded: there the bit of w is flipped, everywhere else it passes through unchanged](images/xor-byte.svg)
+
+On a whole message, every byte gets its own pad byte. The lab's unit tests
+pin a well-known vector: the 18 bytes of `hit the bull's eye` under the pad
+`1c0111001f010100061a024b53535009181c` give
+`746865206b696420646f6e277420706c6179`:
+
+![The pad 1c 01 11 00 1f … 18 1c on top, the message hit the bull's eye as 68 69 74 20 … 79 65 under it, and their XOR 74 68 65 20 6b … 61 79 at the bottom, which read as text says the kid don't play](images/otp-message.svg)
+
+Read as text, the ciphertext happens to say `the kid don't play`. Keep that
+accident in mind: it is the heart of step 2's proof.
 
 **Run it.** Alice sends messages of 120 to 240 bytes from the book to bob,
 each under pad bytes never used before; her 2048-byte pad is deliberately too
@@ -416,6 +434,22 @@ c_1 \oplus c_2 = (m_1 \oplus k) \oplus (m_2 \oplus k) = m_1 \oplus m_2
 The pad cancels. What is left is the XOR of two English texts, which is far
 from random.
 
+The same thing with bytes: `we go` and `no it` under the pad `3c 5a 11 99 07`.
+Alice's side is on the left, what the wire carries on the right; the bottom
+rows are equal and neither mentions the pad:
+
+![Alice's two messages on the left, m_1 = we go (77 65 20 67 6f) and m_2 = no it (6e 6f 20 69 74), and the pad 3c 5a 11 99 07 between the two sides; each message XORed with the pad gives c_1 = 4b 3f 31 fe 68 and c_2 = 52 35 31 f0 73; m_1 XOR m_2 and c_1 XOR c_2 are both 19 0a 00 0e 1b, and the 00 marks the position where both messages hold the same byte](images/pad-reuse.svg)
+
+The `00` already tells Eve that both messages hold the same byte at position
+2, without telling her which byte (it is a space). Who sees what:
+
+```mermaid
+flowchart LR
+  A["alice: c_1 = m_1 XOR k, c_2 = m_2 XOR k"] -->|c_1, c_2| W["wire (tapped)"]
+  W --> B["bob: decrypts with k"]
+  W -.->|"capture: c_1, c_2 only"| E["eve: c_1 XOR c_2 = m_1 XOR m_2"]
+```
+
 ```bash
 make restart
 ```
@@ -439,6 +473,15 @@ good guess. If $w$ sits at offset $i$ of $m_1$, the same bytes of $m_2$ are
 ```math
 m_2[i, i+\ell) = (c_1 \oplus c_2)[i, i+\ell) \oplus w
 ```
+
+**By hand.** Drag the crib `go`, the bytes `67 6f`, along `19 0a 00 0e 1b`
+from above. Each offset reveals two bytes of what $m_2$ would be there:
+
+![The crib go slid along c_1 XOR c_2 = 19 0a 00 0e 1b at offsets 0 to 3; it reveals ~e, mo, ga and it; offset 3 is shaded as the true one, the end of m_2](images/crib-drag.svg)
+
+Offset 3 is right: `go` ends $m_1$ and `it` ends $m_2$. But `mo` and `ga` look
+like text as well. A two-byte crib fits too many places by chance, which is
+why the lab only drags cribs of nine bytes or more.
 
 She slides $w$ along every offset and scores what falls out by its English
 trigrams: wrong offsets give noise, the right one text. She drags 11 names
@@ -620,6 +663,12 @@ each sector:
 ```math
 c_i = m_i \oplus k_{i \bmod L}
 ```
+
+**By hand.** Another vector the lab's tests pin: `Burning 'em` under the key
+`ICE`, so $L = 3$. Every third byte is XORed with the same key byte, shaded
+alike in the figure; at $i = 3$ the key starts over at `I`:
+
+![The key ICE, 49 43 45, repeated in four periods over the message Burning 'em (42 75 72 6e 69 6e 67 20 27 65 6d); each key cell is marked k_0, k_1 or k_2 and shaded by its position; the ciphertext is 0b 36 37 27 2a 2b 2e 63 62 2c 2e](images/key-cycle.svg)
 
 ```bash
 make disk
@@ -816,6 +865,31 @@ A pad used twice is broken, and every further use adds a vote to each column
 it reaches. `output/sweep.md` holds the same numbers; they change with the
 seed, never with the pad, and are reported, not asserted.
 
+### The figures: make figures
+
+The figures of steps 1, 3 and 5 are not drawn by hand. `make figures` runs
+the hand examples through the lab's own XOR and draws what comes out:
+
+```bash
+make figures
+```
+
+**What you should see:**
+
+```text
+docker compose --profile steps run --rm verifier app figures
+Figures of the hand examples, drawn by the lab's own XOR
+  figure      /app/output/xor-byte.svg
+  figure      /app/output/otp-message.svg
+  figure      /app/output/pad-reuse.svg
+  figure      /app/output/crib-drag.svg
+  figure      /app/output/key-cycle.svg
+```
+
+The files land in `output/`. They come out the same, byte for byte, on every
+run, and `make e2e` checks that each one equals its copy in `images/`, the one
+this README shows.
+
 ### The walls around Eve: make isolation
 
 Eve works from ciphertext alone only if the containers really keep her away
@@ -856,14 +930,15 @@ isolation audit, a check on the real filesystems that Eve cannot see the
 plaintext or the pads, then every step and `make verify` on seeds 1 to 5. It
 then deletes Eve's findings, reruns every break, and requires byte-identical
 findings (the attacks use no clock and no randomness), runs `make otp` a
-second time and requires the refusal, and finally runs `make report`. It takes
-two to four minutes on a laptop, the quality gate included (215 seconds on
-mine). It ends with:
+second time and requires the refusal, runs `make report`, and finally runs
+`make figures` and requires every figure to equal its copy in `images/`. It
+takes two to four minutes on a laptop, the quality gate included, and less
+once the lab image is built (117 seconds on mine). It ends with:
 
 ```text
-The report wrote its plot and its table.
+The figures equal the committed copies in images/.
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 215s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 117s
 ```
 
 A successful run ends with `make clean`, so the lab, its volumes, images and
@@ -905,6 +980,7 @@ src/app/
 ├── vault/      tar archive and sector-by-sector XOR of the disk
 ├── verify/     the verifier's checks and the isolation audit
 ├── report/     the accuracy sweep and its plot
+├── figures/    the README's figures, drawn from the lab's own XOR
 ├── commands/   one module per `app` command, which the Make targets run
 ├── tuning.py   every attack constant, each with the measurement behind it
 └── __main__.py the `app` entrypoint; settings, errors, logging and output

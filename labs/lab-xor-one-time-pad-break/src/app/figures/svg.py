@@ -1,0 +1,53 @@
+"""Writing the figures as SVG files that come out the same on every run.
+
+Two drawings of one figure give identical bytes: the date matplotlib
+would record is left out, the ids it would salt at random are salted
+with the file's name, and the letters are drawn as paths in the font
+that ships with matplotlib, so no viewer substitutes its own. The
+background is opaque white, so a figure stays readable on a dark page.
+"""
+
+from __future__ import annotations
+
+from functools import partial
+from pathlib import Path
+
+from matplotlib import rc_context
+from matplotlib.backends.backend_svg import FigureCanvasSVG
+from matplotlib.figure import Figure
+
+from app.logging_setup import Logger
+from app.report.plot import replace_atomically
+
+FIGURE_RC: dict[str, object] = {
+    "font.family": ["DejaVu Sans"],
+    "font.monospace": ["DejaVu Sans Mono"],
+    "mathtext.fontset": "dejavusans",
+    "svg.fonttype": "path",
+}
+
+
+def new_figure(width_inches: float, height_inches: float) -> Figure:
+    """Returns an empty figure with a white background on an SVG canvas."""
+    with rc_context(FIGURE_RC):
+        figure = Figure(figsize=(width_inches, height_inches), facecolor="white")
+        FigureCanvasSVG(figure)
+    return figure
+
+
+def _save(figure: Figure, salt: str, path: Path) -> None:
+    """Saves `figure` to `path` as SVG with fixed ids and no date."""
+    with rc_context({**FIGURE_RC, "svg.hashsalt": salt}):
+        figure.savefig(path, format="svg", facecolor="white", metadata={"Date": None})
+
+
+def write_svg(figure: Figure, path: Path, *, log: Logger) -> None:
+    """Saves `figure` to `path` as a byte-stable SVG."""
+    try:
+        log.info("Writing figure...", path=str(path))
+        replace_atomically(path, partial(_save, figure, path.stem))
+    except Exception:
+        log.exception("Writing figure failed.", path=str(path))
+        raise
+    else:
+        log.info("Writing figure succeeded.", path=str(path))

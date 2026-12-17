@@ -26,7 +26,7 @@ TABLE_FILE = "sweep.md"
 _LINE = "#0072B2"
 
 
-def _replace_atomically(path: Path, write: Callable[[Path], None]) -> None:
+def replace_atomically(path: Path, write: Callable[[Path], None]) -> None:
     """Writes through a temporary name, then renames, so no half file is left."""
     # The temporary file sits in the same folder so the rename cannot
     # cross a filesystem, which would make it a copy.
@@ -74,7 +74,7 @@ def write_sweep_plot(rows: Sequence[SweepRow], path: Path, *, log: Logger) -> No
     try:
         log.info("Writing sweep plot...", path=str(path), rows=len(rows))
         figure = _draw(rows)
-        _replace_atomically(path, partial(_save, figure))
+        replace_atomically(path, partial(_save, figure))
     except Exception:
         log.exception("Writing sweep plot failed.", path=str(path))
         raise
@@ -108,7 +108,7 @@ def write_sweep_table(
         raise ReportError("the sweep has no rows to write")
     try:
         log.info("Writing sweep table...", path=str(path), rows=len(rows))
-        _replace_atomically(path, partial(_save_text, _table(rows, seed)))
+        replace_atomically(path, partial(_save_text, _table(rows, seed)))
     except Exception:
         log.exception("Writing sweep table failed.", path=str(path))
         raise
