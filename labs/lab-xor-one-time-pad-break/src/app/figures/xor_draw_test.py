@@ -2,15 +2,27 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from matplotlib import rc_context
+from matplotlib.figure import Figure
 
 from app.figures.conftest import LayoutCheck, TextsById, text_position
 from app.figures.examples import BYTE_PAIR, OTP_MESSAGE, OTP_PAD, xor_rows
 from app.figures.svg import write_svg
 from app.figures.xor_draw import draw_pad_message, draw_xor_byte
 from app.logging_setup import Logger
+
+
+def _byte_figure() -> Figure:
+    """Draws the byte figure of the hand example."""
+    return draw_xor_byte(xor_rows(*BYTE_PAIR))
+
+
+def _pad_figure() -> Figure:
+    """Draws the pad figure of the hand example."""
+    return draw_pad_message(xor_rows(OTP_MESSAGE, OTP_PAD))
 
 
 def test_the_byte_figure_draws_each_row_msb_first(texts_by_id: TextsById) -> None:
@@ -58,10 +70,11 @@ def test_outside_font_settings_do_not_change_the_files(
     tmp_path: Path, log: Logger
 ) -> None:
     # Property: a matplotlibrc with other fonts leaves the bytes unchanged.
-    for name, draw in (
-        ("byte", lambda: draw_xor_byte(xor_rows(*BYTE_PAIR))),
-        ("pad", lambda: draw_pad_message(xor_rows(OTP_MESSAGE, OTP_PAD))),
-    ):
+    drawings: tuple[tuple[str, Callable[[], Figure]], ...] = (
+        ("byte", _byte_figure),
+        ("pad", _pad_figure),
+    )
+    for name, draw in drawings:
         write_svg(draw(), tmp_path / "a" / f"{name}.svg", log=log)
         with rc_context({"font.family": ["serif"], "mathtext.fontset": "cm"}):
             write_svg(draw(), tmp_path / "b" / f"{name}.svg", log=log)
