@@ -912,9 +912,9 @@ it ends with `make clean` (`KEEP=1 make e2e` keeps everything), after this
 summary (the seconds change from run to run):
 
 ```text
-PASS  output/known-bytes.csv exists and is not empty
+PASS  output/lfsr-xor.svg equals the committed images/lfsr-xor.svg
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 259 of 259, 316s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 263 of 263, 154s
 ```
 
 ### When a step fails
