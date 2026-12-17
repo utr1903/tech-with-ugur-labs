@@ -16,9 +16,14 @@ from app.figures.examples import (
     CAESAR_TEXT,
     SUBSTITUTION_SEED,
     SUBSTITUTION_TEXT,
+    VIGENERE_KEY,
+    VIGENERE_TEXT,
     caesar_lookup,
     substitution_lookup,
+    vigenere_columns,
+    vigenere_rows,
 )
+from app.figures.vigenere_draw import draw_vigenere_columns, draw_vigenere_key
 
 
 def _caesar() -> Figure:
@@ -31,9 +36,23 @@ def _substitution() -> Figure:
     return draw_substitution(substitution_lookup(SUBSTITUTION_TEXT, SUBSTITUTION_SEED))
 
 
+def _vigenere_key() -> Figure:
+    """LEMON written over ATTACKATDAWN."""
+    rows = vigenere_rows(VIGENERE_TEXT, VIGENERE_KEY)
+    return draw_vigenere_key(rows, len(VIGENERE_KEY))
+
+
+def _vigenere_columns() -> Figure:
+    """ATTACKATDAWN under LEMON, split into its five Caesars."""
+    rows = vigenere_rows(VIGENERE_TEXT, VIGENERE_KEY)
+    return draw_vigenere_columns(vigenere_columns(rows, len(VIGENERE_KEY)))
+
+
 FIGURES: tuple[tuple[str, Callable[[], Figure]], ...] = (
     ("caesar-shift.svg", _caesar),
     ("substitution-table.svg", _substitution),
+    ("vigenere-key.svg", _vigenere_key),
+    ("vigenere-columns.svg", _vigenere_columns),
 )
 
 FIGURE_FILES = tuple(name for name, _ in FIGURES)
