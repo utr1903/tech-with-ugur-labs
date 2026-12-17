@@ -446,9 +446,9 @@ are XORed, and the result enters on the right:
 
 The first 16 bits, `1011 1100 0100 1101`, are the bytes `bc 4d`. XORed onto
 the message bytes `Fr`, a keystream bit 1 flips the message bit under it and a
-0 leaves it alone:
+0 leaves it alone, which gives the ciphertext `fa 3f`:
 
-![The message Fr, bits 01000110 01110010 (46 72), XORed with the keystream bits 10111100 01001101 (bc 4d) gives the ciphertext bits 11111010 00111111 (fa 3f); a ciphertext bit differs from the message bit exactly where the keystream bit is 1](images/lfsr-xor.svg)
+![The keystream bits 10111100 01001101 (bc 4d) XORed with the message Fr, bits 01000110 01110010 (46 72), give the ciphertext bits 11111010 00111111 (fa 3f); a ciphertext bit differs from the message bit exactly where the keystream bit is 1](images/lfsr-xor.svg)
 
 ```bash
 make lfsr

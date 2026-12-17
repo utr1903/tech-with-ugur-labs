@@ -13,14 +13,16 @@ from dataclasses import dataclass
 
 from app.generators.lcg import WORD_BYTES, LcgKey, lcg_words
 from app.generators.lfsr import LfsrKey, lfsr_bits
+from app.net.format import HEADER
 from app.xor.core import xor_bytes
 
 LCG_EXAMPLE = LcgKey(multiplier=5, increment=3, modulus=16, start=7)
 # L = 4, T(X) = 1 + X^3 + X^4 (bit j = tau_j), sigma_0..sigma_3 = 1 0 1 1.
 LFSR_EXAMPLE = LfsrKey(length=4, polynomial=0b11001, state=0b1011)
-# The first bytes of the public header every message starts with.
-LCG_PLAINTEXT = b"From: al"
-LFSR_PLAINTEXT = b"Fr"
+# The first bytes of the public header every message starts with:
+# "From: al" under the LCG's two words, "Fr" under the LFSR's two bytes.
+LCG_PLAINTEXT = HEADER[:8]
+LFSR_PLAINTEXT = HEADER[:2]
 
 
 @dataclass(frozen=True)

@@ -25,6 +25,11 @@ INK = "#222222"
 # A coloured cell is filled with a light tint, so its bit stays readable.
 TINT = 0.22
 
+# Named on every text, so no matplotlibrc or default can swap the glyphs.
+TEXT_FONT = "DejaVu Sans"
+MONO_FONT = "DejaVu Sans Mono"
+MATH_FONTS = "dejavusans"
+
 BIT_POINTS = 14
 LABEL_POINTS = 12
 SMALL_POINTS = 10
@@ -71,7 +76,7 @@ def cell(
         text,
         ha="center",
         va="center",
-        family="monospace",
+        family=MONO_FONT,
         fontsize=BIT_POINTS,
         color=INK,
         gid=gid,
@@ -90,7 +95,18 @@ def label(
     colour: str = INK,
 ) -> None:
     """Writes a label centred vertically at (x, y)."""
-    axis.text(x, y, text, ha=ha, va="center", fontsize=points, color=colour, gid=gid)
+    axis.text(
+        x,
+        y,
+        text,
+        ha=ha,
+        va="center",
+        fontsize=points,
+        color=colour,
+        gid=gid,
+        family=TEXT_FONT,
+        math_fontfamily=MATH_FONTS,
+    )
 
 
 def arrow(

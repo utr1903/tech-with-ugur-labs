@@ -19,6 +19,7 @@ from app.figures.examples import (
 )
 from app.generators.lcg import lcg_bytes
 from app.generators.lfsr import lfsr_bits, lfsr_bytes
+from app.net.format import HEADER
 
 
 def test_lfsr_frames_match_the_hand_example() -> None:
@@ -71,3 +72,10 @@ def test_xor_rows_refuse_unequal_lengths() -> None:
     # Property: a keystream shorter than the message is refused, not cut.
     with pytest.raises(CipherError):
         xor_rows(b"ab", b"a")
+
+
+def test_the_plaintexts_are_the_start_of_the_lab_header() -> None:
+    # Property: the figures' messages are the public header every message
+    # starts with, taken from the lab, so the prose stays true.
+    assert HEADER[: len(LCG_PLAINTEXT)] == LCG_PLAINTEXT == b"From: al"
+    assert HEADER[: len(LFSR_PLAINTEXT)] == LFSR_PLAINTEXT == b"Fr"

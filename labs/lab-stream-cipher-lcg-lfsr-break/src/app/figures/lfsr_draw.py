@@ -32,6 +32,7 @@ XOR_WIDTH_INCHES = 8.0
 # The register figure, in cells: where each part of a row sits.
 _ROW_HIGH = 2.5
 _HEADER_HIGH = 1.0
+_FOOT_HIGH = 0.4  # room under the last XOR node
 _OUT_X = 1.4  # the output cell
 _REGISTER_X = 3.0  # the first register cell
 _NEW_X = 8.1  # the new-bit cell, above the XOR node
@@ -41,7 +42,7 @@ _BUS_DROP = 1.15  # how far below a row's centre the taps meet
 # The XOR figure, in cells.
 _LABEL_WIDE = 4.6
 _BYTE_WIDE = 8.5  # eight cells and a gap
-_XOR_HIGH = 5.0
+_XOR_HIGH = 4.8
 
 
 def _recurrence(frame: LfsrFrame, length: int) -> str:
@@ -116,7 +117,7 @@ def _register_row(axis: Axes, frame: LfsrFrame, centre: float) -> None:
 
 def draw_lfsr_steps(frames: Sequence[LfsrFrame]) -> Figure:
     """Draws the register at each frame, one row per step, top to bottom."""
-    high = _HEADER_HIGH + _ROW_HIGH * len(frames)
+    high = _HEADER_HIGH + _ROW_HIGH * len(frames) + _FOOT_HIGH
     figure, axis = canvas(STEPS_WIDTH_INCHES, _STEPS_WIDE, high)
     length = len(frames[0].cells)
     label(
@@ -128,7 +129,13 @@ def draw_lfsr_steps(frames: Sequence[LfsrFrame]) -> Figure:
 
 
 def _bit_row(
-    axis: Axes, name: str, data: bytes, y: float, colours: Sequence[str | None]
+    axis: Axes,
+    name: str,
+    data: bytes,
+    y: float,
+    colours: Sequence[str | None],
+    *,
+    note: str = "",
 ) -> None:
     """Draws `data` as bits, most significant first, then its bytes in hex."""
     for i, byte in enumerate(data):
@@ -143,23 +150,23 @@ def _bit_row(
                 colour=colours[8 * i + b],
             )
     hex_x = _LABEL_WIDE + len(data) * _BYTE_WIDE + 0.2
-    label(axis, hex_x, y + 0.5, data.hex(" "), ha="left")
+    label(axis, hex_x, y + 0.5, f"{data.hex(' ')}  {note}".rstrip(), ha="left")
 
 
 def draw_lfsr_xor(rows: XorRows) -> Figure:
     """Draws m, z and c = m XOR z as rows of bits."""
     size = len(rows.plaintext)
-    wide = _LABEL_WIDE + size * _BYTE_WIDE + 2.2
+    wide = _LABEL_WIDE + size * _BYTE_WIDE + 3.4
     figure, axis = canvas(XOR_WIDTH_INCHES, wide, _XOR_HIGH)
     flips = [rows.keystream[i // 8] >> (7 - i % 8) & 1 for i in range(8 * size)]
-    for i, char in enumerate(rows.plaintext.decode("ascii")):
-        label(axis, _LABEL_WIDE + i * _BYTE_WIDE + 4, 4.55, f"'{char}'")
-    label(axis, 0.1, 3.7, "$m$  message", ha="left")
-    _bit_row(axis, "m", rows.plaintext, 3.2, [None] * 8 * size)
-    label(axis, 0.1, 2.5, "$\\oplus\\ z$  keystream", ha="left")
-    _bit_row(axis, "z", rows.keystream, 2.0, [ORANGE if f else None for f in flips])
+    # The keystream on top, as in the LCG figure, then the message and c.
+    label(axis, 0.1, 3.9, "$z$  keystream", ha="left")
+    _bit_row(axis, "z", rows.keystream, 3.4, [ORANGE if f else None for f in flips])
+    label(axis, 0.1, 2.6, "$\\oplus\\ m$  message", ha="left")
+    text = rows.plaintext.decode("ascii")
+    _bit_row(axis, "m", rows.plaintext, 2.1, [None] * 8 * size, note=f"'{text}'")
     line_end = _LABEL_WIDE + size * _BYTE_WIDE - 0.5
-    axis.plot([_LABEL_WIDE, line_end], [1.6, 1.6], color=INK, linewidth=1.3)
+    axis.plot([_LABEL_WIDE, line_end], [1.75, 1.75], color=INK, linewidth=1.3)
     label(axis, 0.1, 0.9, "$c = m \\oplus z$", ha="left")
     _bit_row(axis, "c", rows.ciphertext, 0.4, [GREEN if f else None for f in flips])
     return figure
