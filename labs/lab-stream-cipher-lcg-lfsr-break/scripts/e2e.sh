@@ -516,4 +516,13 @@ check "output/linear-complexity.png exists and is not empty" \
   test -s output/linear-complexity.png
 check "output/known-bytes.csv exists and is not empty" \
   test -s output/known-bytes.csv
+
+# Why: the README's figures are drawn by the lab's own generators and
+# come out the same on every run, so a fresh drawing must equal the
+# committed copy byte for byte; a difference means images/ is stale.
+run_ok figures
+for figure in lcg-words.svg lfsr-steps.svg lfsr-xor.svg; do
+  check "output/${figure} equals the committed images/${figure}" \
+    cmp -s "output/${figure}" "images/${figure}"
+done
 CURRENT_STEP="-"

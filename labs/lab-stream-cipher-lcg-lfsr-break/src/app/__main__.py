@@ -12,6 +12,7 @@ from types import ModuleType
 from app.commands import (
     break_command,
     check_isolation,
+    figures,
     keys,
     listen,
     relay,
@@ -42,6 +43,7 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     check_isolation,
     theory,
     report,
+    figures,
     verify,
 )
 
