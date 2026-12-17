@@ -40,7 +40,7 @@ make clean
 ```
 
 `make e2e` prints every step and ends with a summary line such as
-`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 215s`. A failed
+`e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 109s`. A failed
 step is named, and the lab is left running so you can look around; on success
 it cleans up after itself, so the final `make clean` is harmless either way.
 The rest of this README is the long path: the same steps one at a time, with
@@ -930,14 +930,15 @@ isolation audit, a check on the real filesystems that Eve cannot see the
 plaintext or the pads, then every step and `make verify` on seeds 1 to 5. It
 then deletes Eve's findings, reruns every break, and requires byte-identical
 findings (the attacks use no clock and no randomness), runs `make otp` a
-second time and requires the refusal, and finally runs `make report`. It takes
-two to four minutes on a laptop, the quality gate included (215 seconds on
-mine). It ends with:
+second time and requires the refusal, runs `make report`, and finally runs
+`make figures` and requires every figure to equal its copy in `images/`. It
+takes two to four minutes on a laptop, the quality gate included, and less
+once the lab image is built (109 seconds on mine). It ends with:
 
 ```text
-The report wrote its plot and its table.
+The figures equal the committed copies in images/.
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 215s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, 109s
 ```
 
 A successful run ends with `make clean`, so the lab, its volumes, images and
