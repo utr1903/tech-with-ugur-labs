@@ -20,7 +20,7 @@ CRIB ?= $(space)Elizabeth
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk verify report isolation e2e test clean
+.PHONY: help up check-up keys otp break-otp proof restart break-cribdrag break-restart cribdrag snapshot break-snapshot disk break-disk verify report figures isolation e2e test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -146,6 +146,12 @@ verify: check-up ## Judge every break against the real pads and check the theory
 # table to ./output for the reader to read; nothing asserts them.
 report: check-up ## Plot how much a shared pad leaks as messages are added
 	$(COMPOSE) run --rm verifier app report
+
+# Why: the README's figures are drawn from the lab's own XOR on the hand
+# examples, so they cannot drift from the code; the verifier is the role
+# that mounts the output folder.
+figures: check-up ## Draw the README's figures of XOR and the one-time pad
+	$(COMPOSE) run --rm verifier app figures
 
 # Why: Eve is only fair if she really sees nothing but ciphertext; this
 # audits the rendered Compose file for any key, plaintext, seed or

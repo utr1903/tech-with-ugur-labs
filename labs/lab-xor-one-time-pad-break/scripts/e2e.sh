@@ -174,5 +174,18 @@ CURRENT_STEP="check the report files"
 docker compose --profile steps run --rm -T verifier \
   sh -c 'test -s /app/output/accuracy-vs-messages.png && test -s /app/output/sweep.md'
 echo "The report wrote its plot and its table."
+
+# Why: the README's figures are drawn by the lab's own XOR and come out
+# the same on every run, so a fresh drawing must equal the committed copy
+# byte for byte; a difference means images/ is stale.
+run_step figures
+for figure in xor-byte.svg otp-message.svg pad-reuse.svg crib-drag.svg key-cycle.svg; do
+  CURRENT_STEP="compare output/${figure} with images/${figure}"
+  if ! cmp -s "output/${figure}" "images/${figure}"; then
+    echo "output/${figure} differs from the committed images/${figure}."
+    exit 1
+  fi
+done
+echo "The figures equal the committed copies in images/."
 CURRENT_SEED="-"
 CURRENT_STEP="-"
