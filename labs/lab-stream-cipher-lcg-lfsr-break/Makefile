@@ -12,7 +12,7 @@ COMPOSE := docker compose --profile steps
 SEED ?= 1
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up check-seed keys lcg break-lcg lcg-secret break-lcg-secret lfsr break-lfsr disk break-disk theory control break-control verify report isolation e2e test clean
+.PHONY: help up check-up check-seed keys lcg break-lcg lcg-secret break-lcg-secret lfsr break-lfsr disk break-disk theory control break-control verify report figures isolation e2e test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -136,6 +136,13 @@ verify: check-up ## Compare Eve's findings with the real keys, messages and fold
 # `make up` builds, so it sits behind `check-up` like every other step.
 report: check-up ## Plot linear complexity profiles and tabulate recovery against known bytes
 	$(COMPOSE) run --rm reporter app report
+
+# Why: the figures in the README and the post are drawn from the lab's
+# own generators on the hand examples, never typed; this redraws them.
+# The files come out the same on every run, so e2e compares them with
+# the committed copies in images/.
+figures: check-up ## Draw the README's figures of the LCG and the LFSR into output/
+	$(COMPOSE) run --rm reporter app figures
 
 # Why: Eve is only fair if she really sees nothing but ciphertext; this
 # audits the rendered Compose file for any key, plaintext, seed or

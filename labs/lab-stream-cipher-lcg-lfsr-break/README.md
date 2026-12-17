@@ -70,7 +70,7 @@ Seven roles, one image, separated only by what each container mounts
 | vault, which seals the disk | read-only | reads the sample folder | – | read-write | – | none |
 | eve, the attacker | – | – | read-only | read-only | read-write | none |
 | verifier, the judge | read-only | reads the sample folder | – | – | read-only | none |
-| reporter, for `make report` | – | – | – | – | – | none |
+| reporter, for `make report` and `make figures` | – | – | – | – | – | none |
 
 The sent record holds each session's messages and keystream offsets, and
 `used.json` how many keystream bytes each key has used; the capture is offsets
@@ -245,6 +245,13 @@ each, are the keystream:
 
 Every message starts with the same public header, and wherever Eve knows the
 plaintext she knows the keystream, $z_i = c_i \oplus m_i$.
+
+**By hand.** With $\alpha = 5$, $\beta = 3$, $\mu = 16$ and $\rho_0 = 7$ the
+states are 6, 1, 8, 11. Each state is written out as one four-byte word, and
+XOR with the first bytes of the header, `From: al`, changes only the bytes
+under a keystream byte that is not zero:
+
+![The LCG hand example: rho_0 = 7 steps to rho_1 = 6 (5·7 + 3 = 38, mod 16) and to rho_2 = 1 (5·6 + 3 = 33, mod 16); each state becomes four keystream bytes, 00 00 00 06 and 00 00 00 01; XORed with From: al (46 72 6f 6d 3a 20 61 6c) they give the ciphertext 46 72 6f 6b 3a 20 61 6d, and keystream byte 3 is drawn in bits: 6d XOR 06 = 6b](images/lcg-words.svg)
 
 ```bash
 make lcg
@@ -429,6 +436,19 @@ The linear complexity $\Lambda(\sigma)$ is the length of the shortest LFSR
 that produces $\sigma$. Berlekamp-Massey finds $\Lambda$ and a $T(X)$ from
 $\nu$ bits in $O(\nu^2)$ bit operations, and once it has seen $2\Lambda$ bits
 its register is the only one of that length.
+
+**By hand.** $L = 4$ and $T(X) = 1 + X^3 + X^4$, so $\tau_3 = \tau_4 = 1$ and
+the new bit is $\sigma_{i+4} = \sigma_{i+1} \oplus \sigma_i$. Started at 1, 0,
+1, 1, each step the bit on the left leaves as keystream, the two tapped cells
+are XORed, and the result enters on the right:
+
+![Four steps of an LFSR of length 4 with the taps tau_3 and tau_4: the register reads 1011, 0111, 1111 and 1110; the bits leaving on the left are 1, 0, 1, 1, and the bits entering on the right, each the XOR of the two leftmost cells, are 1, 1, 0, 0](images/lfsr-steps.svg)
+
+The first 16 bits, `1011 1100 0100 1101`, are the bytes `bc 4d`. XORed onto
+the message bytes `Fr`, a keystream bit 1 flips the message bit under it and a
+0 leaves it alone, which gives the ciphertext `fa 3f`:
+
+![The keystream bits 10111100 01001101 (bc 4d) XORed with the message Fr, bits 01000110 01110010 (46 72), give the ciphertext bits 11111010 00111111 (fa 3f); a ciphertext bit differs from the message bit exactly where the keystream bit is 1](images/lfsr-xor.svg)
 
 ```bash
 make lfsr
@@ -827,6 +847,32 @@ or 24 of 25 (all 25 in my run); $2L + 64$ bits
 for the LFSR, shown at the next row (24, 32 and 40 bytes). A 64-byte header is
 past every threshold.
 
+### The figures: make figures
+
+The figures of step 1 and step 3 are not drawn by hand. `make figures` runs
+the hand examples through the lab's own generators and XOR and draws what
+comes out:
+
+```bash
+make figures
+```
+
+**What you should see:**
+
+```text
+docker compose --profile steps run --rm reporter app figures
+Figures of the hand examples, drawn by the lab's own generators
+  LCG         alpha = 5, beta = 3, mu = 16, rho_0 = 7
+  LFSR        L = 4, T(X) = 1 + X^3 + X^4, sigma_0..sigma_3 = 1 0 1 1
+  figure      /app/output/lcg-words.svg
+  figure      /app/output/lfsr-steps.svg
+  figure      /app/output/lfsr-xor.svg
+```
+
+The files land in `output/`. They come out the same, byte for byte, on every
+run, and `make e2e` checks that each one equals its copy in `images/`, the one
+this README shows.
+
 ### The walls around Eve: make isolation
 
 Eve works from ciphertext alone only if the containers really keep her away
@@ -866,9 +912,9 @@ it ends with `make clean` (`KEEP=1 make e2e` keeps everything), after this
 summary (the seconds change from run to run):
 
 ```text
-PASS  output/known-bytes.csv exists and is not empty
+PASS  output/lfsr-xor.svg equals the committed images/lfsr-xor.svg
 
-e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 259 of 259, 316s
+e2e summary: 5 of 5 seeds passed, repeatable findings: yes, checks passed: 263 of 263, 154s
 ```
 
 ### When a step fails
@@ -915,6 +961,7 @@ src/app/
 ├── theory/     the counting of `make theory`
 ├── verify/     the verifier's checks and the isolation audit
 ├── report/     linear complexity profiles, the known-bytes table and the plot
+├── figures/    the README's figures of the hand examples, drawn as SVG
 ├── commands/   one module per `app` command, which the Make targets run
 ├── tuning.py   every constant, each with the reason behind it
 └── __main__.py the `app` entrypoint; settings, errors, logging and output
