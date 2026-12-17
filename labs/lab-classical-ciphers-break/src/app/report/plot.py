@@ -24,7 +24,7 @@ from app.verify.theory import IndexPoint
 _MEASURED, _FORMULA, _REFERENCE = "#0072B2", "#D55E00", "#555555"
 
 
-def _replace_atomically(path: Path, write: Callable[[Path], None]) -> None:
+def replace_atomically(path: Path, write: Callable[[Path], None]) -> None:
     """Writes through a temporary name, then renames, so no half file is left."""
     # The temporary file sits in the same folder so the rename cannot
     # cross a filesystem, which would make it a copy.
@@ -98,7 +98,7 @@ def write_index_plot(
     try:
         log.info("Writing index plot...", path=str(path), points=len(points))
         figure = _draw(points, english_index)
-        _replace_atomically(path, lambda temporary: _save(figure, temporary))
+        replace_atomically(path, lambda temporary: _save(figure, temporary))
     except Exception:
         log.exception("Writing index plot failed.", path=str(path))
         raise
@@ -144,7 +144,7 @@ def write_sweep_table(
     try:
         log.info("Writing sweep table...", path=str(path), rows=len(rows))
         text = _table(rows, seed, key_length)
-        _replace_atomically(path, partial(_save_text, text))
+        replace_atomically(path, partial(_save_text, text))
     except Exception:
         log.exception("Writing sweep table failed.", path=str(path))
         raise

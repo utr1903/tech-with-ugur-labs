@@ -11,6 +11,7 @@ import sys
 from app.commands import (
     break_network,
     check_isolation,
+    figures,
     keys,
     listen,
     relay,
@@ -38,6 +39,7 @@ COMMAND_MODULES = (
     break_network,
     verify,
     report,
+    figures,
     check_isolation,
 )
 
