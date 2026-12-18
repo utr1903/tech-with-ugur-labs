@@ -37,3 +37,15 @@ def test_timoshenko_relations_are_numbered() -> None:
     assert t.name == "timoshenko"
     assert t.unknowns == (W, PHI)
     assert [r.number for r in t.relations] == ["(5)", "(6)", "(10)", "(11)"]
+
+
+def test_timoshenko_relations_read_as_in_the_readme() -> None:
+    # Property: every stored relation is its README equation, sign for sign.
+    expected = [
+        ("equilibrium", "(5)", sp.Eq(sp.diff(VF, X), -Q)),
+        ("equilibrium", "(6)", sp.Eq(sp.diff(MF, X), VF)),
+        ("section force", "(10)", sp.Eq(MF, -EI * sp.diff(PHI, X))),
+        ("section force", "(11)", sp.Eq(VF, KGA * (sp.diff(W, X) - PHI))),
+    ]
+    theory = timoshenko.theory(Q)
+    assert [(r.kind, r.number, r.equation) for r in theory.relations] == expected

@@ -17,6 +17,8 @@ def theory(load: sp.Expr) -> Theory:
     """The Timoshenko beam theory under the distributed load q."""
     shear = sp.Eq(sp.diff(VF, X), -load)  # (5) V' = -q
     moment_slope = sp.Eq(sp.diff(MF, X), VF)  # (6) M' = V
+    # (10) and (11) are the kinematics and Hooke's law integrated over the
+    # cross-section, so no strain or stress relation enters the substitution
     moment = sp.Eq(MF, -EI * sp.diff(PHI, X))  # (10) M = -EI phi'
     shear_force = sp.Eq(VF, KGA * (sp.diff(W, X) - PHI))  # (11) V = kGA (w' - phi)
 

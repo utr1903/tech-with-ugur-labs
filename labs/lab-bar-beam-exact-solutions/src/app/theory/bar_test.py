@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sympy as sp
 
-from app.symbols import EA, NF, Q, U, X
+from app.symbols import EA, EPS, NF, SIG, E, Q, U, X
 from app.theory import bar
 
 
@@ -41,3 +41,15 @@ def test_bar_relations_are_numbered_one_to_four() -> None:
         "material law",
         "section force",
     ]
+
+
+def test_bar_relations_read_as_in_the_readme() -> None:
+    # Property: every stored relation is its README equation, sign for sign.
+    expected = [
+        ("equilibrium", "(1)", sp.Eq(sp.diff(NF, X) + Q, 0)),
+        ("kinematics", "(2)", sp.Eq(EPS, sp.diff(U, X))),
+        ("material law", "(3)", sp.Eq(SIG, E * EPS)),
+        ("section force", "(4)", sp.Eq(NF, EA * sp.diff(U, X))),
+    ]
+    actual = [(r.kind, r.number, r.equation) for r in bar.theory(EA, Q).relations]
+    assert actual == expected

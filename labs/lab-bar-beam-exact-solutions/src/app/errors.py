@@ -19,6 +19,10 @@ class CaseError(LabError):
     """A load case is unknown or not defined for the chosen theory."""
 
 
+class TheoryError(LabError):
+    """A theory was asked about a field it does not have."""
+
+
 class SolveError(LabError):
     """Direct integration could not fix the constants from the supports."""
 

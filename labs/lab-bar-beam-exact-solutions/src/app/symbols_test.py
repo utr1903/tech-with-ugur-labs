@@ -77,7 +77,8 @@ def test_field_functions_depend_on_position() -> None:
         assert function.args == (X,)
 
 
-def test_modulus_and_depth_are_positive_and_distinct_from_position() -> None:
-    # Property: E is positive; z is a separate coordinate from x.
+def test_modulus_is_positive_and_depth_is_free_of_assumptions() -> None:
+    # Property: E is positive; z may take either sign across the section.
     assert E.is_positive is True
-    assert Z is not X
+    assert Z.is_positive is None
+    assert Z.is_negative is None

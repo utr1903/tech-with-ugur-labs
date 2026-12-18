@@ -12,6 +12,8 @@ from dataclasses import dataclass
 
 import sympy as sp
 
+from app.errors import TheoryError
+
 
 @dataclass(frozen=True)
 class Relation:
@@ -55,12 +57,18 @@ def residuals(theory: Theory, fields: Mapping[str, sp.Expr]) -> tuple[sp.Expr, .
     """Substitutes candidate fields into each governing equation.
 
     The keys are "u", "w" and "phi"; each residual is `lhs - rhs`
-    simplified, so a true solution gives exactly 0.
+    simplified, so a true solution gives exactly 0. A missing field raises
+    TheoryError.
     """
     result = []
     for equation in theory.governing:
         expression = equation.lhs - equation.rhs
         for unknown in theory.unknowns:
-            expression = expression.subs(unknown, fields[str(unknown.func)]).doit()
+            name = str(unknown.func)
+            if name not in fields:
+                raise TheoryError(
+                    f"{theory.name} needs the field {name!r}; given: {sorted(fields)}"
+                )
+            expression = expression.subs(unknown, fields[name]).doit()
         result.append(sp.simplify(expression))
     return tuple(result)

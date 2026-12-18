@@ -17,6 +17,8 @@ def theory(stiffness: sp.Expr, load: sp.Expr) -> Theory:
     n_prime = sp.Eq(sp.diff(NF, X) + load, 0)  # (1) N' + q = 0
     strain = sp.Eq(EPS, sp.diff(U, X))  # (2) epsilon = u'
     hooke = sp.Eq(SIG, E * EPS)  # (3) sigma = E epsilon
+    # (4) is (2) and (3) integrated over the cross-section: N = integral of sigma dA
+    # = EA u', which is why (2) and (3) do not enter the substitution below
     force = sp.Eq(NF, stiffness * sp.diff(U, X))  # (4) N = EA u'
 
     # (EA u')' + q = 0

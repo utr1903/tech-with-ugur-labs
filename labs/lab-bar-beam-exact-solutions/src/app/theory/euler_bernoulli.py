@@ -17,6 +17,8 @@ def theory(load: sp.Expr) -> Theory:
     shear = sp.Eq(sp.diff(VF, X), -load)  # (5) V' = -q
     moment_slope = sp.Eq(sp.diff(MF, X), VF)  # (6) M' = V
     strain = sp.Eq(EPS, -Z * sp.diff(W, X, 2))  # (7) epsilon = -z w''
+    # (8) is (7) and Hooke's law integrated over the cross-section: M = integral
+    # of z sigma dA = -EI w'', so (7) does not enter the substitution
     moment = sp.Eq(MF, -EI * sp.diff(W, X, 2))  # (8) M = -EI w''
 
     # V = M' turns V' = -q into M'' = -q; then M = -EI w'' gives
