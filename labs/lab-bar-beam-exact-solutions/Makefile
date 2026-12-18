@@ -38,7 +38,7 @@ derive: check-up ## Print one derivation: make derive CASE=<name> [THEORY=...] [
 
 # Why: the independent checks of every solution (residuals, handbook,
 # statics, the stiff-shear limit, SciPy's solver, SymPy's Beam), counted.
-check: check-up ## Check every solution four ways
+check: check-up ## Run every check on every solution
 	$(COMPOSE) run --rm lab app check
 
 # Why: shows when shear deformation matters (the Timoshenko-to-Euler-Bernoulli
@@ -58,6 +58,12 @@ figures: check-up ## Draw the README's figures from the exact solutions
 # output/answer_key, and the copy committed as src/answer_key is the same.
 key: check-up ## Write the exact solutions as plain Python functions
 	$(COMPOSE) run --rm lab app key
+
+# Why: one command that proves the whole lab from a clean build: the
+# gate, every check, every derivation, every figure and the answer key.
+# Pass E2E_KEEP=1 to keep the images and output afterwards.
+e2e: ## Run every step from a clean build and verify it (about two minutes)
+	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
