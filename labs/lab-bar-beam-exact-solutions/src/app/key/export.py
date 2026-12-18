@@ -11,6 +11,7 @@ from pathlib import Path
 
 from app.cases.model import Case
 from app.errors import ExportError
+from app.key.signs import GENERATED_MARK
 from app.key.source import module_name, module_source, registry_source
 from app.logging_setup import Logger
 from app.solve.model import Solution
@@ -24,6 +25,21 @@ def _write_atomically(path: Path, text: str) -> None:
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _refuse_foreign(directory: Path) -> None:
+    """Refuses a folder that holds Python files the key did not generate."""
+    if not any(directory.glob("*.py")):
+        return
+    registry = directory / "__init__.py"
+    first = ""
+    if registry.is_file():
+        first = registry.read_text(encoding="utf-8").partition("\n")[0]
+    if GENERATED_MARK not in first:
+        raise ExportError(
+            f"{directory} holds Python files that are not a generated answer key; "
+            "choose an empty folder or a previous key's folder"
+        )
 
 
 def write_key(
@@ -42,6 +58,7 @@ def write_key(
         }
         texts["__init__.py"] = registry_source(pairs)
         directory.mkdir(parents=True, exist_ok=True)
+        _refuse_foreign(directory)
         # A solution that was renamed or removed must not linger.
         for stale in directory.glob("*.py"):
             stale.unlink()

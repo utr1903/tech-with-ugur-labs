@@ -3,9 +3,15 @@
 Exact solution of one of the lab's load cases, for checking numerical methods.
 Needs only the standard library.
 
-x runs from the left end, 0 <= x <= L; w and q are positive downward;
-V and M follow the lab's README conventions.
-At a point load, V takes the value just to the right of it.
+x runs from the left end, 0 <= x <= L; z and w are positive downward. Rotation
+phi is positive with u_x = -z phi (phi = w' in Euler-Bernoulli theory). On a
+cut with outward normal +x, V is positive in +z (downward) and M is positive
+when it stretches the fibre at z > 0 (sagging). Hence M = -EI phi', V = kGA
+(w' - phi) and V = M'.
+
+V jumps at the point load and the function returns the right-hand value for
+x at or beyond it, so a caller whose coordinate differs from the load point
+by rounding gets the other branch: evaluate V away from the load point.
 """
 
 from __future__ import annotations

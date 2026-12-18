@@ -3,8 +3,10 @@
 Exact solution of one of the lab's load cases, for checking numerical methods.
 Needs only the standard library.
 
-x runs from the left end, 0 <= x <= L; w and q are positive downward;
-V and M follow the lab's README conventions.
+x runs from the left end, 0 <= x <= L; z and w are positive downward. Rotation
+phi is positive with u_x = -z phi (phi = w' in Euler-Bernoulli theory). On a
+cut with outward normal +x, V is positive in +z (downward) and M is positive
+when it stretches the fibre at z > 0 (sagging). Hence M = -EI w'' and V = M'.
 """
 
 from __future__ import annotations

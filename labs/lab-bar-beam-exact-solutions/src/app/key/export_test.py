@@ -36,7 +36,7 @@ def test_every_module_compiles_and_the_midspan_one_says_which_side(
         text = module_source(case, solution)
         compile(text, module_name(case.name, solution.theory), "exec")
         assert text.endswith("\n")
-        assert ("just to the right" in text) == (
+        assert ("returns the right-hand value" in text) == (
             case.name == "beam-simple-midspan-force"
         )
     compile(registry_source(solved), "registry", "exec")
@@ -57,6 +57,7 @@ def test_writing_twice_gives_identical_bytes(
 
 def test_a_stale_module_is_removed(tmp_path: Path, solved: Solved, log: Logger) -> None:
     # Property: a module no solution owns any more does not linger.
+    write_key(solved, tmp_path, log=log)
     (tmp_path / "old.py").write_text("x = 1\n")
     write_key(solved, tmp_path, log=log)
     assert not (tmp_path / "old.py").exists()
@@ -71,3 +72,20 @@ def test_an_unwritable_target_is_an_export_error(
     blocker.write_text("")
     with pytest.raises(ExportError):
         write_key(solved, blocker, log=log)
+
+
+def test_a_folder_of_foreign_python_files_is_refused(
+    tmp_path: Path, solved: Solved, log: Logger
+) -> None:
+    # Property: pointing the writer at a source folder wipes nothing.
+    (tmp_path / "mine.py").write_text("x = 1\n")
+    (tmp_path / "__init__.py").write_text('"""My package."""\n')
+    with pytest.raises(ExportError, match="not a generated answer key"):
+        write_key(solved, tmp_path, log=log)
+    assert (tmp_path / "mine.py").read_text() == "x = 1\n"
+    # A folder with other files only, and a previous key, are both fine.
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "notes.txt").write_text("keep")
+    write_key(solved, other, log=log)
+    write_key(solved, other, log=log)

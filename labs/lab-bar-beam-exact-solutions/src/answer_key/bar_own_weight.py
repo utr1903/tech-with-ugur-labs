@@ -3,8 +3,8 @@
 Exact solution of one of the lab's load cases, for checking numerical methods.
 Needs only the standard library.
 
-x runs from the left end, 0 <= x <= L; u and q are positive along x and
-N is positive in tension.
+x runs from the left end, 0 <= x <= L; u is positive along x and N is positive
+in tension. The distributed load q is positive along x. N = EA u' and N' = -q.
 """
 
 from __future__ import annotations
