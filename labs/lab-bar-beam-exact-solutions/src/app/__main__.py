@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from app.commands import cases, check, compare, derive, key, tour
+from app.commands import cases, check, compare, derive, figures, key, tour
 from app.errors import LabError
 from app.logging_setup import configure_logging, install_global_error_handlers
 from app.output import write_line
@@ -17,7 +17,7 @@ from app.settings import load_settings
 APP_NAME = "bar-beam-exact-solutions"
 
 # Each module registers its own command; the order is the lecture's.
-COMMAND_MODULES = (cases, derive, check, compare, key, tour)
+COMMAND_MODULES = (cases, derive, check, compare, figures, key, tour)
 
 
 def main() -> int:

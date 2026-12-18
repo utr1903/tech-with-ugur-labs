@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up cases derive check compare key test clean
+.PHONY: help up check-up cases derive check compare figures key test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -45,6 +45,13 @@ check: check-up ## Check every solution four ways
 # ratio over the slenderness L/h) and which forces the theories share.
 compare: check-up ## Compare the two beam theories over the slenderness
 	$(COMPOSE) run --rm lab app compare
+
+# Why: the README's figures (the cut-out slices, the two kinematics, every
+# load case with its internal forces and deformed shape, and the two
+# theories side by side), drawn from the exact solutions, never by hand;
+# they land in ./output and come out the same on every run.
+figures: check-up ## Draw the README's figures from the exact solutions
+	$(COMPOSE) run --rm lab app figures
 
 # Why: the exact solutions as a plain-Python package (standard library
 # only) that later lectures import to check numerical methods; it lands in
