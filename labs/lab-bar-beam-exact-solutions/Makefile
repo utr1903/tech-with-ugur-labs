@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up cases derive check compare test clean
+.PHONY: help up check-up cases derive check compare key test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -45,6 +45,12 @@ check: check-up ## Check every solution four ways
 # ratio over the slenderness L/h) and which forces the theories share.
 compare: check-up ## Compare the two beam theories over the slenderness
 	$(COMPOSE) run --rm lab app compare
+
+# Why: the exact solutions as a plain-Python package (standard library
+# only) that later lectures import to check numerical methods; it lands in
+# output/answer_key, and the copy committed as src/answer_key is the same.
+key: check-up ## Write the exact solutions as plain Python functions
+	$(COMPOSE) run --rm lab app key
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

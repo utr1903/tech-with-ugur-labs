@@ -40,9 +40,12 @@ ignore = ["TRY003"]
 known-first-party = ["app", "answer_key"]
 
 # The answer key is generated code, checked byte for byte by `make key`:
-# long lines and parameter names such as kGA are what the generator writes.
+# long lines, parameter names such as kGA and function names M, N, V (the
+# README's notation) are what the generator writes. ARG001: every function
+# of a module takes all of the module's parameters, used or not, so one
+# dict of parameters serves every field.
 [tool.ruff.lint.per-file-ignores]
-"src/answer_key/*" = ["E501", "N803"]
+"src/answer_key/*" = ["E501", "N802", "N803", "ARG001"]
 
 [tool.ruff.format]
 exclude = ["src/answer_key/*"]
