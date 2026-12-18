@@ -14,10 +14,3 @@ from app.solve.model import Solution
 def solved() -> tuple[tuple[Case, Solution], ...]:
     """Solves every case in every theory once per test module."""
     return all_solutions(log=get_logger())
-
-
-def named(
-    solved: tuple[tuple[Case, Solution], ...], case: str, theory: str
-) -> tuple[Case, Solution]:
-    """Picks one solved pair by case name and theory."""
-    return next((c, s) for c, s in solved if c.name == case and s.theory == theory)

@@ -23,7 +23,8 @@ class Entry:
     field: str
     at: sp.Expr | None  # None compares the whole curve
     formula: sp.Expr
-    valid_until: sp.Expr | None = None  # curve holds on 0 <= x <= valid_until
+    valid_until: sp.Expr | None = None  # curve holds up to this x (default L)
+    valid_from: sp.Expr | None = None  # and from this x (default 0)
 
 
 def _curve(quantity: str, field: str, formula: sp.Expr) -> Entry:
@@ -118,8 +119,13 @@ def _beam_entries(case: str, theory: str) -> tuple[Entry, ...]:
     entries: list[Entry] = []
     if not (propped and timoshenko):  # its Timoshenko curve has no short form
         shear = _SHEAR_TERMS[case] if timoshenko else sp.S.Zero
+        curve = _EB_CURVES[case] + shear
         until = _EB_VALID_UNTIL.get(case)
-        entries.append(Entry("w(x)", "w", None, _EB_CURVES[case] + shear, until))
+        entries.append(Entry("w(x)", "w", None, curve, until))
+        if until is not None:
+            # symmetric about L/2: w(x) = w(L - x) on the right half
+            mirrored = curve.subs(X, L - X)
+            entries.append(Entry("w(x)", "w", None, mirrored, L, until))
     if case in _MAX_DEFLECTION:
         quantity, at, bending, shear_part = _MAX_DEFLECTION[case]
         total = bending + (shear_part if timoshenko else 0)
@@ -128,6 +134,13 @@ def _beam_entries(case: str, theory: str) -> tuple[Entry, ...]:
         # R_L = -V(L), so the entry sits on V with the sign flipped
         reaction = _PROPPED_REACTION_T if timoshenko else 3 * Q * L / 8
         entries.append(_point("R_L", "V", L, -reaction))
+        if timoshenko:
+            # superposition of two cantilevers at x = L/2: the load q down
+            # (17 q L^4 / 384 EI + 3 q L^2 / 8 kGA) and R_L up at the tip
+            # (R_L (5 L^3 / 48 EI + L / 2 kGA))
+            by_load = 17 * Q * L**4 / (384 * EI) + 3 * Q * L**2 / (8 * KGA)
+            by_prop = reaction * (5 * L**3 / (48 * EI) + L / (2 * KGA))
+            entries.append(_point("w(L/2)", "w", _HALF, by_load - by_prop))
     return tuple(entries)
 
 

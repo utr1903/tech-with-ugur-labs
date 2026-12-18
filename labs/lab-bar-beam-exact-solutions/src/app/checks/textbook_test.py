@@ -7,13 +7,15 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import sympy as sp
 
 from app.cases.model import Case
 from app.checks import handbook
-from app.checks.conftest import named
 from app.checks.handbook import HANDBOOK
+from app.checks.lookup import named
 from app.checks.textbook import check_textbook
 from app.solve.model import Solution
+from app.symbols import EI, L, P, X
 
 
 @pytest.mark.parametrize("index", range(16))
@@ -37,10 +39,13 @@ def test_handbook_has_all_sixteen_keys(
 def test_midspan_curve_stops_at_the_load(
     solved: tuple[tuple[Case, Solution], ...],
 ) -> None:
-    # Property: the midspan curve is compared only up to L/2.
+    # Property: the midspan curve has a left and a right half.
     _, solution = named(solved, "beam-simple-midspan-force", "euler-bernoulli")
     curve = [e for e in HANDBOOK[(solution.case, solution.theory)] if e.at is None]
-    assert [str(e.valid_until) for e in curve] == ["L/2"]
+    assert [(str(e.valid_from), str(e.valid_until)) for e in curve] == [
+        ("None", "L/2"),
+        ("L/2", "L"),
+    ]
 
 
 def test_wrong_sign_deflection_fails(
@@ -64,3 +69,31 @@ def test_handbook_imports_only_sympy_and_symbols() -> None:
             modules.add(node.module)
     allowed = {"__future__", "collections.abc", "dataclasses", "sympy", "app.symbols"}
     assert modules <= allowed
+
+
+@pytest.mark.parametrize("half", [0, 1])
+def test_perturbed_midspan_half_fails(
+    solved: tuple[tuple[Case, Solution], ...], half: int
+) -> None:
+    # Property: each half of the midspan curve is compared, so each can fail.
+    _, solution = named(solved, "beam-simple-midspan-force", "euler-bernoulli")
+    fields = dict(solution.fields)
+    # the bump is added on one half only: the bracket <x - L/2>^0 is 0 / 1
+    bump = P * X**2 * (L - X) / EI
+    if half == 0:
+        fields["w"] = fields["w"] - bump * (1 - sp.SingularityFunction(X, L / 2, 0))
+    else:
+        fields["w"] = fields["w"] + bump * sp.SingularityFunction(X, L / 2, 0)
+    lines = check_textbook(replace(solution, fields=fields))
+    assert not lines[half].passed
+
+
+def test_propped_timoshenko_midspan_is_listed(
+    solved: tuple[tuple[Case, Solution], ...],
+) -> None:
+    # Property: the propped Timoshenko beam has reaction and midspan entries.
+    _, solution = named(solved, "beam-propped-uniform", "timoshenko")
+    assert [line.detail for line in check_textbook(solution)] == [
+        "R_L - handbook",
+        "w(L/2) - handbook",
+    ]
