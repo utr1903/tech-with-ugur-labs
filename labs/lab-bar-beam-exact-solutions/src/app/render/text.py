@@ -29,7 +29,7 @@ def _lhs(line: Line) -> sp.Expr:
     return line.lhs
 
 
-def _pretty(line: Line) -> str:
+def pretty_line(line: Line) -> str:
     """The line pretty-printed with unicode, every row indented two spaces."""
     lhs = _lhs(line)
     if len(line.terms) == 1:
@@ -59,5 +59,5 @@ def render_text(case: Case, solution: Solution) -> tuple[str, ...]:
         blocks.extend(("", section.title))
         if section.defines_omega:
             blocks.append(OMEGA_LINE)
-        blocks.extend(_pretty(line) for line in section.lines)
+        blocks.extend(pretty_line(line) for line in section.lines)
     return tuple(blocks)

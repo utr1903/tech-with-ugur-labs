@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 
 import sympy as sp
 
+from app.cases.bars import OWN_WEIGHT_CASE
 from app.cases.model import Case
 from app.symbols import ALPHA, EA, EA0, EI, KGA, Q0, L, P, Q
 
@@ -81,7 +82,7 @@ def numbers(case: Case, section: Section = REFERENCE) -> dict[sp.Symbol, float]:
     """The SI value of every symbol the case's solution can contain."""
     # The hanging bar's load is its own weight, rho g A per metre
     own_weight = DENSITY * GRAVITY * section.area
-    line_load = own_weight if case.name == "bar-own-weight" else LINE_LOAD
+    line_load = own_weight if case.name == OWN_WEIGHT_CASE else LINE_LOAD
     return {
         L: section.length,
         P: POINT_LOAD,

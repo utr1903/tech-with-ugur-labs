@@ -18,9 +18,13 @@ def test_tour_shows_all_sixteen_solutions(
     rules = [i for i, line in enumerate(lines) if line and set(line) == {"-"}]
     assert len(rules) == 16
     assert "Cantilever, tip force (euler-bernoulli)" in lines
-    assert "  w(L) = L**3*P/(3*EI)" in lines
+    # drawn with the pretty printer of `derive`: reactions as R(0) and M(0)
+    assert "  w(L) = " in out
+    assert "  R(0) = P" in lines
+    assert "  M(0) = -L⋅P" in lines
     # a Timoshenko headline reads bending plus shear
-    assert "  w(L) = L**3*P/(3*EI) + L*P/κGA" in lines
+    assert any("κGA" in line for line in lines)
+    assert "**" not in out
     assert "make derive" in lines[-3]
     assert "make check" in lines[-2]
     assert "make compare" in lines[-2]

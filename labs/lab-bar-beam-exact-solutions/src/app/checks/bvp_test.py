@@ -10,7 +10,7 @@ import pytest
 from app.cases.catalogue import all_solutions, case_named, solve_case
 from app.cases.model import Case
 from app.checks.bvp import check_bvp, exact_states
-from app.checks.bvp_systems import build_system, span_grid
+from app.checks.bvp_systems import System, Vec, build_system, span_grid
 from app.checks.model import CheckLine
 from app.logging_setup import Logger, get_logger
 from app.reference.section import REFERENCE, numbers
@@ -54,15 +54,49 @@ def test_one_line_per_field(lines: dict[str, tuple[CheckLine, ...]]) -> None:
     assert len(lines["beam-simple-uniform-timoshenko"]) == 4
 
 
+def _row_tolerance(system: System, states: Vec) -> Vec:
+    """1e-9 of the size of the fields (and the value) each boundary row touches."""
+    scale = np.max(np.abs(states), axis=1)
+    zero = np.zeros(states.shape[0])
+    base = system.bc(zero, zero)
+    tolerance = 1e-9 * np.abs(base)
+    for k in range(states.shape[0]):
+        probe = zero.copy()
+        probe[k] = 1.0
+        touched = (system.bc(probe, zero) != base) | (system.bc(zero, probe) != base)
+        tolerance = np.where(touched, np.maximum(tolerance, 1e-9 * scale[k]), tolerance)
+    result: Vec = tolerance
+    return result
+
+
 @pytest.mark.parametrize("key", _IDS)
 def test_boundary_function_vanishes_on_the_exact_solution(key: str) -> None:
-    # Property: the boundary rows built from the conditions hold exactly.
+    # Property: every boundary row is zero to 1e-9 of the size of what it compares.
     case, solution = _PAIRS[_IDS.index(key)]
     system = build_system(case, solution.theory, REFERENCE)
-    states = exact_states(system, solution, numbers(case, REFERENCE), span_grid(2))
-    residual = system.bc(states[:, 0], states[:, -1])
-    assert residual.shape == (states.shape[0],)
-    assert np.max(np.abs(residual)) < 1e-6
+    values = numbers(case, REFERENCE)
+    ends = exact_states(system, solution, values, span_grid(2))
+    residual = system.bc(ends[:, 0], ends[:, -1])
+    assert residual.shape == (ends.shape[0],)
+    # the size of each field comes from the whole span, not from its two ends
+    whole = exact_states(system, solution, values, span_grid(41))
+    assert np.all(np.abs(residual) <= _row_tolerance(system, whole))
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["beam-simple-midspan-force", "beam-simple-uniform", "beam-cantilever-tip-force"],
+)
+def test_a_wrong_system_fails(name: str, log: Logger) -> None:
+    # Property: flipping the sign of the load (the point-force jump, q, or the
+    # tip force) makes solve_bvp disagree with the correct solution.
+    case = case_named(name)
+    solution = solve_case(case, "euler-bernoulli", log=log)
+    conditions = tuple(
+        replace(c, value=-c.value) if c.field == "V" else c for c in case.conditions
+    )
+    wrong = replace(case, load=-case.load, conditions=conditions)
+    assert not all(line.passed for line in check_bvp(wrong, solution, log=log))
 
 
 def test_midspan_force_uses_two_spans() -> None:

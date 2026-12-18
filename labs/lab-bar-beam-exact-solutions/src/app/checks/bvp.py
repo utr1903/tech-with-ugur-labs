@@ -77,6 +77,7 @@ def check_bvp(case: Case, solution: Solution, *, log: Logger) -> tuple[CheckLine
                 detail=f"{name}, largest relative difference over {_POINTS} points",
                 value=f"{difference:.1e} (limit {LIMIT:.0e})",
                 passed=difference < LIMIT,
+                measure=difference,
             )
         )
     return tuple(lines)

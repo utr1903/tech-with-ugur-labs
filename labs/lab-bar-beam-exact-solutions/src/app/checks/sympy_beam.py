@@ -78,7 +78,7 @@ def check_sympy_beam(case: Case, solution: Solution) -> tuple[CheckLine, ...]:
     return (
         CheckLine(
             check="sympy Beam",
-            detail=f"{_POINTS} points x = k L/16, largest difference",
+            detail=f"{_POINTS} points x = k L/16, difference",
             value=str(wrong[0]) if wrong else "0",
             passed=not wrong,
         ),

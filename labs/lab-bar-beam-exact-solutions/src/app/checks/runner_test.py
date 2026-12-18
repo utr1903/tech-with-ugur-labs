@@ -27,6 +27,7 @@ def test_timoshenko_beam_runs_every_kind_in_order(
     case, solution = named(solved, "beam-simple-uniform", "timoshenko")
     lines = run_checks(case, solution, log=log)
     assert _kinds(lines) == ["residual", "textbook", "statics", "limit", "solve_bvp"]
+    assert all(line.passed for line in lines)
     case, solution = named(solved, "beam-simple-uniform", "euler-bernoulli")
     lines = run_checks(case, solution, log=log)
     assert _kinds(lines) == [

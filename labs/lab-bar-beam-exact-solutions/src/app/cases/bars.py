@@ -11,6 +11,8 @@ from app.cases.model import Case
 from app.solve.model import Condition
 from app.symbols import ALPHA, EA, EA0, Q0, L, P, Q, X
 
+# The hanging bar whose load is its own weight; the numerical checks look it up
+OWN_WEIGHT_CASE = "bar-own-weight"
 ZERO = sp.S.Zero
 _FIXED_AT_0 = Condition("u", ZERO, ZERO)  # u(0) = 0
 
@@ -27,7 +29,7 @@ BAR_CASES = (
         headline_at=L,
     ),
     Case(
-        name="bar-own-weight",
+        name=OWN_WEIGHT_CASE,
         title="Bar, own weight",
         structure="bar",
         supports=("fixed", "free"),

@@ -20,6 +20,7 @@ class CheckLine:
     detail: str  # what was computed, e.g. "(EI w'')'' - q"
     value: str  # "0" or "6.3e-10 (limit 1e-06)"
     passed: bool
+    measure: float | None = None  # the number behind `value`, when it has one
 
 
 def exact_line(check: str, detail: str, expression: sp.Expr) -> CheckLine:
