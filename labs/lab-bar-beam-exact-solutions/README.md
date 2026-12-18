@@ -777,9 +777,13 @@ What each kind of line tests, and what it does not:
   its reaction formula and midspan deflection.
 - **statics.** Integrating (5) and (6) over the whole member gives two
   balances between the end values of $V$ and $M$, the total load and its
-  moment about $x = 0$ (one balance of $N$ for a bar). This tests the
-  reactions and end values, not the fields in between: a wrong deflection
-  with the right end forces would pass it.
+  moment about $x = 0$ (one balance of $N$ for a bar). This is the global
+  balance of the end forces against the load, and since it follows from (5)
+  and (6) alone it holds whatever the integration constants are: it cannot
+  detect a wrong split of the reactions in a statically indeterminate member
+  (a propped beam with a wrong $R_L$ would pass it), and it says nothing
+  about the fields in between. The boundary residuals and the textbook
+  reaction lines check the split.
 - **limit.** The symbolic limit of each Timoshenko field as
   $\kappa GA \to \infty$, minus the Euler-Bernoulli field, must be exactly 0.
 - **solve_bvp.** SciPy's `solve_bvp` solves the first-order system ($u$ and

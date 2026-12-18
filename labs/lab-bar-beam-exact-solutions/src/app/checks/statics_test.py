@@ -10,7 +10,7 @@ from app.cases.model import Case
 from app.checks.lookup import named
 from app.checks.statics import check_statics
 from app.solve.model import Solution
-from app.symbols import P
+from app.symbols import P, X
 
 
 @pytest.mark.parametrize("index", range(16))
@@ -24,12 +24,30 @@ def test_every_solution_balances(
     assert all(line.passed and line.value == "0" for line in lines)
 
 
-def test_detail_names_the_reactions(
+def test_detail_claims_only_the_global_balance(
     solved: tuple[tuple[Case, Solution], ...],
 ) -> None:
-    # Property: the line says which reactions the balance involves.
+    # Property: the line calls itself a global balance and names no reaction.
     case, solution = named(solved, "beam-propped-uniform", "euler-bernoulli")
-    assert "R_0, R_L, M_0" in check_statics(case, solution)[0].detail
+    for line in check_statics(case, solution):
+        assert line.detail.endswith("(global balance)")
+        assert "R_" not in line.detail
+
+
+def test_wrong_split_of_the_reactions_still_balances(
+    solved: tuple[tuple[Case, Solution], ...],
+) -> None:
+    # Property: the balance follows from V' = -q and M' = V, so a propped beam
+    # whose constants put more of the load on the prop still passes it.
+    case, solution = named(solved, "beam-propped-uniform", "euler-bernoulli")
+    shift = P
+    fields = {
+        **solution.fields,
+        "V": solution.fields["V"] + shift,
+        "M": solution.fields["M"] + shift * X,
+    }
+    lines = check_statics(case, replace(solution, fields=fields))
+    assert all(line.passed for line in lines)
 
 
 def test_shifted_shear_fails(
