@@ -184,9 +184,25 @@ unit (`src/app/solve/integrate.py`).
 the tip moves $1.386 \cdot 0.00952$ mm $= 0.0132$ mm: the bar whose end has
 half the area stretches 39 per cent more than the uniform one.
 
+## Letting SymPy integrate
+
+Three details make SymPy behave like a careful person with a pencil:
+
+- **Assumptions on symbols.** Lengths, loads and stiffnesses are declared
+  positive and $x$ non-negative (`src/app/symbols.py`); otherwise SymPy must
+  allow for $L \lt 0$ and answers with case splits.
+- **A real logarithm.** The integral of the tapered bar is done step by step
+  and checked by differentiation; see [bar 4](#bar-4-tapered-bar-tip-force).
+- **A tidy display.** A small step flips each factor to be positive at
+  $x = 0$, so $-(x - 3L)$ prints as $3L - x$, and Timoshenko results print as
+  a bending term plus a shear term where that split exists (the propped
+  cantilever's with $\Omega$). The display form is for reading only; the
+  checks and the answer key use the solver's own expressions.
+
 ## Beams
 
-All beams are integrated the same way, from (5), (6), (8) or (10), and (11):
+All beams are integrated the same way, from (5), (6) and (8) in
+Euler-Bernoulli theory and from (5), (6), (10) and (11) in Timoshenko theory:
 
 ```math
 V = -\int q \mathrm{d}x + C_1, \qquad M = \int V \mathrm{d}x + C_2, \qquad \varphi = -\int \frac{M}{EI} \mathrm{d}x + C_3, \qquad w = \int (\varphi + \gamma) \mathrm{d}x + C_4
@@ -346,9 +362,10 @@ M(x) = -\frac{q(L^2 - 6Lx + 6x^2)}{12}, \qquad V(x) = \frac{q(L - 2x)}{2}, \qqua
 
 ### Beam 6: propped cantilever, uniform load
 
-Clamped at $x = 0$, a roller at $x = L$. $C_4 = 0$ and $C_3 = 0$ from the
-clamp; $M(L) = 0$ gives $C_1 L + C_2 - qL^2/2 = 0$; and $w(L) = 0$ is the
-same equation as for beam 5. In Euler-Bernoulli theory the solution is
+Clamped at $x = 0$, a roller at $x = L$. The boundary equations, in the order
+`make derive` prints them: $w(0) = 0$ and $\varphi(0) = 0$ give $C_4 = 0$ and
+$C_3 = 0$; $w(L) = 0$ is the same equation as for beam 5; and $M(L) = 0$ gives
+$C_1 L + C_2 - qL^2/2 = 0$. In Euler-Bernoulli theory the solution is
 $C_1 = 5qL/8$ and $C_2 = -qL^2/8$:
 
 ```math
@@ -451,7 +468,7 @@ At $L/h = 10$, $L = 1$ m, $\Omega = 0.0026$:
 
 | Case | Where | EB (mm) | T (mm) | T / EB | Closed form |
 | --- | --- | --- | --- | --- | --- |
-| `beam-cantilever-tip-force` | $w(L)$ | 3.81 | 3.839 | 1.0078 | $1 + 3\Omega$ = 1.0078 |
+| `beam-cantilever-tip-force` | $w(L)$ | 3.810 | 3.839 | 1.0078 | $1 + 3\Omega$ = 1.0078 |
 | `beam-cantilever-uniform` | $w(L)$ | 1.429 | 1.443 | 1.0104 | $1 + 4\Omega$ = 1.0104 |
 | `beam-simple-uniform` | $w(L/2)$ | 0.1488 | 0.1525 | 1.0250 | $1 + 9.6\Omega$ = 1.0250 |
 | `beam-simple-midspan-force` | $w(L/2)$ | 0.2381 | 0.2455 | 1.0312 | $1 + 12\Omega$ = 1.0312 |
@@ -462,9 +479,9 @@ At $L/h = 2$, $L = 0.2$ m, $\Omega = 0.065$:
 | Case | Where | EB (mm) | T (mm) | T / EB | Closed form |
 | --- | --- | --- | --- | --- | --- |
 | `beam-cantilever-tip-force` | $w(L)$ | 0.03048 | 0.03642 | 1.1950 | $1 + 3\Omega$ = 1.1950 |
-| `beam-cantilever-uniform` | $w(L)$ | 0.002286 | 0.00288 | 1.2600 | $1 + 4\Omega$ = 1.2600 |
+| `beam-cantilever-uniform` | $w(L)$ | 0.002286 | 0.002880 | 1.2600 | $1 + 4\Omega$ = 1.2600 |
 | `beam-simple-uniform` | $w(L/2)$ | 0.0002381 | 0.0003867 | 1.6240 | $1 + 9.6\Omega$ = 1.6240 |
-| `beam-simple-midspan-force` | $w(L/2)$ | 0.001905 | 0.00339 | 1.7800 | $1 + 12\Omega$ = 1.7800 |
+| `beam-simple-midspan-force` | $w(L/2)$ | 0.001905 | 0.003390 | 1.7800 | $1 + 12\Omega$ = 1.7800 |
 | `beam-fixed-fixed-uniform` | $w(L/2)$ | 4.762e-05 | 0.0001962 | 4.1200 | $1 + 48\Omega$ = 4.1200 |
 
 The same $\Omega$ costs the clamped-clamped beam far more than the

@@ -23,7 +23,7 @@ elements) against results that are known to be exact.
 - Docker with Compose v2 (tested with Docker 28.3.2 and Compose v2.39.1).
 - GNU Make (tested with 3.81, the version macOS ships).
 - A few minutes for the first build, which downloads the Python image and
-  the libraries; after that the full unattended run took 93 seconds on my
+  the libraries; after that the full unattended run took 95 seconds on my
   machine.
 
 Nothing else: Python, SymPy, NumPy, SciPy, matplotlib and the quality tools
@@ -40,12 +40,6 @@ make up
 make e2e
 make clean
 ```
-
-`make e2e` ends with a summary line such as
-`e2e summary: 32 derivations, 15 figures, 16 key modules, 93s`. If a step
-fails, it names the step and leaves everything in place so you can look
-around; on success it cleans up after itself, so the final `make clean` only
-matters after a failure.
 
 The rest of this README is the long path: the same steps one at a time, with
 the mechanics next to each. These are the steps, in the order `make help`
@@ -143,28 +137,20 @@ theories side by side.
 ```
 
 The fractions are SymPy's own text rendering. `make cases` lists the ten load
-cases and the theories each is solved in, four bars and six beams, 16
-solutions in all:
-
-```text
-docker compose --profile steps run --rm lab app cases
-bar-tip-force  bar
-bar-own-weight  bar
-bar-fixed-fixed-ramp  bar
-bar-taper-tip-force  bar
-beam-cantilever-tip-force  euler-bernoulli,timoshenko
-beam-cantilever-uniform  euler-bernoulli,timoshenko
-beam-simple-uniform  euler-bernoulli,timoshenko
-beam-simple-midspan-force  euler-bernoulli,timoshenko
-beam-fixed-fixed-uniform  euler-bernoulli,timoshenko
-beam-propped-uniform  euler-bernoulli,timoshenko
-```
+cases, the names `make derive` takes, one per line with the theories it is
+solved in: the bars `bar-tip-force`, `bar-own-weight`, `bar-fixed-fixed-ramp`
+and `bar-taper-tip-force`, and the beams `beam-cantilever-tip-force`,
+`beam-cantilever-uniform`, `beam-simple-uniform`,
+`beam-simple-midspan-force`, `beam-fixed-fixed-uniform` and
+`beam-propped-uniform`, each beam in `euler-bernoulli` and `timoshenko`
+theory: 16 solutions in all.
 
 ### The reference section
 
 To turn formulas into millimetres, every figure and every numerical check uses
 one steel rectangle: $E = 210$ GPa, $\nu = 0.3$, width $b = 0.05$ m, height
-$h = 0.1$ m, $\kappa = 5/6$, and $L = 1$ m, so the slenderness is $L/h = 10$.
+$h = 0.1$ m, $\kappa = 5/6$ (the shear correction factor, step 4), and
+$L = 1$ m, so the slenderness is $L/h = 10$.
 The loads are $P = 10$ kN, $q = 10$ kN/m and $q_0 = 10$ kN/m; the hanging
 bar carries its own weight $q = \rho g A$ with $\rho = 7850$ kg/m³ and
 $g = 9.81$ m/s², and the tapered bar has $\alpha = 0.5$. From these:
@@ -176,6 +162,9 @@ A = bh = 0.005\ \text{m}^2, \qquad I = \frac{bh^3}{12} = 4.167 \cdot 10^{-6}\ \t
 ```math
 EA = 1.05 \cdot 10^{9}\ \text{N}, \qquad EI = 8.75 \cdot 10^{5}\ \text{N m}^2, \qquad \kappa GA = 3.365 \cdot 10^{8}\ \text{N}, \qquad \Omega = \frac{EI}{\kappa GA L^2} = 0.0026
 ```
+
+$\Omega$ measures the shear flexibility against the bending flexibility; it
+matters in steps 4 and 5.
 
 The lab holds these numbers in one module, `src/app/reference/section.py`.
 
@@ -243,7 +232,7 @@ $q = 385.04$ N/m, and the tip moves 0.000183 mm.
 $q = q_0 x/L$, rising from zero on the left. Equilibrium alone cannot say how
 the two supports share the load; that depends on the stretching, and the
 second boundary condition $u(L) = 0$ settles it. Here is the end of the
-derivation as the lab prints it (the three integration steps and the
+derivation as the lab prints it (the first three steps and the
 solving of the boundary equations, $C_1 = q_0 L/6$ and $C_2 = 0$, cut):
 
 ```bash
@@ -316,7 +305,8 @@ moment $M$ on each face.
 **Equilibrium.** Forces along $z$: $V$ acts up on the left face,
 $V + \mathrm{d}V$ down on the right face, the load $q\mathrm{d}x$ down, so
 $-V + (V + \mathrm{d}V) + q\mathrm{d}x = 0$. Moments about the centre of the
-right face: the two moments give $(M + \mathrm{d}M) - M$, the shear force on
+right face, counting positive the turning sense of $M + \mathrm{d}M$ as drawn:
+the two moments give $(M + \mathrm{d}M) - M$, the shear force on
 the left face acts with the lever arm $\mathrm{d}x$ and gives
 $-V\mathrm{d}x$, and the load gives $q\mathrm{d}x \cdot \mathrm{d}x/2$,
 which vanishes faster than $\mathrm{d}x$. Dividing by $\mathrm{d}x$:
@@ -338,8 +328,10 @@ derivative of that:
 A beam sagging under its load has $w'' \lt 0$, so the bottom fibres ($z \gt 0$)
 are stretched, as they should be.
 
-**Material law and section force.** With Hooke's law, $\sigma = E\varepsilon$,
-the moment of the stresses about the axis is
+**Material law and section force.** The depth $z$ is measured from the
+centroid of the section, so $\int_A z \mathrm{d}A = 0$ and bending alone
+produces no normal force. With Hooke's law, $\sigma = E\varepsilon$, the
+moment of the stresses about the axis is
 
 ```math
 M = \int_A z\sigma \mathrm{d}A = -E w'' \int_A z^2 \mathrm{d}A = -EIw'' \qquad (8)
@@ -416,10 +408,10 @@ Reactions
   M(0) = -L⋅P
 ```
 
-The fields $\varphi$, $M$ and $V$ are cut above; they appear in LaTeX in
-step 3. The rotation step uses (8) as $\varphi' = w'' = -M/EI$. The four boundary
-equations are, in order, $w(0) = 0$ and $\varphi(0) = 0$ at the clamp,
-$M(L) = 0$ and $V(L) = P$ at the free end. At $x = L$:
+The fields $\varphi$, $M$ and $V$ are cut above; they are $Px(2L - x)/2EI$,
+$-P(L - x)$ and $P$. The rotation step uses (8) as $\varphi' = w'' = -M/EI$.
+The four boundary equations are, in order, $w(0) = 0$ and $\varphi(0) = 0$ at
+the clamp, $M(L) = 0$ and $V(L) = P$ at the free end. At $x = L$:
 
 ```math
 w(L) = \frac{PL^3}{3EI} = \frac{10^4 \cdot 1^3}{3 \cdot 8.75 \cdot 10^5}\ \text{m} = 3.81\ \text{mm}
@@ -459,8 +451,8 @@ A single force at midspan is a load at one point, and the lab writes it with a
 Macaulay bracket, $q = P\langle x - L/2\rangle^{-1}$. The bracket
 $\langle x - a\rangle^n$ is $(x - a)^n$ to the right of $a$ and zero to its
 left, and $n = -1$ stands for a unit force concentrated at $a$. Integrating it
-gives the jump of $V$ by $P$ at midspan, a kink in $M$, and
-$w(L/2) = PL^3/48EI$. The rules are in
+makes $V$ drop by $P$ at midspan, from $P/2$ to $-P/2$, puts a kink in $M$,
+and gives $w(L/2) = PL^3/48EI$. The rules are in
 [MATHS.md, Macaulay brackets](MATHS.md#macaulay-brackets).
 
 ![Simply supported beam, force at midspan: a beam on a pin and a roller with a downward force P in the middle; the shear force is 5 kN on the left half and jumps to -5 kN at the force; the moment is a triangle with 2.5 kNm at midspan; the deflection, magnified 500 times, is 0.238 mm in Euler-Bernoulli theory and 0.246 mm in Timoshenko theory](images/beam-simple-midspan-force.svg)
@@ -493,8 +485,8 @@ theory, $V/\kappa GA$ in Timoshenko theory (step 4). One routine serves both
 beam theories. Each boundary condition then becomes one linear equation in
 the constants, SymPy solves them, and the constants go back into the fields.
 Every step is recorded as data, and two renderers print it: the text you have
-seen, and LaTeX, for pasting a derivation into your own notes (the same
-cantilever, everything before the fields and the reactions after them cut):
+seen, and LaTeX, for pasting a derivation into your own notes. For the same
+cantilever (everything but the deflection cut):
 
 ```bash
 make derive CASE=beam-cantilever-tip-force FORMAT=latex
@@ -505,27 +497,14 @@ docker compose --profile steps run --rm lab app derive beam-cantilever-tip-force
 Cantilever, tip force (euler-bernoulli)
 
 ...
-
-Put the constants into the fields
 $$ w{\left(x \right)} = \frac{P x^{2} \left(3 L - x\right)}{6 EI} $$
-$$ \varphi{\left(x \right)} = \frac{P x \left(2 L - x\right)}{2 EI} $$
-$$ M{\left(x \right)} = - P \left(L - x\right) $$
-$$ V{\left(x \right)} = P $$
 ...
 ```
 
-Three details make SymPy behave like a careful person with a pencil:
-
-- **Assumptions on symbols.** Lengths, loads and stiffnesses are declared
-  positive and $x$ non-negative (`src/app/symbols.py`); otherwise SymPy must
-  allow for $L \lt 0$ and answers with case splits.
-- **A real logarithm.** SymPy's default integral for the tapered bar is a
-  logarithm of a negative number plus $i\pi$: a valid antiderivative, but not
-  a real displacement. The lab integrates step by step instead and checks
-  the result by differentiating it ([MATHS.md](MATHS.md#bar-4-tapered-bar-tip-force)).
-- **A tidy display.** A small step flips each factor to be positive at
-  $x = 0$, so $-(x - 3L)$ prints as $3L - x$, and Timoshenko results print as
-  a bending term plus a shear term where that split exists.
+Three details (assumptions on the symbols, a real logarithm for the tapered
+bar, a tidy display form) make SymPy behave like a careful person with a
+pencil; they are in
+[MATHS.md, letting SymPy integrate](MATHS.md#letting-sympy-integrate).
 
 ### Step 4: the Timoshenko beam
 
@@ -635,18 +614,18 @@ Tip deflection ratio w_T(L) / w_EB(L), cantilever with a tip force
 At $L/h = 10$ shear adds 0.78 per cent: Euler-Bernoulli theory is fine for the
 reference beam. At $L/h = 2$, a block twice as long as it is deep, it adds
 19.5 per cent ($\Omega = 0.065$), and at $L/h = 1$ the beam deflects 1.78
-times as much as the slender theory says.
+times as much as the slender theory says. The first figure below shows the
+whole deflected shape at $L/h = 2$ and $L/h = 10$; the second plots the
+table's ratio against the closed form.
 
 ![Two panels of the cantilever's deflected shape divided by the Euler-Bernoulli tip deflection, against x/L. At L/h = 2 the Timoshenko curve runs clearly below the Euler-Bernoulli one and ends at 1.195 at the tip; at L/h = 10 the two curves lie on top of each other, with a tip ratio of 1.008](images/theories-short-slender.svg)
 
 ![The tip deflection ratio of the cantilever, Timoshenko over Euler-Bernoulli, against the slenderness L/h on a logarithmic axis from 1 to 100; the exact solutions sit on the closed-form curve, which falls from 1.78 at L/h = 1 through 1.195 at L/h = 2 and 1.008 at L/h = 10 towards 1](images/deflection-ratio.svg)
 
-The share of shear also depends on the supports: the beam clamped at both
-ends deflects 12.5 per cent more in Timoshenko theory even at $L/h = 10$
-(0.0335 mm against 0.0298 mm in its figure); the factors for every beam are in
-[MATHS.md, worked numbers](MATHS.md#worked-numbers). As $\kappa GA \to \infty$
-the shear term disappears and every Timoshenko result turns into the
-Euler-Bernoulli one; `make check` tests that limit (step 6).
+How much shear adds also depends on the supports; the factor for every beam
+is in [MATHS.md, worked numbers](MATHS.md#worked-numbers). As
+$\kappa GA \to \infty$ the shear term disappears and every Timoshenko result
+turns into the Euler-Bernoulli one; `make check` tests that limit (step 6).
 
 ### Step 5: the indeterminate surprise
 
@@ -707,10 +686,10 @@ R_L = \frac{3qL}{8} \cdot \frac{1 + 4\Omega}{1 + 3\Omega}
 The two cantilever results confirm it by superposition
 ([MATHS.md](MATHS.md#why-v-and-m-do-not-depend-on-the-theory)): shear raises
 the tip deflection under the load by the factor $1 + 4\Omega$, but the tip's
-give under the prop only by $1 + 3\Omega$, so the prop has to push harder.
-As $\Omega \to 0$ the factor goes to 1 and $3qL/8$ comes back. The rest of `make compare` prints the reaction over the
-slenderness, and which beams have the same $V$ and $M$ in both theories (the
-first table, shown in step 4, cut):
+give under the prop only by $1 + 3\Omega$, so the prop has to push harder. As
+$\Omega \to 0$ the factor goes to 1 and $3qL/8$ comes back. The rest of
+`make compare` prints the reaction over the slenderness, and which beams have
+the same $V$ and $M$ in both theories (the first table, shown in step 4, cut):
 
 ```text
 ...
@@ -806,10 +785,11 @@ What each kind of line tests, and what it does not:
 - **solve_bvp.** SciPy's `solve_bvp` solves the first-order system ($u$ and
   $N$, or $w$, $\varphi$, $M$ and $V$) numerically with the reference
   numbers, knowing nothing of the exact solution, at its own tolerance of
-  $10^{-10}$; the midspan force as two half-spans joined by continuity and
-  the jump $V^+ = V^- - P$. The line reports the largest difference on 201
-  points divided by the largest exact value of the field, against a limit of
-  $10^{-6}$. The largest value printed over all 16 solutions is 6.7e-09, for
+  $10^{-10}$; the midspan force as two half-spans on a common unit interval,
+  joined by continuity and the jump $V^+ = V^- - P$. The line reports the
+  largest difference on 201 points (201 on each half-span for the midspan
+  force), divided by the largest exact value of the field, against a limit
+  of $10^{-6}$. The largest value printed over all 16 solutions is 6.7e-09, for
   $u$ of the tapered bar. One set of numbers confirms the formulas at that
   point only, not for every value of the symbols.
 - **sympy Beam.** For the six Euler-Bernoulli beams, SymPy's own `Beam` class
@@ -841,7 +821,7 @@ using nothing but the standard library. The same package is committed as
 two are identical. Each module has one function per field ($u$ and $N$, or
 $w$, $\varphi$, $M$ and $V$) with the parameters as keyword-only floats, and
 states the sign conventions in its docstring. For example, the Timoshenko
-cantilever at the reference numbers, saved as `example.py`:
+cantilever at the reference numbers, saved as `example.py` in the lab folder:
 
 ```python
 import answer_key
@@ -870,19 +850,9 @@ error against these functions rather than against a handbook.
 
 ### The figures
 
-`make figures` draws every figure in this README:
-
-```text
-docker compose --profile steps run --rm lab app figures
-Figures of the derivation, the ten load cases and the two beam theories
-  figure      /app/output/bar-slice.svg
-...
-  figure      /app/output/deflection-ratio.svg
-```
-
-(The other 13 file names cut.) The paths are inside the container; on your
-machine the files are in `output/`. Every curve is evaluated through the
-answer key. The files come out the same, byte for byte, on every run.
+`make figures` draws all 15 figures of this README into `output/` and prints
+one line per file. Every curve is evaluated through the answer key, and the
+files come out the same, byte for byte, on every run.
 
 ### Everything at once: make e2e
 
@@ -903,7 +873,7 @@ The generated answer key equals src/answer_key (16 solution modules).
 16 solutions evaluated at x = L/2
 The answer key imports with SymPy blocked.
 
-e2e summary: 32 derivations, 15 figures, 16 key modules, 93s
+e2e summary: 32 derivations, 15 figures, 16 key modules, 95s
 ```
 
 A successful run then runs `make clean`. To keep the images and `output/`
@@ -938,7 +908,8 @@ src/app/
 ├── theory/      the three theories: equations (1) to (13) as SymPy objects
 ├── solve/       the hand route: integrate, one equation per boundary condition, solve
 ├── cases/       the ten load cases, their supports and loads, the reactions
-├── render/      the text and LaTeX printers; reference/ the steel section
+├── render/      the text and LaTeX printers and the tidy display step
+├── reference/   the steel section and the loads in SI units
 ├── checks/      residual, handbook, statics, limit, solve_bvp, SymPy Beam
 ├── compare/     the two beam theories over the slenderness
 ├── figures/     the README's figures, drawn from the answer key
@@ -949,7 +920,7 @@ src/app/
 src/answer_key/  the generated answer key, standard library only
 ```
 
-Every module says which step of this lecture it implements, and every line
+The modules of the lecture open with the step they implement, and every line
 that implements a formula quotes it in the notation above. Start with
 `theory/` (short, and the equations of steps 1, 2 and 4 in code), then
 `solve/`. Each `*_test.py` sits next to the module it tests.
