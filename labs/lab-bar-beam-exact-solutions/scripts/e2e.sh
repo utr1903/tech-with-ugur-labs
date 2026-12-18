@@ -11,6 +11,15 @@ set -euo pipefail
 # Why: every `make` below must run in the lab folder, wherever the
 # script was started from.
 cd "$(dirname "$0")/.."
+[ -f Makefile ] && [ -f compose.yaml ] && [ -d output ] || {
+  echo "Not the lab folder: $(pwd)"
+  exit 1
+}
+
+# Why: a file left by an earlier run must not satisfy a check below.
+# The path is relative to the lab folder entered above, so nothing
+# outside output/ can be touched.
+find output -mindepth 1 ! -name .gitkeep -delete
 
 # Where the run is, so a failure can name it.
 CURRENT_STEP="-"
@@ -34,7 +43,11 @@ finish() {
   elif [ "${E2E_KEEP:-0}" = "1" ]; then
     echo "E2E_KEEP=1: leaving the lab in place."
   else
-    make clean >/dev/null 2>&1 || true
+    # Why: a cleanup that fails must not pass for a clean finish.
+    if ! make clean >/dev/null 2>&1; then
+      echo "Cleanup failed; run \`make clean\` yourself."
+      status=1
+    fi
   fi
   exit "$status"
 }
@@ -63,7 +76,7 @@ run_step compare
 # is never repeated here. Each line is "<case>  <theory>,<theory>".
 # -s keeps make from echoing the Compose command into the list.
 CURRENT_STEP="make cases"
-cases_output=$(make -s cases)
+cases_output=$(make -s cases </dev/null | tr -d '\r')
 [ -n "$cases_output" ] || fail "make cases printed nothing."
 
 # Why: every (case, theory) pair must derive in both formats, and an
@@ -74,7 +87,7 @@ while read -r case_name theories; do
     for format in text latex; do
       CURRENT_STEP="make derive CASE=${case_name} THEORY=${theory} FORMAT=${format}"
       # Why: compose reads stdin, which would swallow the rest of the list.
-      out=$(make -s derive CASE="$case_name" THEORY="$theory" FORMAT="$format" </dev/null)
+      out=$(make -s derive CASE="$case_name" THEORY="$theory" FORMAT="$format" </dev/null | tr -d '\r')
       [ -n "$out" ] || fail "The derivation printed nothing."
       if [ "$format" = "latex" ]; then
         case "$out" in
@@ -118,6 +131,7 @@ if ! diff -r -x __pycache__ output/answer_key src/answer_key; then
   fail "The generated key differs from the committed src/answer_key."
 fi
 KEY_MODULES=$(find src/answer_key -maxdepth 1 -name '*.py' ! -name '__init__.py' | wc -l | tr -d ' ')
+[ "$KEY_MODULES" -eq 16 ] || fail "Expected 16 solution modules in src/answer_key, found ${KEY_MODULES}."
 echo "The generated answer key equals src/answer_key (${KEY_MODULES} solution modules)."
 
 # Why: the key promises to need nothing but the standard library, so it

@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up cases derive check compare figures key test clean
+.PHONY: help up check-up cases derive check compare figures key e2e test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -62,7 +62,7 @@ key: check-up ## Write the exact solutions as plain Python functions
 # Why: one command that proves the whole lab from a clean build: the
 # gate, every check, every derivation, every figure and the answer key.
 # Pass E2E_KEEP=1 to keep the images and output afterwards.
-e2e: ## Run every step from a clean build and verify it (about two minutes)
+e2e: ## Run every step from a clean build and verify it (a few minutes; longer on the first build)
 	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
