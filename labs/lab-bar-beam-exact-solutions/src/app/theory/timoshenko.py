@@ -1,4 +1,4 @@
-"""Lecture step 3: the Timoshenko beam, equations (10) to (13).
+"""Lecture step 4: the Timoshenko beam, equations (10) to (13).
 
 Builds the theory for a given distributed load. Both governing
 equations come from substituting (10) and (11) into the equilibrium

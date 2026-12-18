@@ -1,4 +1,4 @@
-"""Lecture step 5: what a load case is.
+"""Lecture steps 1 and 2: what a load case is.
 
 A case names the structure, its supports, its load and the one number
 the lecture reports first (the headline), so the catalogue, the
@@ -18,7 +18,7 @@ from app.solve.model import Condition
 class Case:
     """One load case: a structure, its supports and its load."""
 
-    name: str  # the spec's CASE value
+    name: str  # the CASE value of make derive, e.g. "beam-cantilever-tip-force"
     title: str  # "Cantilever, tip force"
     structure: str  # "bar" | "beam"
     supports: tuple[str, str]  # of "fixed", "free", "clamped", "pinned", "roller"

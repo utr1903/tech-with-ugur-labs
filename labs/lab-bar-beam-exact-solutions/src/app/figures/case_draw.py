@@ -1,4 +1,4 @@
-"""Lecture steps 5 and 7: one load case in three panels, from its exact solution.
+"""Lecture steps 1, 2 and 5: one load case in three panels, from its exact solution.
 
 Top, the structure with its supports and load. Middle, the internal
 forces: N for a bar; V and M for a beam. Positive values of V are

@@ -1,4 +1,5 @@
-"""Lecture step 6: the reference numbers the numerical checks use.
+"""The lecture's reference section: the numbers the numerical checks of
+step 6 and the figures use.
 
 A steel rectangle (E = 210 GPa, nu = 0.3, b = 0.05 m, h = 0.1 m) and the
 loads of the ten cases, in SI units. The symbolic solutions stay

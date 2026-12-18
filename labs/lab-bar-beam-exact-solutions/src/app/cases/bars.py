@@ -1,4 +1,4 @@
-"""Lecture step 5: the four bar cases.
+"""Lecture step 1: the four bar cases.
 
 Fixed end: u(0) = 0. Free end: N(L) = 0 or P. Fixed-fixed: u(0) = u(L) = 0.
 """

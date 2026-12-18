@@ -1,4 +1,4 @@
-"""Lecture step 4: integrating one field to the next, without a constant.
+"""Lecture step 3: integrating one field to the next, without a constant.
 
 Every integration of the hand route goes through `antiderivative`, so
 the result is always a real expression on 0 <= x < L.

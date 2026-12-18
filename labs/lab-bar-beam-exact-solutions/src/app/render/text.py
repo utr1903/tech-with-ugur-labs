@@ -1,4 +1,4 @@
-"""Lecture step 5: the derivation as plain text.
+"""Lecture step 3: the derivation as plain text.
 
 One title per step, the equations pretty-printed under it.
 """

@@ -1,4 +1,4 @@
-"""Lecture steps 2 and 3: both beams, solved the way it is done by hand.
+"""Lecture steps 2 to 4: both beams, solved the way it is done by hand.
 
 V = -integral(q) + C_1, M = integral(V) + C_2,
 phi = -integral(M / EI) + C_3, w = integral(phi + gamma) + C_4, with

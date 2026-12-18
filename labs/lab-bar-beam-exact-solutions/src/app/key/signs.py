@@ -1,4 +1,4 @@
-"""Lecture step 9: the sign conventions printed in the answer key.
+"""Lecture step 7: the sign conventions printed in the answer key.
 
 A reader of the key has not seen the lab, so the package states its
 conventions in full and each module states the lines its own structure

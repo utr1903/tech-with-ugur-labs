@@ -1,4 +1,4 @@
-"""Lecture step 7: do the two theories give the same V and M?
+"""Lecture step 5: do the two theories give the same V and M?
 
 For a statically determinate beam the forces follow from equilibrium
 alone, so shear deformation cannot change them. A statically

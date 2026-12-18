@@ -1,4 +1,4 @@
-"""Lecture step 7: the two beam theories side by side, over the slenderness.
+"""Lecture step 4: the two beam theories side by side, over the slenderness.
 
 Both figures use the cantilever with a tip force. The first draws
 w(x) / w_EB(L) for a stocky (L/h = 2) and a slender (L/h = 10) member,

@@ -1,4 +1,4 @@
-"""Lecture step 5: support reactions and the totals of the applied load.
+"""Lecture steps 1 and 2: support reactions and the totals of the applied load.
 
 A reaction is the force (or moment) the support puts on the structure,
 positive against the positive load direction. It exists only at an end

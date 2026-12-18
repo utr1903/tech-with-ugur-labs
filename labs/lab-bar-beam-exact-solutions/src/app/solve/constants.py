@@ -1,4 +1,4 @@
-"""Lecture step 4: one equation per boundary condition, solved for C_i.
+"""Lecture step 3: one equation per boundary condition, solved for C_i.
 
 Each condition field(at) = value becomes an equation in the integration
 constants; exactly one solution must exist.

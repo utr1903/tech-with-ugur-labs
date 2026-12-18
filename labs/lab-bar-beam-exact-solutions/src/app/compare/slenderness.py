@@ -1,4 +1,4 @@
-"""Lecture step 7: the two beam theories over the slenderness L/h.
+"""Lecture steps 4 and 5: the two beam theories over the slenderness L/h.
 
 The same cantilever and propped beam are evaluated at lengths L = s h,
 with the height h fixed, for s from 1 (a block) to 100 (a slender rod).

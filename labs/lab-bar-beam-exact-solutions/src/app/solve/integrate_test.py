@@ -1,4 +1,4 @@
-"""Checks for integration without a constant (lecture step 4)."""
+"""Checks for integration without a constant (lecture step 3)."""
 
 from __future__ import annotations
 

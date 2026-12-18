@@ -1,4 +1,4 @@
-"""Lecture step 5: the ten load cases in one place, and how to solve them.
+"""Lecture steps 1 and 2: the ten load cases in one place, and how to solve them.
 
 Every later step (checks, answer key, figures) walks `CASES`; none of
 them keeps a list of its own.

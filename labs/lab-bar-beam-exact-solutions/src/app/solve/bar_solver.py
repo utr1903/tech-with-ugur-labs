@@ -1,4 +1,4 @@
-"""Lecture step 4: the bar, solved the way it is done by hand.
+"""Lecture steps 1 and 3: the bar, solved the way it is done by hand.
 
 N = -integral(q) + C_1, then u = integral(N / EA) + C_2, then the
 supports fix the constants.

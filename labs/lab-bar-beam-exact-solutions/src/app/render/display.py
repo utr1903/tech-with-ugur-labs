@@ -1,4 +1,4 @@
-"""Lecture step 5: the handbook display form of a result.
+"""Lecture step 3: the handbook display form of a result.
 
 A Timoshenko deflection reads bending term plus shear term
 (P x^2 (3L - x) / 6EI + P x / kGA); the propped beam, where the two

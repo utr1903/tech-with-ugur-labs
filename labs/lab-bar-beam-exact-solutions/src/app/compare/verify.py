@@ -1,4 +1,4 @@
-"""Lecture step 7: the checks the comparison tables must pass.
+"""Lecture steps 4 and 5: the checks the comparison tables must pass.
 
 A pure function, so a wrong table can be handed to it directly: the
 closed forms must match the solutions, a slender beam must give the

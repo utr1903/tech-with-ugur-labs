@@ -1,4 +1,4 @@
-"""Lecture step 9: the text of the answer key's files.
+"""Lecture step 7: the text of the answer key's files.
 
 One module per solution (a plain function for each field) and a registry
 that lists them all. Everything here is a pure function of the solutions,

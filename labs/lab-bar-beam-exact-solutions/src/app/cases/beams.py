@@ -1,4 +1,4 @@
-"""Lecture step 5: the six beam cases (each solved in both theories).
+"""Lecture steps 2 and 4: the six beam cases (each solved in both theories).
 
 Clamped: w = 0, phi = 0. Pinned or roller: w = 0, M = 0.
 Free: M = 0 and V = 0 or P.

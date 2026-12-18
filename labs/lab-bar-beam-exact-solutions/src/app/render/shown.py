@@ -1,4 +1,4 @@
-"""Lecture step 5: what a derivation shows, whatever the output format.
+"""Lecture step 3: what a derivation shows, whatever the output format.
 
 Text and LaTeX print the same things in the same order: the recorded
 steps, then the reactions. This module decides which lines those are,

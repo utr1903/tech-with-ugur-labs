@@ -1,4 +1,4 @@
-"""Lecture step 9: writing the answer key to a folder.
+"""Lecture step 7: writing the answer key to a folder.
 
 `make key` calls this to produce the package that is committed as
 `src/answer_key/`; the same bytes come out on every run.

@@ -1,4 +1,4 @@
-"""Lecture step 9: one SymPy expression as one Python expression.
+"""Lecture step 7: one SymPy expression as one Python expression.
 
 The answer key must run without SymPy, so a solved field is simplified,
 its Macaulay brackets become conditional expressions, and SymPy's Python

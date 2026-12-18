@@ -1,4 +1,4 @@
-"""Lecture step 4: what a solved load case is made of.
+"""Lecture step 3: what a solved load case is made of.
 
 Holds the containers the solvers return and later steps (checks, the
 answer key, figures) read: the boundary conditions, one recorded step

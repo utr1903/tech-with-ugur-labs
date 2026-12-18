@@ -10,7 +10,7 @@ from app.symbols import ALPHA, EA, EA0, EI, KGA, Q0, L, P, Q
 
 
 def test_reference_section_properties() -> None:
-    # Property: the steel rectangle has the spec's slenderness and moduli.
+    # Property: the steel rectangle has L/h = 10 and the moduli of the README.
     assert REFERENCE.slenderness == 10
     assert REFERENCE.second_moment == pytest.approx(0.05 * 0.1**3 / 12)
     assert REFERENCE.shear_modulus == pytest.approx(210e9 / 2.6)

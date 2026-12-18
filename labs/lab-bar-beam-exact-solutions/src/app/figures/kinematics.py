@@ -1,4 +1,4 @@
-"""Lecture steps 2 and 3: how a cross-section turns in the two beam theories.
+"""Lecture steps 2 and 4: how a cross-section turns in the two beam theories.
 
 Left, Euler-Bernoulli: the section stays perpendicular to the deformed
 axis, so its rotation equals the slope, phi = w'. Right, Timoshenko:

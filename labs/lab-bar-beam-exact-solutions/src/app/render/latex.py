@@ -1,4 +1,4 @@
-"""Lecture step 5: the derivation as LaTeX.
+"""Lecture step 3: the derivation as LaTeX.
 
 One title per step, each equation in its own `$$ ... $$` block. The
 printer's defaults are adjusted in three narrow places: the rotation is

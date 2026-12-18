@@ -1,4 +1,4 @@
-"""Lecture step 4: the handbook form of a result, for display only.
+"""Lecture step 3: the handbook form of a result, for display only.
 
 SymPy's `factor` leaves `-(-3*L + x)`; handbooks write `(3*L - x)`.
 `tidy` flips each factor to be positive at x = 0 and never changes

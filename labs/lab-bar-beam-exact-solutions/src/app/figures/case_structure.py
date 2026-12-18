@@ -1,4 +1,4 @@
-"""Lecture step 5: the structure of a load case, as the first panel shows it.
+"""Lecture steps 1 and 2: the structure of a load case, as the first panel shows it.
 
 The member runs from x = 0 (left) to x = L (right) with its two
 supports and its load. A beam's load acts along z, which points down
