@@ -40,6 +40,27 @@ BEAM_KEY = {
     "beam-fixed-fixed-uniform": (Q * L**4 / (384 * EI), Q * L**2 / (8 * KGA)),
 }
 
+# name -> (field, point) typed from the lecture, not read from the catalogue
+HEADLINES = {
+    "bar-tip-force": ("u", L),
+    "bar-own-weight": ("u", L),
+    "bar-fixed-fixed-ramp": ("N", sp.S.Zero),
+    "bar-taper-tip-force": ("u", L),
+    "beam-cantilever-tip-force": ("w", L),
+    "beam-cantilever-uniform": ("w", L),
+    "beam-simple-uniform": ("w", L / 2),
+    "beam-simple-midspan-force": ("w", L / 2),
+    "beam-fixed-fixed-uniform": ("w", L / 2),
+    "beam-propped-uniform": ("V", L),
+}
+
+Solved = tuple[tuple[Case, Solution], ...]
+
+
+def _by_key(solved: Solved) -> dict[tuple[str, str], tuple[Case, Solution]]:
+    """Indexes the solutions by (case name, theory)."""
+    return {(c.name, s.theory): (c, s) for c, s in solved}
+
 
 def _headline(case: Case, solution: Solution) -> sp.Expr:
     """The case's headline field at the headline point."""
@@ -51,51 +72,55 @@ def test_names_are_the_ten_in_order() -> None:
     assert tuple(c.name for c in CASES) == NAMES
 
 
-def test_sixteen_solutions(solved: tuple[tuple[Case, Solution], ...]) -> None:
+def test_sixteen_solutions(solved: Solved) -> None:
     # Property: 4 bars + 6 beams x 2 theories = 16 solutions, in catalogue order.
     assert len(solved) == 16
-    assert [c.name for c, _ in solved] == [
-        c.name for c in CASES for _ in theories_of(c)
+    assert [(c.name, s.theory) for c, s in solved] == [
+        (c.name, t) for c in CASES for t in theories_of(c)
     ]
 
 
-def test_bar_key_results(solved: tuple[tuple[Case, Solution], ...]) -> None:
+def test_headline_points_are_the_lectures() -> None:
+    # Property: each case's headline field and point match the typed table.
+    for case in CASES:
+        field, at = HEADLINES[case.name]
+        assert (case.headline_field, case.headline_at) == (field, at)
+
+
+def test_bar_key_results(solved: Solved) -> None:
     # Property: the three bar displacement formulas hold as functions of x.
-    by_name = {c.name: s for c, s in solved if c.structure == "bar"}
+    by_key = _by_key(solved)
     expected = {
         "bar-tip-force": P * X / EA,
         "bar-own-weight": Q * (L * X - X**2 / 2) / EA,
         "bar-taper-tip-force": -P * L / (EA0 * ALPHA) * sp.log(1 - ALPHA * X / L),
     }
     for name, formula in expected.items():
-        assert sp.simplify(by_name[name].fields["u"] - formula) == 0
+        _, solution = by_key[(name, "bar")]
+        assert sp.simplify(solution.fields["u"] - formula) == 0
 
 
 @pytest.mark.parametrize("name", sorted(BEAM_KEY))
-def test_beam_key_results(name: str, solved: tuple[tuple[Case, Solution], ...]) -> None:
+@pytest.mark.parametrize("theory", BEAM_THEORIES)
+def test_beam_key_results(name: str, theory: str, solved: Solved) -> None:
     # Property: w at the headline point is the bending part, plus the shear
     # part for Timoshenko.
     bending, shear = BEAM_KEY[name]
-    for case, solution in solved:
-        if case.name != name:
-            continue
-        extra = shear if solution.theory == "timoshenko" else 0
-        assert sp.simplify(_headline(case, solution) - bending - extra) == 0
+    case, solution = _by_key(solved)[(name, theory)]
+    extra = shear if theory == "timoshenko" else 0
+    assert sp.simplify(_headline(case, solution) - bending - extra) == 0
 
 
+@pytest.mark.parametrize("theory", BEAM_THEORIES)
 def test_propped_beam_headline_is_the_reaction_shear(
-    solved: tuple[tuple[Case, Solution], ...],
+    theory: str, solved: Solved
 ) -> None:
     # Property: V(L) = -R_L with R_L = 3qL/8 (1+4 Omega)/(1+3 Omega).
     omega = EI / (KGA * L**2)
-    for case, solution in solved:
-        if case.name != "beam-propped-uniform":
-            continue
-        factor = (1 + 4 * omega) / (1 + 3 * omega)
-        eb = solution.theory == "euler-bernoulli"
-        reaction = 3 * Q * L / 8 * (1 if eb else factor)
-        assert case.headline_field == "V"
-        assert sp.simplify(_headline(case, solution) + reaction) == 0
+    case, solution = _by_key(solved)[("beam-propped-uniform", theory)]
+    factor = 1 if theory == "euler-bernoulli" else (1 + 4 * omega) / (1 + 3 * omega)
+    assert case.headline_field == "V"
+    assert sp.simplify(_headline(case, solution) + 3 * Q * L / 8 * factor) == 0
 
 
 def test_theories() -> None:

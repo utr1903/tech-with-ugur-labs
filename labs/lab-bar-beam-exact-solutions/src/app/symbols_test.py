@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+import sympy as sp
 from sympy import Symbol
 
 from app.symbols import (
@@ -17,6 +18,7 @@ from app.symbols import (
     LATEX_NAMES,
     MF,
     NF,
+    OMEGA,
     PHI,
     Q0,
     SIG,
@@ -90,3 +92,9 @@ def test_gamma_is_the_shear_strain_symbol() -> None:
 
     assert GAMMA.name == "gamma"
     assert GAMMA != ALPHA
+
+
+def test_omega_is_positive_and_prints_as_the_greek_letter() -> None:
+    # Property: Omega is a positive symbol that pretty-prints as Ω.
+    assert OMEGA.is_positive is True
+    assert sp.pretty(OMEGA, use_unicode=True) == "Ω"

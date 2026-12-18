@@ -15,12 +15,17 @@ from app.symbols import X
 def _oriented(poly: sp.Expr) -> sp.Expr:
     """Factors poly and flips every factor in x that is negative at x = 0."""
     coeff, factors = sp.factor_list(poly)
-    result = coeff
+    parts: list[sp.Expr] = []
     for base, power in factors:
         if base.has(X) and base.subs(X, 0).could_extract_minus_sign():
             base = -base
-            result = result * (-1) ** power
-        result = result * base**power
+            coeff = coeff * (-1) ** power
+        parts.append(base**power)
+    result = sp.Mul(coeff, *parts)
+    # SymPy multiplies a lone number into a lone sum (8*(3a + 1) becomes
+    # 24a + 8); keep the product so the handbook factor stays visible.
+    if result.is_Add and len(parts) > 0 and abs(coeff) != 1:
+        return sp.Mul(coeff, *parts, evaluate=False)
     return result
 
 

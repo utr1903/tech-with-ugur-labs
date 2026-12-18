@@ -27,6 +27,10 @@ EA0 = Symbol("EA_0", positive=True)
 EI = Symbol("EI", positive=True)
 KGA = Symbol("κGA", positive=True)
 
+# Shear flexibility relative to bending, Omega = EI / (kappa G A L^2); it
+# only appears in how a Timoshenko result is displayed
+OMEGA = Symbol("Omega", positive=True)
+
 # Young's modulus E and the depth coordinate z (down, from the axis)
 E = Symbol("E", positive=True)
 Z = Symbol("z")

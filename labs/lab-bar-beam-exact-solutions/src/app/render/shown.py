@@ -1,20 +1,33 @@
 """Lecture step 5: what a derivation shows, whatever the output format.
 
 Text and LaTeX print the same things in the same order: the recorded
-steps, then the reactions. This module decides which equations those
-are, so the two formats cannot drift apart.
+steps, then the reactions. This module decides which lines those are,
+so the two formats cannot drift apart.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import sympy as sp
 
 from app.cases.model import Case
 from app.cases.reactions import reactions
-from app.render.tidy import tidy
+from app.render.display import Line, handbook_line, plain_line, uses_omega
 from app.solve.model import Solution
 
 REACTIONS_TITLE = "Reactions"
+# The solvers title their last step this way; shown_test pins it.
+FIELDS_TITLE = "Put the constants into the fields"
+
+
+@dataclass(frozen=True)
+class Section:
+    """A titled group of lines; `defines_omega` puts the Omega line first."""
+
+    title: str
+    lines: tuple[Line, ...]
+    defines_omega: bool
 
 
 def heading_of(case: Case, solution: Solution) -> str:
@@ -22,22 +35,20 @@ def heading_of(case: Case, solution: Solution) -> str:
     return f"{case.title} ({solution.theory})"
 
 
-def tidied(equation: sp.Eq) -> sp.Eq:
-    """The equation with its right-hand side in handbook form."""
-    return sp.Eq(equation.lhs, tidy(equation.rhs))
-
-
-def step_blocks(solution: Solution) -> tuple[tuple[str, tuple[sp.Eq, ...]], ...]:
-    """Title and equations of each step; the last step (the fields) is tidied."""
-    last = len(solution.steps) - 1
-    return tuple(
-        (step.title, tuple(tidied(e) if i == last else e for e in step.equations))
-        for i, step in enumerate(solution.steps)
+def sections(case: Case, solution: Solution) -> tuple[Section, ...]:
+    """The steps in order, the fields in display form, then the reactions."""
+    built: list[Section] = []
+    omega_defined = False
+    for step in solution.steps:
+        shown = handbook_line if step.title == FIELDS_TITLE else plain_line
+        lines = tuple(shown(e) for e in step.equations)
+        needs = uses_omega(lines) and not omega_defined
+        omega_defined = omega_defined or needs
+        built.append(Section(step.title, lines, needs))
+    lines = tuple(
+        handbook_line(sp.Eq(sp.Symbol(r.name), r.value))
+        for r in reactions(case, solution)
     )
-
-
-def reaction_equations(case: Case, solution: Solution) -> tuple[sp.Eq, ...]:
-    """One equation `R = value` per reaction, in handbook form."""
-    return tuple(
-        sp.Eq(sp.Symbol(r.name), tidy(r.value)) for r in reactions(case, solution)
-    )
+    needs = uses_omega(lines) and not omega_defined
+    built.append(Section(REACTIONS_TITLE, lines, needs))
+    return tuple(built)

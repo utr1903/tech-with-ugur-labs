@@ -6,31 +6,58 @@ One title per step, the equations pretty-printed under it.
 from __future__ import annotations
 
 import sympy as sp
+from sympy.printing.pretty.pretty import PrettyPrinter
+from sympy.printing.pretty.pretty_symbology import pretty_use_unicode
+from sympy.printing.pretty.stringpict import prettyForm
 
 from app.cases.model import Case
-from app.render.shown import (
-    REACTIONS_TITLE,
-    heading_of,
-    reaction_equations,
-    step_blocks,
-)
+from app.render.display import Line
+from app.render.shown import heading_of, sections
 from app.solve.model import Solution
 
+OMEGA_LINE = "  Ω = EI/(κGA L²)"
 
-def _indented(equation: sp.Eq) -> str:
-    """The equation pretty-printed, every line indented two spaces."""
-    drawn = sp.pretty(equation, use_unicode=True)
-    return "\n".join(f"  {line}" for line in drawn.splitlines())
+# Both ends in one style: "R_0" would print as a subscript zero but "R_L"
+# cannot be subscripted, so the text writes the position in brackets.
+_PLAIN_NAMES = {"R_0": "R(0)", "R_L": "R(L)", "M_0": "M(0)", "M_L": "M(L)"}
+
+
+def _lhs(line: Line) -> sp.Expr:
+    """The left-hand side, with reaction names in the text style."""
+    if isinstance(line.lhs, sp.Symbol) and line.lhs.name in _PLAIN_NAMES:
+        return sp.Symbol(_PLAIN_NAMES[line.lhs.name])
+    return line.lhs
+
+
+def _pretty(line: Line) -> str:
+    """The line pretty-printed with unicode, every row indented two spaces."""
+    lhs = _lhs(line)
+    if len(line.terms) == 1:
+        drawn = sp.pretty(sp.Eq(lhs, line.terms[0]), use_unicode=True)
+    else:
+        previous = pretty_use_unicode(True)
+        try:
+            printer = PrettyPrinter({"use_unicode": True})
+            pieces: list[object] = [printer._print(lhs), " = "]
+            for index, term in enumerate(line.terms):
+                negative = term.could_extract_minus_sign()
+                if index == 0:
+                    pieces.append(printer._print(term))
+                else:
+                    pieces.append(" - " if negative else " + ")
+                    pieces.append(printer._print(-term if negative else term))
+            drawn = prettyForm(*prettyForm.next(*pieces)).render(**printer._settings)
+        finally:
+            pretty_use_unicode(previous)
+    return "\n".join(f"  {row}" for row in drawn.splitlines())
 
 
 def render_text(case: Case, solution: Solution) -> tuple[str, ...]:
     """Returns the derivation as blocks of text: heading, steps, reactions."""
     blocks = [heading_of(case, solution)]
-    for title, equations in step_blocks(solution):
-        blocks.append("")
-        blocks.append(title)
-        blocks.extend(_indented(e) for e in equations)
-    blocks.append("")
-    blocks.append(REACTIONS_TITLE)
-    blocks.extend(_indented(e) for e in reaction_equations(case, solution))
+    for section in sections(case, solution):
+        blocks.extend(("", section.title))
+        if section.defines_omega:
+            blocks.append(OMEGA_LINE)
+        blocks.extend(_pretty(line) for line in section.lines)
     return tuple(blocks)
