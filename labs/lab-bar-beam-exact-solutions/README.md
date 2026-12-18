@@ -951,5 +951,5 @@ cannot delete them. `make clean` therefore empties `output/` from inside the
 container first, while the image still exists, and only then removes the
 images. If files are left that it cannot remove (for example after the
 images were deleted by hand), it says so in one line with the `sudo` command
-that removes them. Docker Desktop on macOS writes the files as your own
+that removes them; run `make clean` again afterwards. Docker Desktop on macOS writes the files as your own
 user, so there this never comes up.

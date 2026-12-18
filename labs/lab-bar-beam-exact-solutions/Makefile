@@ -91,6 +91,6 @@ empty-output:
 	fi
 	@find output -mindepth 1 ! -name .gitkeep -delete 2>/dev/null; \
 	if [ -n "$$(find output -mindepth 1 ! -name .gitkeep)" ]; then \
-		echo "output/ holds files this user cannot delete (written as root by the container); remove them with: sudo find output -mindepth 1 ! -name .gitkeep -delete"; \
+		echo "output/ holds files this user cannot delete (written as root by the container); remove them with: sudo find output -mindepth 1 ! -name .gitkeep -delete ; then run make clean again"; \
 		exit 1; \
 	fi
