@@ -1,0 +1,44 @@
+# Compose project name keeps this lab's containers and networks apart
+# from every other lab on the same machine.
+name: bar-beam-exact
+
+services:
+  # The lab itself: every step of the lecture runs here as one command.
+  lab:
+    # Started only on request, never by a plain `up`.
+    profiles: ["steps"]
+    build:
+      context: .
+      target: runtime
+    image: bar-beam-exact:local
+    # Never pull: the image exists only because `make up` built it.
+    pull_policy: never
+    # Pure computation: no network at all.
+    network_mode: none
+    environment:
+      # Quiet by default so a step prints only its reader text;
+      # LOG_LEVEL=info in the shell shows the JSON log of a step.
+      LOG_LEVEL: ${LOG_LEVEL:-critical}
+    volumes:
+      # Read-write: the one place figures and the answer key are written.
+      - ./output:/app/output
+
+  # The quality gate: every check must pass, in this order.
+  test:
+    profiles: ["steps"]
+    build:
+      context: .
+      # The dev stage carries ruff, mypy, deptry and pytest.
+      target: dev
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-warning}
+    # Fail fast: later checks run only if the earlier ones passed.
+    command:
+      - sh
+      - -c
+      - >-
+        uv run --no-sync ruff check src &&
+        uv run --no-sync ruff format --check src &&
+        uv run --no-sync mypy &&
+        uv run --no-sync deptry src &&
+        uv run --no-sync pytest
