@@ -30,13 +30,13 @@ def test_the_derivation_figures_are_catalogued() -> None:
 def test_the_figure_writes_and_every_text_stays_inside(
     name: str, draw: Callable[[], Figure], tmp_path: Path, log: Logger
 ) -> None:
-    # Property: the file is written (all maths parses) and no text runs off
-    # any edge of the figure.
+    # Property: the file is written (all maths parses) and no text of any
+    # axis runs off any edge of the figure.
     figure = draw()
     write_svg(figure, tmp_path / name, log=log)
     figure.draw_without_rendering()
     width, height = figure.bbox.width, figure.bbox.height
-    for text in figure.axes[0].texts:
+    for text in (t for axis in figure.axes for t in axis.texts):
         box = text.get_window_extent()
         assert box.x0 >= 0 and box.x1 <= width, text.get_text()
         assert box.y0 >= 0 and box.y1 <= height, text.get_text()

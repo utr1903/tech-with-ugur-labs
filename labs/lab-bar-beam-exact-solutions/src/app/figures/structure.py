@@ -1,19 +1,17 @@
-"""Figures: the member, its supports and its loads, as a structure is drawn.
+"""Figures: the member and its supports, as a structure is drawn.
 
-Used by the slices of the derivation and by every load case. A pin is
-a triangle, a roller a triangle on the line it rolls on, a clamp a
-hatched wall; a free end draws nothing.
+Used by every load case of the lecture. A pin is a triangle, a roller a
+triangle on the line it rolls on, a clamp a hatched wall; a free end
+draws nothing. The loads are drawn by `app.figures.loads`.
 """
 
 from __future__ import annotations
-
-from collections.abc import Sequence
 
 from matplotlib.axes import Axes
 from matplotlib.patches import Polygon, Rectangle
 
 from app.errors import FigureError
-from app.figures.parts import BLUE, INK, arrow, label
+from app.figures.parts import INK
 
 # Sizes of the support symbols, in drawing units.
 _TRIANGLE = 0.45
@@ -21,20 +19,15 @@ _WALL_WIDE = 0.25
 _WALL_HIGH = 1.4
 _HATCHES = 6
 
-# Unit steps for the four load directions, on the page.
-_STEPS = {"down": (0, -1), "up": (0, 1), "right": (1, 0), "left": (-1, 0)}
-_POINT_LENGTH = 1.2
 
+def member(
+    axis: Axes, x0: float, x1: float, y: float, *, depth: float, prefix: str = ""
+) -> None:
+    """Draws the member from x0 to x1 as a band of `depth` centred on y.
 
-def _step(direction: str) -> tuple[int, int]:
-    """Returns the unit step of `direction`, or fails on an unknown one."""
-    if direction not in _STEPS:
-        raise FigureError(f"unknown load direction {direction!r}")
-    return _STEPS[direction]
-
-
-def member(axis: Axes, x0: float, x1: float, y: float, *, depth: float) -> None:
-    """Draws the member from x0 to x1 as a band of `depth` centred on y."""
+    Every id this module writes starts with `prefix`, so a figure with
+    several members, supports or loads can tell them apart.
+    """
     axis.add_patch(
         Rectangle(
             (x0, y - depth / 2),
@@ -43,12 +36,12 @@ def member(axis: Axes, x0: float, x1: float, y: float, *, depth: float) -> None:
             facecolor="white",
             edgecolor=INK,
             linewidth=1.4,
-            gid="member",
+            gid=f"{prefix}member",
         )
     )
 
 
-def _wall(axis: Axes, x: float, y: float, side: str) -> None:
+def _wall(axis: Axes, x: float, y: float, side: str, prefix: str) -> None:
     """Draws a hatched wall touching x, on `side` of it, centred on y."""
     left = x - _WALL_WIDE if side == "left" else x
     bottom = y - _WALL_HIGH / 2
@@ -60,7 +53,7 @@ def _wall(axis: Axes, x: float, y: float, side: str) -> None:
             facecolor="white",
             edgecolor=INK,
             linewidth=1.2,
-            gid="wall",
+            gid=f"{prefix}wall",
         )
     )
     # Hatching drawn as lines, not a fill pattern, so the bytes never vary.
@@ -70,7 +63,7 @@ def _wall(axis: Axes, x: float, y: float, side: str) -> None:
         axis.plot([left, left + _WALL_WIDE], [y0, y0 + rise], color=INK, lw=0.8)
 
 
-def _triangle(axis: Axes, x: float, y: float) -> None:
+def _triangle(axis: Axes, x: float, y: float, prefix: str) -> None:
     """Draws a support triangle with its tip at (x, y)."""
     corners = [
         (x, y),
@@ -78,73 +71,46 @@ def _triangle(axis: Axes, x: float, y: float) -> None:
         (x + _TRIANGLE / 2, y - _TRIANGLE),
     ]
     axis.add_patch(
-        Polygon(corners, closed=True, facecolor="white", edgecolor=INK, gid="support")
+        Polygon(
+            corners,
+            closed=True,
+            facecolor="white",
+            edgecolor=INK,
+            gid=f"{prefix}support",
+        )
     )
 
 
-def support(axis: Axes, kind: str, x: float, y: float, *, side: str) -> None:
-    """Draws the support `kind` where the member meets it at (x, y).
+def support(
+    axis: Axes,
+    kind: str,
+    x: float,
+    y: float,
+    *,
+    side: str,
+    depth: float = 0.0,
+    prefix: str = "",
+) -> None:
+    """Draws the support `kind` at the end x of a member whose axis is at y.
 
-    `side` says which side of x a wall stands on; triangles hang below y.
+    A wall is centred on the axis and stands on `side` of x. A pin or a
+    roller hangs below the member: its tip touches the underside at
+    y - depth / 2, so it never paints over the member's lower edge
+    (depth 0 puts the tip on the axis itself).
     """
     if kind in ("fixed", "clamped"):
-        _wall(axis, x, y, side)
+        _wall(axis, x, y, side, prefix)
     elif kind in ("pinned", "roller"):
-        _triangle(axis, x, y)
+        underside = y - depth / 2
+        _triangle(axis, x, underside, prefix)
         if kind == "roller":
-            base = y - _TRIANGLE - 0.1
+            base = underside - _TRIANGLE - 0.1
             axis.plot(
                 [x - _TRIANGLE, x + _TRIANGLE],
                 [base, base],
                 color=INK,
                 lw=1.2,
-                gid="roller-line",
+                gid=f"{prefix}roller-line",
             )
     elif kind != "free":
         raise FigureError(f"unknown support {kind!r}")
-
-
-def distributed_load(
-    axis: Axes,
-    x0: float,
-    x1: float,
-    y: float,
-    heights: Sequence[float],
-    *,
-    direction: str,
-) -> None:
-    """Draws a distributed load as arrows evenly spaced from x0 to x1.
-
-    Down or up: each arrow ends on y and is as long as its height, so a
-    ramp is drawn by rising heights; a line joins the tails. Right or
-    left: arrows of that length lie along y.
-    """
-    dx, dy = _step(direction)
-    count = len(heights)
-    if count < 2:
-        raise FigureError(f"a distributed load needs two arrows, got {count}")
-    tails = []
-    for i, height in enumerate(heights):
-        x = x0 + (x1 - x0) * i / (count - 1)
-        tip = (x, y) if dy else (x + dx * height / 2, y)
-        tail = (tip[0] - dx * height, tip[1] - dy * height)
-        arrow(axis, tail, tip, gid=f"load-{i}", colour=BLUE, width=1.3)
-        tails.append(tail)
-    if dy:
-        axis.plot(*zip(*tails, strict=True), color=BLUE, lw=1.3, gid="load-line")
-
-
-def point_load(
-    axis: Axes,
-    x: float,
-    y: float,
-    text: str,
-    *,
-    direction: str,
-    gid: str = "point-load",
-) -> None:
-    """Draws a force arrow ending at (x, y) with `text` beyond its tail."""
-    dx, dy = _step(direction)
-    tail = (x - dx * _POINT_LENGTH, y - dy * _POINT_LENGTH)
-    arrow(axis, tail, (x, y), gid=gid, colour=BLUE)
-    label(axis, tail[0] - dx * 0.35, tail[1] - dy * 0.35, text, gid=f"{gid}-label")

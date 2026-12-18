@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from matplotlib.text import Text
 
-from app.figures.conftest import arrow_ends, text_position, turning
+from app.figures.conftest import LayoutCheck, arrow_ends, text_position, turning
 from app.figures.parts import (
     MATH_FONTS,
     TEXT_FONT,
@@ -60,3 +60,22 @@ def test_a_dimension_writes_its_text_between_the_ends() -> None:
     dimension(axis, (1, 1), (5, 1), r"$\mathrm{d}x$", gid="dx")
     x, _ = text_position(figure, "dx")
     assert x == pytest.approx(3)
+
+
+def test_the_layout_check_sees_lines_and_every_axis(check_layout: LayoutCheck) -> None:
+    # Property: a line on an edge, or a shape at the edge of a second
+    # panel, fails the layout check as a shape in the first panel would.
+    figure, axis = canvas(4, 8, 4)
+    label(axis, 4, 2, "$x$")
+    check_layout(figure)
+    axis.plot([0.0, 4.0], [2.0, 2.0])
+    with pytest.raises(AssertionError):
+        check_layout(figure)
+    figure, axis = canvas(4, 8, 4)
+    label(axis, 4, 2, "$x$")
+    lower = figure.add_axes((0.0, 0.0, 1.0, 0.5))
+    lower.set_xlim(0, 8)
+    lower.set_ylim(0, 2)
+    arrow(lower, (1, 0.05), (3, 0.05))
+    with pytest.raises(AssertionError):
+        check_layout(figure)

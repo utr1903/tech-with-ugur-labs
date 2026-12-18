@@ -55,6 +55,25 @@ def test_the_deflection_goes_down_the_page() -> None:
             assert tip[1] < tail[1] and tip[0] == pytest.approx(tail[0])
 
 
+@pytest.mark.parametrize("panel", ["eb", "t"])
+def test_the_drawn_tangent_touches_the_drawn_curve(panel: str) -> None:
+    # Property: the tangent line passes through the curve at the section
+    # and its slope is the curve's own there, -tan(w') on the page.
+    figure = draw_beam_kinematics()
+    curve = line_points(figure, f"deformed-{panel}")
+    start, end = line_points(figure, f"tangent-{panel}")
+    centre = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+    # The curve's neighbours either side of the section, by x.
+    left = max((p for p in curve if p[0] < centre[0] - 1e-9), key=lambda p: p[0])
+    right = min((p for p in curve if p[0] > centre[0] + 1e-9), key=lambda p: p[0])
+    slope = (right[1] - left[1]) / (right[0] - left[0])
+    # The chord of the 61-point polyline is off the true slope by ~0.2 %;
+    # a tangent drawn 1 degree wrong would be off by ~3.5 %.
+    assert slope == pytest.approx(-math.tan(math.radians(SLOPE_DEG)), rel=0.01)
+    on_curve = left[1] + slope * (centre[0] - left[0])
+    assert centre[1] == pytest.approx(on_curve, abs=1e-3)
+
+
 def test_the_euler_bernoulli_section_stays_normal_to_the_axis() -> None:
     # Property: phi = w', so the section is perpendicular to the tangent,
     # and its top tilts towards +x (u_x = -z phi with phi > 0).

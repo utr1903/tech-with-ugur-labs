@@ -15,7 +15,9 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
+from app.figures.loads import distributed_load
 from app.figures.parts import (
+    BLUE,
     INK,
     ORANGE,
     SLICE_FILL,
@@ -26,7 +28,6 @@ from app.figures.parts import (
     dimension,
     label,
 )
-from app.figures.structure import distributed_load
 
 WIDTH_INCHES = 7.0
 # The slice runs from x = 5 to x = 9 in drawing units in both figures.
@@ -69,7 +70,7 @@ def draw_bar_slice() -> Figure:
     arrow(axis, (_RIGHT, y), (_RIGHT + 2.0, y), gid="arrow-N-right", colour=ORANGE)
     label(axis, _RIGHT + 2.2, y, r"$N + \mathrm{d}N$", gid="N-right", ha="left")
     # q is positive along x; over the slice it adds up to q dx.
-    arrow(axis, (6.4, y - 0.3), (7.6, y - 0.3), gid="arrow-q", colour="#0072B2")
+    arrow(axis, (6.4, y - 0.3), (7.6, y - 0.3), gid="arrow-q", colour=BLUE)
     label(axis, 7.0, y + 0.3, r"$q\,\mathrm{d}x$", gid="q")
     dimension(axis, (_LEFT, 1.3), (_RIGHT, 1.3), r"$\mathrm{d}x$", gid="dx")
     # The axis and the displacement it measures, both positive to the right.

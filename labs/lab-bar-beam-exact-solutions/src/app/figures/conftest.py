@@ -12,6 +12,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch
 from matplotlib.path import Path
 from matplotlib.text import Text
+from matplotlib.transforms import Bbox
 
 type Point = tuple[float, float]
 type TextsById = Callable[[Figure], dict[str, str]]
@@ -41,16 +42,27 @@ def texts_by_id() -> TextsById:
 
 
 def _check_layout(figure: Figure) -> None:
-    """Asserts the figure fits a column, stays legible and keeps its margins."""
+    """Asserts the figure fits a column, stays legible and keeps its margins.
+
+    Every shape and every line of every axis keeps MARGIN from that
+    axis's edges.
+    """
     assert figure.get_figwidth() <= MAX_WIDTH_INCHES
     sizes = [float(t.get_fontsize()) for t in figure.findobj(Text) if t.get_text()]
     assert min(sizes) >= MIN_FONT_POINTS
-    axis = figure.axes[0]
-    (x0, x1), (y0, y1) = axis.get_xlim(), axis.get_ylim()
-    for patch in axis.patches:
-        box = patch.get_path().get_extents(patch.get_patch_transform())
-        assert box.y0 >= y0 + MARGIN and box.y1 <= y1 - MARGIN, patch.get_gid()
-        assert box.x0 >= x0 + MARGIN and box.x1 <= x1 - MARGIN, patch.get_gid()
+    for axis in figure.axes:
+        (x0, x1), (y0, y1) = axis.get_xlim(), axis.get_ylim()
+        boxes = [
+            (p.get_gid(), p.get_path().get_extents(p.get_patch_transform()))
+            for p in axis.patches
+        ]
+        for line in axis.lines:
+            xy = np.asarray(line.get_xydata(), dtype=float)
+            boxes.append((line.get_gid(), Bbox.null()))
+            boxes[-1][1].update_from_data_xy(xy, ignore=True)
+        for gid, box in boxes:
+            assert box.y0 >= y0 + MARGIN and box.y1 <= y1 - MARGIN, gid
+            assert box.x0 >= x0 + MARGIN and box.x1 <= x1 - MARGIN, gid
 
 
 @pytest.fixture
