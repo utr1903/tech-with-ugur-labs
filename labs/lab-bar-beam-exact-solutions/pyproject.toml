@@ -1,0 +1,79 @@
+[project]
+name = "app"
+version = "0.0.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "matplotlib==3.11.2",
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "structlog==26.1.0",
+    "sympy==1.14.0",
+]
+
+[project.scripts]
+app = "app.__main__:main"
+
+[dependency-groups]
+dev = [
+    "deptry==0.25.1",
+    "mypy==2.3.1",
+    "pytest==9.1.1",
+    "ruff==0.16.6",
+]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/app", "src/answer_key"]
+
+[tool.ruff]
+line-length = 88
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RET", "ARG", "PTH", "ANN", "TRY", "LOG", "G", "C90"]
+ignore = ["TRY003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "answer_key"]
+
+# The answer key is generated code, checked byte for byte by `make key`:
+# long lines and parameter names such as kGA are what the generator writes.
+[tool.ruff.lint.per-file-ignores]
+"src/answer_key/*" = ["E501", "N803"]
+
+[tool.ruff.format]
+exclude = ["src/answer_key/*"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+# SymPy ships no py.typed marker, so mypy cannot read its types.
+[[tool.mypy.overrides]]
+module = ["sympy.*"]
+ignore_missing_imports = true
+
+# SciPy ships no py.typed marker either.
+[[tool.mypy.overrides]]
+module = ["scipy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+python_files = ["*_test.py"]
+testpaths = ["src"]
+addopts = "--import-mode=importlib"
+
+[tool.deptry]
+known_first_party = ["app", "answer_key"]
+extend_exclude = [".*_test\\.py", ".*conftest\\.py"]
+
+# Pinned for the figures and numeric checks that modules added later
+# import; until they exist deptry would flag them as unused.
+[tool.deptry.per_rule_ignores]
+DEP002 = ["matplotlib", "numpy", "scipy"]
