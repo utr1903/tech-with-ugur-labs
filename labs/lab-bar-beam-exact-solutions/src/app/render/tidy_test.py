@@ -30,3 +30,9 @@ def test_tidy_leaves_a_logarithm_alone() -> None:
     # Property: an expression that is not rational in x is returned unchanged.
     expr = -(P * L / (EA0 * ALPHA)) * sp.log(1 - ALPHA * X / L)
     assert tidy(expr) == expr
+
+
+def test_tidy_leaves_a_non_polynomial_constant_alone() -> None:
+    # Property: sqrt(L) x cannot be factored as a polynomial and is returned as is.
+    expr = sp.sqrt(L) * X / EI
+    assert tidy(expr) == expr

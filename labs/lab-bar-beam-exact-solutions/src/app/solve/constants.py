@@ -47,7 +47,12 @@ def solve_constants(
     which is what an under- or over-supported member produces.
     """
     equations = boundary_equations(fields, conditions)
-    solutions = sp.solve(list(equations), list(unknowns), dict=True)
+    try:
+        solutions = sp.solve(list(equations), list(unknowns), dict=True)
+    except Exception as err:
+        raise SolveError(
+            f"SymPy could not solve for the constants {list(unknowns)}: {err}"
+        ) from err
     if len(solutions) != 1 or set(solutions[0]) != set(unknowns):
         raise SolveError(
             f"{len(conditions)} conditions ({_describe(conditions)}) do not "
@@ -68,6 +73,8 @@ def substituted(
     result = {}
     for name, expr in fields.items():
         filled = expr.subs(constants)
+        if filled.has(sp.I):
+            raise SolveError(f"the field {name} contains an imaginary unit")
         result[name] = (
             filled if filled.has(sp.SingularityFunction) else sp.simplify(filled)
         )

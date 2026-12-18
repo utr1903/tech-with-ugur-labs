@@ -15,7 +15,7 @@ from app.logging_setup import Logger
 from app.solve.constants import boundary_equations, solve_constants, substituted
 from app.solve.integrate import antiderivative
 from app.solve.model import Condition, Solution, Step
-from app.symbols import CONSTANTS, EI, KGA, MF, PHI, VF, W, X
+from app.symbols import CONSTANTS, EI, GAMMA, KGA, MF, PHI, VF, W, X
 
 _THEORIES = ("euler-bernoulli", "timoshenko")
 _FIELD_SYMBOLS = {"w": W, "phi": PHI, "M": MF, "V": VF}
@@ -55,6 +55,12 @@ def solve_beam(
         boundary = boundary_equations(raw, conditions)
         values = solve_constants(raw, conditions, CONSTANTS)
         fields = substituted(raw, values)
+        # gamma = V / kGA is a step of its own, only for Timoshenko
+        strain = (
+            (Step("Write the shear strain", (sp.Eq(GAMMA, VF / KGA),)),)
+            if theory == "timoshenko"
+            else ()
+        )
         steps = (
             Step(
                 "Write the equilibrium with the load", (sp.Eq(sp.diff(VF, X), -load),)
@@ -68,6 +74,7 @@ def solve_beam(
                 "Integrate the bending moment to the rotation",
                 (_equation("phi", raw["phi"]),),
             ),
+            *strain,
             Step(
                 "Integrate the rotation to the deflection", (_equation("w", raw["w"]),)
             ),

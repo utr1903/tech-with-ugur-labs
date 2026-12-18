@@ -42,3 +42,16 @@ def test_condition_on_a_missing_field_is_refused() -> None:
     # Property: a condition on a field the theory lacks raises SolveError.
     with pytest.raises(SolveError, match="phi"):
         solve_constants({"u": C1}, (Condition("phi", sp.S.Zero, sp.S.Zero),), (C1,))
+
+
+def test_a_solver_failure_becomes_a_solve_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Property: an exception raised inside sp.solve is re-raised as SolveError.
+    def broken(*_args: object, **_kwargs: object) -> None:
+        raise NotImplementedError("no solver")
+
+    monkeypatch.setattr(sp, "solve", broken)
+    with pytest.raises(SolveError, match="no solver") as info:
+        solve_constants({"u": C1}, (Condition("u", sp.S.Zero, sp.S.Zero),), (C1,))
+    assert isinstance(info.value.__cause__, NotImplementedError)

@@ -34,6 +34,9 @@ Z = Symbol("z")
 # Integration constants C_1 .. C_4
 CONSTANTS = symbols("C_1:5")
 
+# Shear strain gamma of the Timoshenko beam, gamma = V / kappa G A
+GAMMA = Symbol("gamma")
+
 # Unknown fields: axial displacement u, deflection w, rotation phi
 U = Function("u")(X)
 W = Function("w")(X)

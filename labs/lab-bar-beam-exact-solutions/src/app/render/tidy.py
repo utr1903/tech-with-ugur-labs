@@ -27,10 +27,14 @@ def _oriented(poly: sp.Expr) -> sp.Expr:
 def tidy(expr: sp.Expr) -> sp.Expr:
     """Rewrites a rational expression as numerator over denominator, oriented.
 
-    Expressions that are not rational in x (a logarithm, for example)
-    are returned unchanged.
+    Expressions that are not rational in x (a logarithm, for example), or
+    that cannot be factored, are returned unchanged.
     """
     if not expr.is_rational_function(X):
         return expr
     numerator, denominator = sp.fraction(sp.together(expr))
-    return _oriented(numerator) / _oriented(denominator)
+    try:
+        return _oriented(numerator) / _oriented(denominator)
+    except sp.PolificationFailed:
+        # a constant such as sqrt(L) cannot be factored as a polynomial
+        return expr

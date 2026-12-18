@@ -82,3 +82,11 @@ def test_modulus_is_positive_and_depth_is_free_of_assumptions() -> None:
     assert E.is_positive is True
     assert Z.is_positive is None
     assert Z.is_negative is None
+
+
+def test_gamma_is_the_shear_strain_symbol() -> None:
+    # Property: gamma is a plain symbol named gamma, distinct from alpha.
+    from app.symbols import ALPHA, GAMMA
+
+    assert GAMMA.name == "gamma"
+    assert GAMMA != ALPHA
