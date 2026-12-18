@@ -11,9 +11,13 @@ from typing import cast
 
 import structlog
 
+from app.errors import SettingsError
+
 type Logger = structlog.typing.FilteringBoundLogger
 
 _DEFAULT_LEVEL = "info"
+# The levels named to a reader who picks one that does not exist.
+_LEVELS = ("critical", "error", "warning", "info", "debug")
 
 
 def get_logger(**initial_values: object) -> Logger:
@@ -28,10 +32,14 @@ def get_logger(**initial_values: object) -> Logger:
 
 def configure_logging(*, app_name: str) -> Logger:
     """Installs the JSON log format and returns the app's root logger."""
-    # LOG_LEVEL picks how chatty the log is; unknown names fail loudly.
-    level = logging.getLevelNamesMapping()[
-        os.environ.get("LOG_LEVEL", _DEFAULT_LEVEL).upper()
-    ]
+    # LOG_LEVEL picks how chatty the log is; an unknown name is refused
+    # with the valid ones, before anything else runs.
+    name = os.environ.get("LOG_LEVEL", _DEFAULT_LEVEL)
+    level = logging.getLevelNamesMapping().get(name.upper())
+    if level is None:
+        raise SettingsError(
+            f"LOG_LEVEL is {name!r}; valid levels: {', '.join(_LEVELS)}"
+        )
     structlog.configure(
         processors=[
             structlog.processors.add_log_level,

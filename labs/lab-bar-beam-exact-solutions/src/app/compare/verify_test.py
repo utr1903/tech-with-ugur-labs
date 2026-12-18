@@ -48,3 +48,19 @@ def test_unexpected_agreement_raises() -> None:
         ensure_comparison(
             _RATIOS, _REACTIONS, {**_AGREEMENT, "beam-propped-uniform": True}
         )
+
+
+def test_a_slender_propped_reaction_far_from_three_eighths_raises() -> None:
+    # Property: at the slenderest row R_L / (q L) must be within 1e-3 of 3/8.
+    far = (ReactionRow(10, 0.38, 0.38), ReactionRow(100, 0.38, 0.38))
+    with pytest.raises(CheckError, match="3/8"):
+        ensure_comparison(_RATIOS, far, _AGREEMENT)
+
+
+@pytest.mark.parametrize("empty", ["ratios", "reactions"])
+def test_an_empty_table_raises_a_check_error(empty: str) -> None:
+    # Property: a table with no rows is a CheckError naming it, not a ValueError.
+    ratios = () if empty == "ratios" else _RATIOS
+    reactions = () if empty == "reactions" else _REACTIONS
+    with pytest.raises(CheckError, match="no rows"):
+        ensure_comparison(ratios, reactions, _AGREEMENT)

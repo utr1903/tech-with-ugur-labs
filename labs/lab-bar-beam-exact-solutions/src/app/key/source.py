@@ -38,6 +38,14 @@ V jumps at the point load and the function returns the right-hand value for
 x at or beyond it, so a caller whose coordinate differs from the load point
 by rounding gets the other branch: evaluate V away from the load point."""
 
+# What a parameter may be, for the parameters that are not simply positive.
+RANGE_NOTES = {
+    "alpha": """\
+alpha is the taper, EA(x) = EA0 (1 - alpha x / L), valid for 0 < alpha < 1:
+alpha = 0 (no taper) divides by zero in u, whose limit there is the uniform
+bar's P x / EA0, and alpha = 1 leaves no area at x = L.""",
+}
+
 REGISTRY_HEADER = '''\
 """Exact solutions of the lab's {count} load cases. {mark}
 
@@ -117,6 +125,9 @@ def module_source(case: Case, solution: Solution) -> str:
     ]
     if "V" in sources and solution.fields["V"].has(*JUMPING):
         docstring += ["", JUMP_NOTE]
+    for name in parameters:
+        if name in RANGE_NOTES:
+            docstring += ["", RANGE_NOTES[name]]
     lines = [
         '"""' + "\n".join(docstring) + '\n"""',
         "",

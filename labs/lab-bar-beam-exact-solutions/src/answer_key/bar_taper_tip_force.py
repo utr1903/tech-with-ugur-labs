@@ -5,6 +5,10 @@ Needs only the standard library.
 
 x runs from the left end, 0 <= x <= L; u is positive along x and N is positive
 in tension. N = EA(x) u'.
+
+alpha is the taper, EA(x) = EA0 (1 - alpha x / L), valid for 0 < alpha < 1:
+alpha = 0 (no taper) divides by zero in u, whose limit there is the uniform
+bar's P x / EA0, and alpha = 1 leaves no area at x = L.
 """
 
 from __future__ import annotations

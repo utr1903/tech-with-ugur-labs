@@ -42,6 +42,17 @@ def test_every_module_compiles_and_the_midspan_one_says_which_side(
     compile(registry_source(solved), "registry", "exec")
 
 
+def test_only_the_taper_states_its_range_and_alpha_zero_is_excluded(
+    solved: Solved,
+) -> None:
+    # Property: the tapered bar's module says 0 < alpha < 1, since its u divides
+    # by alpha; no other module mentions alpha.
+    for case, solution in solved:
+        text = module_source(case, solution)
+        assert ("0 < alpha < 1" in text) == (case.name == "bar-taper-tip-force")
+        assert "0 <= alpha" not in text
+
+
 def test_writing_twice_gives_identical_bytes(
     tmp_path: Path, solved: Solved, log: Logger
 ) -> None:

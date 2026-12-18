@@ -13,9 +13,10 @@ from dataclasses import dataclass, replace
 import sympy as sp
 
 from app.cases.catalogue import case_named, solve_case
+from app.errors import CheckError, LabError
 from app.logging_setup import Logger
 from app.reference.section import REFERENCE, Section, numbers
-from app.symbols import L, X
+from app.symbols import L, Q, X
 
 # Slenderness L/h of the sweep, from stocky to slender.
 SWEEP: tuple[float, ...] = (1, 2, 3, 5, 10, 20, 50, 100)
@@ -59,9 +60,8 @@ def omega(section: Section) -> float:
     return section.bending_stiffness / (section.shear_stiffness * section.length**2)
 
 
-def ratio_rows(*, log: Logger) -> tuple[RatioRow, ...]:
+def _ratio_rows(log: Logger) -> tuple[RatioRow, ...]:
     """Solves the tip-force cantilever in both theories and divides w(L)."""
-    log.info("Comparing the tip deflections...", sweep=len(SWEEP))
     case = case_named(_TIP_FORCE)
     euler = solve_case(case, "euler-bernoulli", log=log).fields["w"].subs(X, L)
     timoshenko = solve_case(case, "timoshenko", log=log).fields["w"].subs(X, L)
@@ -78,28 +78,58 @@ def ratio_rows(*, log: Logger) -> tuple[RatioRow, ...]:
                 ),
             )
         )
-    log.info("Comparing the tip deflections succeeded.", rows=len(rows))
     return tuple(rows)
 
 
-def propped_reaction_rows(*, log: Logger) -> tuple[ReactionRow, ...]:
+def _reaction_rows(log: Logger) -> tuple[ReactionRow, ...]:
     """R_L / (q L) of the propped beam, from V(L) and from the formula."""
-    log.info("Comparing the propped reactions...", sweep=len(SWEEP))
     case = case_named(_PROPPED)
     shear: sp.Expr = solve_case(case, "timoshenko", log=log).fields["V"]
     rows = []
     for s in SWEEP:
         section = section_at(s)
         values = numbers(case, section)
-        load = values[sp.Symbol("q", positive=True)] * section.length
+        load = values[Q] * section.length
         w = omega(section)
         rows.append(
             ReactionRow(
                 slenderness=s,
                 # R_L = -V(L)
                 solved=float(-shear.subs(X, L).subs(values)) / load,
+                # R_L / (q L) = 3/8 (1 + 4 Omega) / (1 + 3 Omega)
                 by_formula=0.375 * (1 + 4 * w) / (1 + 3 * w),
             )
         )
-    log.info("Comparing the propped reactions succeeded.", rows=len(rows))
     return tuple(rows)
+
+
+def ratio_rows(*, log: Logger) -> tuple[RatioRow, ...]:
+    """w_T(L) / w_EB(L) of the tip-force cantilever over the sweep."""
+    try:
+        log.info("Comparing the tip deflections...", sweep=len(SWEEP))
+        rows = _ratio_rows(log)
+    except LabError:
+        log.exception("Comparing the tip deflections failed.", sweep=len(SWEEP))
+        raise
+    except Exception as err:
+        log.exception("Comparing the tip deflections failed.", sweep=len(SWEEP))
+        raise CheckError(f"cannot compare the tip deflections: {err}") from err
+    else:
+        log.info("Comparing the tip deflections succeeded.", rows=len(rows))
+        return rows
+
+
+def propped_reaction_rows(*, log: Logger) -> tuple[ReactionRow, ...]:
+    """R_L / (q L) of the propped beam over the sweep."""
+    try:
+        log.info("Comparing the propped reactions...", sweep=len(SWEEP))
+        rows = _reaction_rows(log)
+    except LabError:
+        log.exception("Comparing the propped reactions failed.", sweep=len(SWEEP))
+        raise
+    except Exception as err:
+        log.exception("Comparing the propped reactions failed.", sweep=len(SWEEP))
+        raise CheckError(f"cannot compare the propped reactions: {err}") from err
+    else:
+        log.info("Comparing the propped reactions succeeded.", rows=len(rows))
+        return rows

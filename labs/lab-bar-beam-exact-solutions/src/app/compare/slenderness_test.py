@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-import pytest
+from collections.abc import Callable
 
+import pytest
+from structlog.testing import capture_logs
+
+from app.compare import slenderness
 from app.compare.slenderness import (
     SWEEP,
     closed_form_ratio,
@@ -12,7 +16,8 @@ from app.compare.slenderness import (
     ratio_rows,
     section_at,
 )
-from app.logging_setup import Logger
+from app.errors import CheckError
+from app.logging_setup import Logger, get_logger
 from app.reference.section import REFERENCE
 
 
@@ -69,3 +74,20 @@ def test_propped_reaction_matches_the_formula_and_tends_to_three_eighths(
         assert row.solved == pytest.approx(row.by_formula, rel=1e-12)
     assert rows[-1].solved == pytest.approx(0.375, abs=1e-3)
     assert rows[0].solved > rows[-1].solved
+
+
+def _broken(*_args: object, **_kwargs: object) -> None:
+    """Stands in for a solver that fails for a reason the lab did not foresee."""
+    raise ZeroDivisionError("boom")
+
+
+@pytest.mark.parametrize("rows", [ratio_rows, propped_reaction_rows])
+def test_a_failure_is_logged_once_and_raised_as_a_check_error(
+    monkeypatch: pytest.MonkeyPatch, rows: Callable[..., object]
+) -> None:
+    # Property: an unforeseen failure gives one error line and a CheckError.
+    monkeypatch.setattr(slenderness, "solve_case", _broken)
+    with capture_logs() as logs, pytest.raises(CheckError, match="boom"):
+        rows(log=get_logger())
+    failed = [entry for entry in logs if entry["log_level"] == "error"]
+    assert [entry["event"].endswith("failed.") for entry in failed] == [True]

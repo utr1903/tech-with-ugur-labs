@@ -1,9 +1,10 @@
-"""Lecture step 6, check 3: compare with SciPy's boundary-value solver.
+"""Lecture step 6, the solve_bvp check: compare with SciPy's boundary-value solver.
 
 `solve_bvp` integrates the first-order system of the case numerically,
 knowing nothing of the exact solution. Each field of the exact solution,
 with the reference numbers put in, must agree with it to a relative
-difference below 1e-6 on 201 points per span.
+difference below 1e-6 on 201 points per span (the midspan force has
+two spans, its halves).
 """
 
 from __future__ import annotations
@@ -46,26 +47,13 @@ def _relative(found: Vec, exact: Vec) -> float:
     return difference / scale if scale > 0 else difference
 
 
-def check_bvp(case: Case, solution: Solution, *, log: Logger) -> tuple[CheckLine, ...]:
-    """One line per field: its largest relative difference from solve_bvp."""
-    system = build_system(case, solution.theory, REFERENCE)
-    values = numbers(case, REFERENCE)
-    n = len(system.fields)
-    mesh: Vec = np.linspace(0.0, 1.0, _START_NODES)
-    guess: Vec = np.zeros((n * len(system.spans), _START_NODES))
-    log.info("Running solve_bvp...", case=case.name, theory=solution.theory)
-    result = solve_bvp(
-        system.fun, system.bc, mesh, guess, tol=_TOLERANCE, max_nodes=_MAX_NODES
-    )
-    if result.status != 0:
-        log.error("solve_bvp failed.", case=case.name, status=int(result.status))
-        raise CheckError(
-            f"solve_bvp did not converge for {case.name}: {result.message}"
-        )
+def _lines(
+    system: System, solution: Solution, values: dict[sp.Symbol, float], found: Vec
+) -> tuple[CheckLine, ...]:
+    """One line per field: its largest relative difference on every span."""
     s = span_grid(_POINTS)
-    found = result.sol(s)
     exact = exact_states(system, solution, values, s)
-    log.info("solve_bvp succeeded.", case=case.name, nodes=int(result.x.size))
+    n = len(system.fields)
     lines = []
     for index, name in enumerate(system.fields):
         # the same field on every span, stacked end to end
@@ -74,10 +62,50 @@ def check_bvp(case: Case, solution: Solution, *, log: Logger) -> tuple[CheckLine
         lines.append(
             CheckLine(
                 check="solve_bvp",
-                detail=f"{name}, largest relative difference over {_POINTS} points",
+                detail=(
+                    f"{name}, largest relative difference over {_POINTS} points "
+                    "per span"
+                ),
                 value=f"{difference:.1e} (limit {LIMIT:.0e})",
                 passed=difference < LIMIT,
                 measure=difference,
             )
         )
     return tuple(lines)
+
+
+def check_bvp(case: Case, solution: Solution, *, log: Logger) -> tuple[CheckLine, ...]:
+    """One line per field: its largest relative difference from solve_bvp."""
+    system = build_system(case, solution.theory, REFERENCE)
+    values = numbers(case, REFERENCE)
+    mesh: Vec = np.linspace(0.0, 1.0, _START_NODES)
+    guess: Vec = np.zeros((len(system.fields) * len(system.spans), _START_NODES))
+    try:
+        log.info("Running solve_bvp...", case=case.name, theory=solution.theory)
+        result = solve_bvp(
+            system.fun, system.bc, mesh, guess, tol=_TOLERANCE, max_nodes=_MAX_NODES
+        )
+        lines = _lines(system, solution, values, result.sol(span_grid(_POINTS)))
+    except Exception as err:
+        log.exception(
+            "Running solve_bvp failed.", case=case.name, theory=solution.theory
+        )
+        raise CheckError(f"solve_bvp could not run for {case.name}: {err}") from err
+    else:
+        if result.status != 0:
+            log.error(
+                "Running solve_bvp failed.",
+                case=case.name,
+                theory=solution.theory,
+                status=int(result.status),
+            )
+            raise CheckError(
+                f"solve_bvp did not converge for {case.name}: {result.message}"
+            )
+        log.info(
+            "Running solve_bvp succeeded.",
+            case=case.name,
+            theory=solution.theory,
+            nodes=int(result.x.size),
+        )
+        return lines

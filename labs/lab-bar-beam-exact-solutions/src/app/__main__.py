@@ -9,7 +9,7 @@ import argparse
 import sys
 
 from app.commands import cases, check, compare, derive, figures, key, tour
-from app.errors import LabError
+from app.errors import LabError, SettingsError
 from app.logging_setup import configure_logging, install_global_error_handlers
 from app.output import write_line
 from app.settings import load_settings
@@ -22,8 +22,14 @@ COMMAND_MODULES = (cases, derive, check, compare, figures, key, tour)
 
 def main() -> int:
     """Parses argv, runs the chosen command and maps failure to an exit code."""
-    # Logging is configured once, before anything can fail.
-    log = configure_logging(app_name=APP_NAME)
+    # Logging is configured once, before anything else can fail. A level
+    # it cannot use is the one failure with no log to write to, so the
+    # reader gets the one plain line alone.
+    try:
+        log = configure_logging(app_name=APP_NAME)
+    except SettingsError as err:
+        write_line(f"The lab cannot start: {err}")
+        return 1
     install_global_error_handlers(log)
 
     # One sub-command per lecture step.

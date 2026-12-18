@@ -6,12 +6,15 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+from structlog.testing import capture_logs
 
 from app.cases.catalogue import all_solutions, case_named, solve_case
 from app.cases.model import Case
+from app.checks import bvp
 from app.checks.bvp import check_bvp, exact_states
 from app.checks.bvp_systems import System, Vec, build_system, span_grid
 from app.checks.model import CheckLine
+from app.errors import CheckError
 from app.logging_setup import Logger, get_logger
 from app.reference.section import REFERENCE, numbers
 from app.solve.model import Solution
@@ -46,6 +49,7 @@ def test_every_solution_agrees_with_solve_bvp(
         assert line.passed, line
         assert float(line.value.split()[0]) < 1e-6
         assert line.value.endswith("(limit 1e-06)")
+        assert line.detail.endswith("over 201 points per span")
 
 
 def test_one_line_per_field(lines: dict[str, tuple[CheckLine, ...]]) -> None:
@@ -115,3 +119,20 @@ def test_a_wrong_solution_fails(log: Logger) -> None:
     by_field = {line.detail.split(",")[0]: line for line in result}
     assert not by_field["w"].passed
     assert by_field["phi"].passed
+
+
+def _broken(*_args: object, **_kwargs: object) -> None:
+    """Stands in for a solver that fails for a reason the lab did not foresee."""
+    raise ValueError("boom")
+
+
+def test_a_solver_failure_is_logged_once_and_raised_as_a_check_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Property: a failure inside solve_bvp gives one error line and a CheckError.
+    case, solution = _PAIRS[0]
+    monkeypatch.setattr(bvp, "solve_bvp", _broken)
+    with capture_logs() as logs, pytest.raises(CheckError, match="boom"):
+        check_bvp(case, solution, log=get_logger())
+    failed = [entry for entry in logs if entry["log_level"] == "error"]
+    assert [entry["event"] for entry in failed] == ["Running solve_bvp failed."]
