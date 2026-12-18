@@ -16,11 +16,6 @@ cd "$(dirname "$0")/.."
   exit 1
 }
 
-# Why: a file left by an earlier run must not satisfy a check below.
-# The path is relative to the lab folder entered above, so nothing
-# outside output/ can be touched.
-find output -mindepth 1 ! -name .gitkeep -delete
-
 # Where the run is, so a failure can name it.
 CURRENT_STEP="-"
 DERIVATIONS=0
@@ -44,7 +39,7 @@ finish() {
     echo "E2E_KEEP=1: leaving the lab in place."
   else
     # Why: a cleanup that fails must not pass for a clean finish.
-    if ! make clean >/dev/null 2>&1; then
+    if ! make clean </dev/null >/dev/null 2>&1; then
       echo "Cleanup failed; run \`make clean\` yourself."
       status=1
     fi
@@ -60,15 +55,25 @@ fail() {
 }
 
 # Runs one make target and remembers it, so a failure names the step.
+# Why: stdin comes from /dev/null so no Compose run can wait on, or
+# swallow, the terminal's input.
 run_step() {
   CURRENT_STEP="make $*"
-  make "$@"
+  make "$@" </dev/null
 }
 
 # Why: the same checks as the quality gate must pass before anything
 # runs, so a broken build is caught first.
 run_step test
 run_step up
+
+# Why: a file left by an earlier run must not satisfy a check below.
+# Nothing before this point reads or writes output/, and `make up` has
+# just built the image, so the container can empty the folder even when
+# an earlier run on a Linux engine left files there that belong to root.
+CURRENT_STEP="empty output/"
+make -s empty-output </dev/null
+
 run_step check
 run_step compare
 
@@ -155,6 +160,6 @@ for (case, theory), solution in answer_key.SOLUTIONS.items():
         assert math.isfinite(value), (case, theory, field, value)
 assert "numpy" not in sys.modules, "numpy was imported"
 print(len(answer_key.SOLUTIONS), "solutions evaluated at x = L/2")
-' || fail "The answer key does not import and evaluate without SymPy."
+' </dev/null || fail "The answer key does not import and evaluate without SymPy."
 echo "The answer key imports with SymPy blocked."
 CURRENT_STEP="-"
