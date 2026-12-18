@@ -72,8 +72,3 @@ addopts = "--import-mode=importlib"
 [tool.deptry]
 known_first_party = ["app", "answer_key"]
 extend_exclude = [".*_test\\.py", ".*conftest\\.py"]
-
-# Pinned for the figures and numeric checks that modules added later
-# import; until they exist deptry would flag them as unused.
-[tool.deptry.per_rule_ignores]
-DEP002 = ["numpy", "scipy"]

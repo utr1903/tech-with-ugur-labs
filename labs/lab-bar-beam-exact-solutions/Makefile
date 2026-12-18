@@ -7,15 +7,17 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up cases derive test clean
+.PHONY: help up check-up cases derive check test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | grep -v '^help' | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
-# Why: builds the one image every step runs in. Run it once, first.
-up: ## Build the lab image
+# Why: builds the one image every step runs in, then shows every solution
+# at a glance so the first run already ends in results. Run it once, first.
+up: ## Build the lab image and take the tour of every solution
 	$(COMPOSE) build lab
+	$(COMPOSE) run --rm lab app tour
 
 # Why: without the image a step would die with a Docker message that
 # does not say what to do; this names the step instead.
@@ -33,6 +35,11 @@ cases: check-up ## List the load cases
 derive: check-up ## Print one derivation: make derive CASE=<name> [THEORY=...] [FORMAT=latex]
 	@test -n "$(CASE)" || { echo "Name a case: make derive CASE=beam-cantilever-tip-force (see make cases)"; exit 1; }
 	$(COMPOSE) run --rm lab app derive $(CASE) $(if $(THEORY),--theory $(THEORY)) $(if $(FORMAT),--format $(FORMAT))
+
+# Why: the independent checks of every solution (residuals, handbook,
+# statics, the stiff-shear limit, SciPy's solver, SymPy's Beam), counted.
+check: check-up ## Check every solution four ways
+	$(COMPOSE) run --rm lab app check
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
