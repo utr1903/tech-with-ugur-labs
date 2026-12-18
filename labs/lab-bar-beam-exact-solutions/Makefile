@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up cases test clean
+.PHONY: help up check-up cases derive test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -26,6 +26,13 @@ check-up:
 # Why: the list of load cases the lecture solves.
 cases: check-up ## List the load cases
 	$(COMPOSE) run --rm lab app cases
+
+# Why: one case, solved and printed step by step as you would write it
+# by hand. THEORY is passed only when set, so a bar keeps its own theory
+# and a beam defaults to euler-bernoulli; FORMAT=latex prints $$ blocks.
+derive: check-up ## Print one derivation: make derive CASE=<name> [THEORY=...] [FORMAT=latex]
+	@test -n "$(CASE)" || { echo "Name a case: make derive CASE=beam-cantilever-tip-force (see make cases)"; exit 1; }
+	$(COMPOSE) run --rm lab app derive $(CASE) $(if $(THEORY),--theory $(THEORY)) $(if $(FORMAT),--format $(FORMAT))
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
