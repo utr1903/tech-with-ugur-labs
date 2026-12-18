@@ -1,0 +1,105 @@
+"""Lecture step 7: the two beam theories over the slenderness L/h.
+
+The same cantilever and propped beam are evaluated at lengths L = s h,
+with the height h fixed, for s from 1 (a block) to 100 (a slender rod).
+The Timoshenko result is divided by the Euler-Bernoulli one; the shear
+flexibility Omega = EI / (kappa G A L^2) is what separates them.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+import sympy as sp
+
+from app.cases.catalogue import case_named, solve_case
+from app.logging_setup import Logger
+from app.reference.section import REFERENCE, Section, numbers
+from app.symbols import L, X
+
+# Slenderness L/h of the sweep, from stocky to slender.
+SWEEP: tuple[float, ...] = (1, 2, 3, 5, 10, 20, 50, 100)
+
+_TIP_FORCE = "beam-cantilever-tip-force"
+_PROPPED = "beam-propped-uniform"
+
+
+@dataclass(frozen=True)
+class RatioRow:
+    """The tip deflection ratio at one slenderness."""
+
+    slenderness: float  # L / h
+    solved: float  # w_T(L) / w_EB(L) from the two solutions
+    closed_form: float  # 1 + (1 + nu) / (2 kappa) (h / L)^2
+
+
+@dataclass(frozen=True)
+class ReactionRow:
+    """The propped beam's reaction at the roller at one slenderness."""
+
+    slenderness: float  # L / h
+    solved: float  # R_L / (q L) from the Timoshenko solution
+    by_formula: float  # 3/8 (1 + 4 Omega) / (1 + 3 Omega)
+
+
+def section_at(slenderness: float) -> Section:
+    """The reference section with length L = s h."""
+    return replace(REFERENCE, length=slenderness * REFERENCE.height)
+
+
+def closed_form_ratio(
+    slenderness: float, *, poisson: float, shear_factor: float
+) -> float:
+    """w_T(L) / w_EB(L) = 1 + (1 + nu) / (2 kappa) (h / L)^2."""
+    return 1 + (1 + poisson) / (2 * shear_factor) / slenderness**2
+
+
+def omega(section: Section) -> float:
+    """Omega = EI / (kappa G A L^2)."""
+    return section.bending_stiffness / (section.shear_stiffness * section.length**2)
+
+
+def ratio_rows(*, log: Logger) -> tuple[RatioRow, ...]:
+    """Solves the tip-force cantilever in both theories and divides w(L)."""
+    log.info("Comparing the tip deflections...", sweep=len(SWEEP))
+    case = case_named(_TIP_FORCE)
+    euler = solve_case(case, "euler-bernoulli", log=log).fields["w"].subs(X, L)
+    timoshenko = solve_case(case, "timoshenko", log=log).fields["w"].subs(X, L)
+    rows = []
+    for s in SWEEP:
+        section = section_at(s)
+        values = numbers(case, section)
+        rows.append(
+            RatioRow(
+                slenderness=s,
+                solved=float(timoshenko.subs(values) / euler.subs(values)),
+                closed_form=closed_form_ratio(
+                    s, poisson=section.poisson, shear_factor=section.shear_factor
+                ),
+            )
+        )
+    log.info("Comparing the tip deflections succeeded.", rows=len(rows))
+    return tuple(rows)
+
+
+def propped_reaction_rows(*, log: Logger) -> tuple[ReactionRow, ...]:
+    """R_L / (q L) of the propped beam, from V(L) and from the formula."""
+    log.info("Comparing the propped reactions...", sweep=len(SWEEP))
+    case = case_named(_PROPPED)
+    shear: sp.Expr = solve_case(case, "timoshenko", log=log).fields["V"]
+    rows = []
+    for s in SWEEP:
+        section = section_at(s)
+        values = numbers(case, section)
+        load = values[sp.Symbol("q", positive=True)] * section.length
+        w = omega(section)
+        rows.append(
+            ReactionRow(
+                slenderness=s,
+                # R_L = -V(L)
+                solved=float(-shear.subs(X, L).subs(values)) / load,
+                by_formula=0.375 * (1 + 4 * w) / (1 + 3 * w),
+            )
+        )
+    log.info("Comparing the propped reactions succeeded.", rows=len(rows))
+    return tuple(rows)

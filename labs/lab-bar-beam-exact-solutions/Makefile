@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up cases derive check test clean
+.PHONY: help up check-up cases derive check compare test clean
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -40,6 +40,11 @@ derive: check-up ## Print one derivation: make derive CASE=<name> [THEORY=...] [
 # statics, the stiff-shear limit, SciPy's solver, SymPy's Beam), counted.
 check: check-up ## Check every solution four ways
 	$(COMPOSE) run --rm lab app check
+
+# Why: shows when shear deformation matters (the Timoshenko-to-Euler-Bernoulli
+# ratio over the slenderness L/h) and which forces the theories share.
+compare: check-up ## Compare the two beam theories over the slenderness
+	$(COMPOSE) run --rm lab app compare
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
