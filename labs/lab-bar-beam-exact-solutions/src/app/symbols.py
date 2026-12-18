@@ -27,6 +27,10 @@ EA0 = Symbol("EA_0", positive=True)
 EI = Symbol("EI", positive=True)
 KGA = Symbol("κGA", positive=True)
 
+# Young's modulus E and the depth coordinate z (down, from the axis)
+E = Symbol("E", positive=True)
+Z = Symbol("z")
+
 # Integration constants C_1 .. C_4
 CONSTANTS = symbols("C_1:5")
 
@@ -34,6 +38,14 @@ CONSTANTS = symbols("C_1:5")
 U = Function("u")(X)
 W = Function("w")(X)
 PHI = Function("phi")(X)
+
+# Fields of the theory: normal force N, shear force V, bending moment M,
+# normal strain epsilon and normal stress sigma
+NF = Function("N")(X)
+VF = Function("V")(X)
+MF = Function("M")(X)
+EPS = Function("epsilon")(X)
+SIG = Function("sigma")(X)
 
 # How a symbol prints in LaTeX where the default would be wrong.
 LATEX_NAMES: dict[Symbol, str] = {

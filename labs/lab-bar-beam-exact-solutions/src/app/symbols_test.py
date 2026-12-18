@@ -11,17 +11,24 @@ from app.symbols import (
     EA,
     EA0,
     EI,
+    EPS,
     KEY_NAMES,
     KGA,
     LATEX_NAMES,
+    MF,
+    NF,
     PHI,
     Q0,
+    SIG,
+    VF,
+    E,
     L,
     P,
     Q,
     U,
     W,
     X,
+    Z,
 )
 
 _POSITIVE = (L, P, Q, Q0, ALPHA, EA, EA0, EI, KGA)
@@ -62,3 +69,15 @@ def test_key_names_match_the_answer_key_parameters() -> None:
     assert KEY_NAMES[EA0] == "EA0"
     assert KEY_NAMES[ALPHA] == "alpha"
     assert KEY_NAMES[EI] == "EI"
+
+
+def test_field_functions_depend_on_position() -> None:
+    # Property: N, V, M, epsilon and sigma are functions of x alone.
+    for function in (NF, VF, MF, EPS, SIG):
+        assert function.args == (X,)
+
+
+def test_modulus_and_depth_are_positive_and_distinct_from_position() -> None:
+    # Property: E is positive; z is a separate coordinate from x.
+    assert E.is_positive is True
+    assert Z is not X
