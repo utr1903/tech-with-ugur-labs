@@ -41,8 +41,15 @@ def sample(
     field: str,
     section: Section = REFERENCE,
     points: int = 101,
+    *,
+    jump_at: float | None = None,
 ) -> Curve:
-    """Samples one field of one exact solution at `points` evenly spaced x."""
+    """Samples one field of one exact solution at `points` evenly spaced x.
+
+    With `jump_at` (a point force's position, on the grid) the field is
+    sampled there twice: first just below it, the left-hand value, then
+    at it, the right-hand value, so a jump is drawn vertical.
+    """
     solution = SOLUTIONS.get((case, theory))
     if solution is None:
         raise FigureError(f"the answer key has no {theory!r} solution of {case!r}")
@@ -54,8 +61,18 @@ def sample(
     by_name = {KEY_NAMES[s]: v for s, v in numbers(case_named(case), section).items()}
     parameters = {name: by_name[name] for name in solution.parameters}
     length = section.length
-    xs = tuple(length * i / (points - 1) for i in range(points))
-    return Curve(xs=xs, ys=tuple(significant(function(x, **parameters)) for x in xs))
+    grid = [length * i / (points - 1) for i in range(points)]
+    if jump_at is not None and jump_at not in grid:
+        raise FigureError(f"the jump at x = {jump_at} is not on the sampling grid")
+    # (where x is drawn, where the field is evaluated)
+    places = [(x, x) for x in grid]
+    if jump_at is not None:
+        i = grid.index(jump_at)
+        places.insert(i, (jump_at, math.nextafter(jump_at, -math.inf)))
+    return Curve(
+        xs=tuple(x for x, _ in places),
+        ys=tuple(significant(function(at, **parameters)) for _, at in places),
+    )
 
 
 def largest(curves: Sequence[Curve]) -> float:

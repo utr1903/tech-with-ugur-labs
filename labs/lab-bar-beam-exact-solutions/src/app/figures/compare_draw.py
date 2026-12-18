@@ -79,8 +79,9 @@ def _cantilever(axis: Axes, slenderness: float) -> None:
     )
     _styled(tip_note)
     # z points down, so the deflection is drawn downward.
-    axis.set_xlim(0, 1.05)
-    axis.set_ylim(1.35, -0.05)
+    # A little room round the curves, so none touches the frame.
+    axis.set_xlim(-0.05, 1.05)
+    axis.set_ylim(1.35, -0.12)
     _ticks(axis, [0, 0.5, 1], [0, 0.5, 1])
     _styled(axis.set_title(f"$L/h = {slenderness:g}$"))
     _styled(axis.set_xlabel("$x/L$"))
@@ -150,7 +151,8 @@ def draw_ratio() -> Figure:
             gid=f"worked-{slenderness:g}",
         )
         _styled(worked)
-    axis.axhline(1.0, color=GREY, lw=0.8, ls=":")
+    # The slender limit, ratio 1, drawn inside the frame.
+    axis.plot([0.9, 115], [1.0, 1.0], color=GREY, lw=0.8, ls=":", gid="limit")
     axis.set_xlim(0.8, 130)
     axis.set_ylim(0.95, 1.85)
     _ticks(axis, [1, 2, 5, 10, 20, 50, 100], [1.0, 1.2, 1.4, 1.6, 1.8])

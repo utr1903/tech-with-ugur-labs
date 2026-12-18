@@ -6,6 +6,7 @@ import math
 
 import pytest
 
+from answer_key import bar_taper_tip_force
 from app.errors import FigureError
 from app.figures.curves import (
     Curve,
@@ -15,7 +16,7 @@ from app.figures.curves import (
     significant,
     spots,
 )
-from app.reference.section import POINT_LOAD, REFERENCE
+from app.reference.section import POINT_LOAD, REFERENCE, TAPER
 
 _EI = REFERENCE.bending_stiffness
 
@@ -38,11 +39,33 @@ def test_the_simple_beam_midspan_deflection_is_5_q_l4_over_384_ei() -> None:
 
 
 def test_values_are_rounded_to_nine_significant_digits() -> None:
-    # Property: every sampled value prints back unchanged at 9 digits.
+    # Property: each sampled value is the key's value rounded to 9 digits,
+    # and the rounding changes the values (so dropping it would fail).
     assert significant(1.23456789123) == 1.23456789
     assert significant(-0.000123456789123) == -0.000123456789
     curve = sample("bar-taper-tip-force", "bar", "u")
-    assert all(float(f"{y:.9g}") == y for y in curve.ys)
+    raw = [
+        bar_taper_tip_force.u(
+            x,
+            alpha=TAPER,
+            EA0=REFERENCE.axial_stiffness,
+            L=REFERENCE.length,
+            P=POINT_LOAD,
+        )
+        for x in curve.xs
+    ]
+    assert list(curve.ys) == [significant(u) for u in raw]
+    assert sum(y != u for y, u in zip(curve.ys, raw, strict=True)) > 50
+
+
+def test_a_jump_is_sampled_from_both_sides_at_one_x() -> None:
+    # Property: at the load point x = L/2 the shear force is sampled twice,
+    # the left-hand value (just below L/2) and then the right-hand one.
+    curve = sample("beam-simple-midspan-force", "euler-bernoulli", "V", jump_at=0.5)
+    assert len(curve.xs) == 102
+    i = curve.xs.index(0.5)
+    assert curve.xs[i + 1] == 0.5
+    assert curve.ys[i] == POINT_LOAD / 2 and curve.ys[i + 1] == -POINT_LOAD / 2
 
 
 def test_an_unknown_solution_fails_with_a_figure_error() -> None:

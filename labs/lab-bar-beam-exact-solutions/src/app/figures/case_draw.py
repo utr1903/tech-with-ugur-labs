@@ -1,10 +1,12 @@
 """Lecture steps 5 and 7: one load case in three panels, from its exact solution.
 
 Top, the structure with its supports and load. Middle, the internal
-forces: N for a bar; V and M for a beam, V positive up the page and M
-positive down, on the side of the fibre it stretches (z points down,
-so a sagging M is drawn below the line). Bottom, the deformed shape:
-a bar's u, positive along +x and drawn up; a beam's w in both theories,
+forces: N for a bar; V and M for a beam. Positive values of V are
+drawn up the page and positive values of M down, on the side of the
+fibre M stretches (z points down, so a sagging M is drawn below the
+line); where a value is drawn says nothing about which way the force
+on a face points. Bottom, the deformed shape: a bar's u, positive
+along +x, its positive values drawn up; a beam's w in both theories,
 drawn downward along z, to scale in x and magnified in w. Every curve
 is sampled from the answer key with the reference section.
 """
@@ -17,7 +19,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from app.cases.model import Case
-from app.figures.case_structure import draw_structure
+from app.figures.case_structure import draw_structure, load_kind
 from app.figures.curves import Curve, largest, magnification, sample
 from app.figures.diagrams import LINE, Scale, Series, draw_series, extent, write_values
 from app.figures.layout import SPAN, Limits, panels, stack
@@ -40,8 +42,12 @@ def _heading(axis: Axes, y: float, text: str, gid: str) -> None:
 
 def _theories(case: Case, field: str) -> list[Series]:
     """Both theories' curves of a beam field, or one if they are the same."""
+    # A force at midspan makes V jump there; sample both sides of it.
+    jump = field == "V" and load_kind(case) == "midspan"
+    at = REFERENCE.length / 2 if jump else None
     curves = [
-        sample(case.name, theory, field, points=POINTS) for _, theory, _, _ in THEORIES
+        sample(case.name, theory, field, points=POINTS, jump_at=at)
+        for _, theory, _, _ in THEORIES
     ]
     tolerance = 1e-6 * largest(curves)
     same = all(
@@ -81,7 +87,10 @@ def _forces(axis: Axes, case: Case) -> Limits:
         normal = [
             Series("", sample(case.name, "bar", "N", points=POINTS), BLUE, dashed=False)
         ]
-        heading = ("Normal force $N$ in kN, tension positive, drawn up", "N")
+        heading = (
+            "Normal force $N$ in kN, tension positive, positive values drawn up",
+            "N",
+        )
         return _block(axis, 0.0, heading, normal, (1e-3, "kN", False)), 0.0
     shear, moment = _theories(case, "V"), _theories(case, "M")
     if len(shear) == len(moment) == 1:
@@ -89,9 +98,12 @@ def _forces(axis: Axes, case: Case) -> Limits:
     else:
         note = "Internal forces: Euler-Bernoulli (EB) and Timoshenko (T) differ"
     _heading(axis, -0.4, note, "forces-heading")
-    v_heading = ("Shear force $V$ in kN, positive up", "V")
+    v_heading = ("Shear force $V$ in kN, positive values drawn up", "V")
     bottom = _block(axis, -0.6, v_heading, shear, (1e-3, "kN", False))
-    m_heading = ("Bending moment $M$ in kNm, positive down (tension side)", "M")
+    m_heading = (
+        "Bending moment $M$ in kNm, positive values drawn down (tension side)",
+        "M",
+    )
     return _block(axis, bottom, m_heading, moment, (1e-3, "kNm", True)), 0.0
 
 
@@ -145,9 +157,12 @@ def _deflection(axis: Axes, case: Case) -> Limits:
 
 
 def _displacement(axis: Axes, case: Case) -> Limits:
-    """Draws a bar's u, positive along +x and drawn up; returns y limits."""
+    """Draws a bar's u (positive along +x, drawn up); returns the y limits."""
     curve = sample(case.name, "bar", "u", points=POINTS)
-    heading = ("Axial displacement $u$ in mm, positive along $+x$, drawn up", "u")
+    heading = (
+        "Axial displacement $u$ in mm, positive along $+x$, positive values drawn up",
+        "u",
+    )
     series = [Series("", curve, BLUE, dashed=False)]
     return _block(axis, 0.0, heading, series, (1e3, "mm", False)), 0.0
 

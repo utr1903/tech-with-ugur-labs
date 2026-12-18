@@ -19,10 +19,11 @@ type TextsById = Callable[[Figure], dict[str, str]]
 type LayoutCheck = Callable[[Figure], None]
 
 # The widest a figure may be, the smallest text, and the least room, in
-# drawing units, between any shape and an edge.
+# inches on the page, between any shape and the edge of its axes: 0.2
+# drawing units of the 2-units-per-inch derivation figures.
 MAX_WIDTH_INCHES = 8
 MIN_FONT_POINTS = 10
-MARGIN = 0.2
+MARGIN_INCHES = 0.1
 
 
 def _texts(figure: Figure) -> dict[str, str]:
@@ -44,25 +45,29 @@ def texts_by_id() -> TextsById:
 def _check_layout(figure: Figure) -> None:
     """Asserts the figure fits a column, stays legible and keeps its margins.
 
-    Every shape and every line of every axis keeps MARGIN from that
-    axis's edges.
+    Every shape and every line of every axis keeps MARGIN_INCHES from
+    that axis's frame. It is measured on the page, so it holds alike for
+    drawing units, inverted axes and log axes.
     """
     assert figure.get_figwidth() <= MAX_WIDTH_INCHES
     sizes = [float(t.get_fontsize()) for t in figure.findobj(Text) if t.get_text()]
     assert min(sizes) >= MIN_FONT_POINTS
+    margin = MARGIN_INCHES * figure.dpi
     for axis in figure.axes:
-        (x0, x1), (y0, y1) = axis.get_xlim(), axis.get_ylim()
+        frame = axis.get_window_extent()
         boxes = [
-            (p.get_gid(), p.get_path().get_extents(p.get_patch_transform()))
+            (p.get_gid(), p.get_path().get_extents(p.get_transform()))
             for p in axis.patches
         ]
         for line in axis.lines:
             xy = np.asarray(line.get_xydata(), dtype=float)
             boxes.append((line.get_gid(), Bbox.null()))
-            boxes[-1][1].update_from_data_xy(xy, ignore=True)
+            boxes[-1][1].update_from_data_xy(
+                line.get_transform().transform(xy), ignore=True
+            )
         for gid, box in boxes:
-            assert box.y0 >= y0 + MARGIN and box.y1 <= y1 - MARGIN, gid
-            assert box.x0 >= x0 + MARGIN and box.x1 <= x1 - MARGIN, gid
+            assert box.y0 >= frame.y0 + margin and box.y1 <= frame.y1 - margin, gid
+            assert box.x0 >= frame.x0 + margin and box.x1 <= frame.x1 - margin, gid
 
 
 @pytest.fixture

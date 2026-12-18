@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 import pytest
 from matplotlib.figure import Figure
@@ -9,7 +11,7 @@ from matplotlib.lines import Line2D
 
 from app.compare.slenderness import SWEEP, closed_form_ratio, ratio_rows
 from app.figures.compare_draw import draw_ratio, draw_short_slender
-from app.figures.conftest import TextsById
+from app.figures.conftest import LayoutCheck, TextsById
 from app.logging_setup import Logger
 from app.reference.section import REFERENCE
 
@@ -69,3 +71,12 @@ def test_the_worked_points_are_annotated(texts_by_id: TextsById) -> None:
     found = texts_by_id(draw_ratio())
     assert found["worked-2"].endswith("1.195")
     assert found["worked-10"].endswith("1.008")
+
+
+@pytest.mark.parametrize("draw", [draw_short_slender, draw_ratio])
+def test_the_comparisons_fit_a_column_and_keep_their_margins(
+    draw: Callable[[], Figure], check_layout: LayoutCheck
+) -> None:
+    # Property: at most 8 inches wide, no text under 10 pt, and every
+    # curve, marker line and shape clear of its axes' frame.
+    check_layout(draw())

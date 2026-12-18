@@ -163,3 +163,49 @@ def test_the_tapered_bar_narrows_to_one_minus_alpha() -> None:
     near = [y for x, y in corners if x == pytest.approx(LEFT)]
     far = [y for x, y in corners if x == pytest.approx(RIGHT)]
     assert max(far) - min(far) == pytest.approx((1 - TAPER) * (max(near) - min(near)))
+
+
+def test_the_ramp_bar_is_in_tension_at_0_and_compression_at_l(
+    texts_by_id: TextsById,
+) -> None:
+    # Property: N(0) = q_0 L/6 = 1.67 kN drawn above the zero line and
+    # N(L) = -q_0 L/3 = -3.33 kN drawn below it.
+    figure = draw_case(case_named("bar-fixed-fixed-ramp"))
+    found = texts_by_id(figure)
+    assert found["N-start"] == "1.67 kN"
+    assert found["N-end"] == "−3.33 kN"
+    n = line_points(figure, "N-curve")
+    assert n[0][1] > _zero(figure, "N") > n[-1][1]
+
+
+def test_the_clamped_beam_hogs_at_both_walls(texts_by_id: TextsById) -> None:
+    # Property: M(0) = M(L) = -qL^2/12 = -0.833 kNm, drawn above the line
+    # (tension at the top), and +qL^2/24 at midspan drawn below it.
+    figure = draw_case(case_named("beam-fixed-fixed-uniform"))
+    found = texts_by_id(figure)
+    assert found["M-start"] == found["M-end"] == "−0.833 kNm"
+    m, zero = line_points(figure, "M-curve"), _zero(figure, "M")
+    assert m[0][1] > zero and m[-1][1] > zero and m[len(m) // 2][1] < zero
+
+
+def test_the_cantilever_diagrams_lie_on_the_right_sides() -> None:
+    # Property: V = +P lies above its zero line everywhere; M = -P (L - x)
+    # starts above its zero line (hogging, drawn up) and ends on it.
+    figure = draw_case(case_named("beam-cantilever-tip-force"))
+    v_zero, m_zero = _zero(figure, "V"), _zero(figure, "M")
+    assert all(y > v_zero for _, y in line_points(figure, "V-curve"))
+    m = line_points(figure, "M-curve")
+    assert m[0][1] > m_zero and m[-1][1] == pytest.approx(m_zero)
+    assert all(y >= m_zero - 1e-12 for _, y in m)
+
+
+def test_the_midspan_jump_in_v_is_vertical_at_the_load() -> None:
+    # Property: V is drawn through two points at x = L/2, +P/2 then -P/2,
+    # so the jump stands vertical under the force.
+    figure = draw_case(case_named("beam-simple-midspan-force"))
+    v, zero = line_points(figure, "V-curve"), _zero(figure, "V")
+    middle = (LEFT + RIGHT) / 2
+    at_load = [y for x, y in v if x == pytest.approx(middle)]
+    assert len(at_load) == 2
+    assert at_load[0] > zero > at_load[1]
+    assert at_load[0] - zero == pytest.approx(zero - at_load[1])
