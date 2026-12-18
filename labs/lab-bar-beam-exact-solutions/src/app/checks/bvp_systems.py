@@ -1,4 +1,4 @@
-"""Lecture step 6, check 3: the equations a boundary-value solver gets.
+"""Lecture step 6, the solve_bvp check: the equations a boundary-value solver gets.
 
 The system is built from the case alone (its load, stiffness and
 boundary conditions), never from the solution, so agreement with the

@@ -1,4 +1,4 @@
-"""Lecture step 6, check 2: the answer sheet, typed by hand.
+"""Lecture step 6, the textbook check: the answer sheet, typed by hand.
 
 Formulas from the textbook tables, written down without running the
 solver. This module imports only SymPy and the shared symbols, so the

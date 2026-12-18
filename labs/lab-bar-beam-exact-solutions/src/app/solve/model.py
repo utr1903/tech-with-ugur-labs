@@ -12,6 +12,12 @@ from dataclasses import dataclass
 
 import sympy as sp
 
+# The two beam theories, in the order every step lists them.
+BEAM_THEORIES = ("euler-bernoulli", "timoshenko")
+# Both solvers title their last step this way; the printers look for it
+# to show the final fields in handbook form.
+FIELDS_TITLE = "Put the constants into the fields"
+
 
 @dataclass(frozen=True)
 class Condition:

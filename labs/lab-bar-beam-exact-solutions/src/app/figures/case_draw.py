@@ -23,15 +23,15 @@ from app.figures.case_structure import draw_structure, load_kind
 from app.figures.curves import Curve, largest, magnification, sample
 from app.figures.diagrams import LINE, Scale, Series, draw_series, extent, write_values
 from app.figures.layout import SPAN, Limits, panels, stack
-from app.figures.parts import BLUE, ORANGE, SMALL_POINTS, label
+from app.figures.parts import BLUE, SMALL_POINTS, THEORIES, label
 from app.reference.section import REFERENCE
 
-THEORIES = (("EB", "euler-bernoulli", BLUE, False), ("T", "timoshenko", ORANGE, True))
 # The largest value of a force diagram is drawn this high, in drawing units.
 DIAGRAM_HIGH = 1.0
 _HEADING_POINTS = 12
-# Samples along the member: L/2 and 5L/8 fall on the grid, and a jump in
-# V (the midspan force) is drawn over L/200, which reads as vertical.
+# Samples along the member: L/2 and 5L/8 fall on the grid, so the jump in
+# V under the midspan force is sampled on both sides of L/2 at the same x
+# and drawn vertical.
 POINTS = 201
 
 

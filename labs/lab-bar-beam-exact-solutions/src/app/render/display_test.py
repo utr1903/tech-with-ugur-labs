@@ -7,8 +7,7 @@ import sympy as sp
 from app.cases.model import Case
 from app.cases.reactions import reactions
 from app.render.display import handbook_line, shown_terms, uses_omega, value_of
-from app.render.shown import FIELDS_TITLE
-from app.solve.model import Solution
+from app.solve.model import FIELDS_TITLE, Solution
 from app.symbols import EI, KGA, OMEGA, L, P, Q, X
 
 Solved = tuple[tuple[Case, Solution], ...]

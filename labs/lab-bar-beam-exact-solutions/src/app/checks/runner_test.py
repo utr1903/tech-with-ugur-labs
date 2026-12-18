@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.cases.model import Case
-from app.checks.lookup import named
+from app.checks.conftest import named
 from app.checks.model import CheckLine
 from app.checks.runner import run_checks
 from app.logging_setup import Logger

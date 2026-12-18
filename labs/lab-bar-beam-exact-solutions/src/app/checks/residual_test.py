@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from app.cases.model import Case
-from app.checks.lookup import named
+from app.checks.conftest import named
 from app.checks.model import CheckLine
 from app.checks.residual import check_residual
 from app.solve.model import Solution

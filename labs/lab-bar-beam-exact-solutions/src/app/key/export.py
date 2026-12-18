@@ -7,24 +7,21 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 
 from app.cases.model import Case
 from app.errors import ExportError
 from app.key.signs import GENERATED_MARK
 from app.key.source import module_name, module_source, registry_source
+from app.lib.files import replace_atomically
 from app.logging_setup import Logger
 from app.solve.model import Solution
 
 
-def _write_atomically(path: Path, text: str) -> None:
-    """Writes through a temporary name, then renames, so no half file is left."""
-    temporary = path.with_name(f".{path.name}.tmp")
-    try:
-        temporary.write_text(text, encoding="utf-8")
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
+def _write_text(text: str, path: Path) -> None:
+    """Writes `text` to `path` as UTF-8."""
+    path.write_text(text, encoding="utf-8")
 
 
 def _refuse_foreign(directory: Path) -> None:
@@ -63,7 +60,7 @@ def write_key(
         for stale in directory.glob("*.py"):
             stale.unlink()
         for name, text in texts.items():
-            _write_atomically(directory / name, text)
+            replace_atomically(directory / name, partial(_write_text, text))
     except OSError as err:
         log.exception("Writing answer key failed.", directory=str(directory))
         raise ExportError(f"cannot write the answer key to {directory}: {err}") from err

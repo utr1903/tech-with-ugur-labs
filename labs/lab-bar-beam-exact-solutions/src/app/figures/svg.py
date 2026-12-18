@@ -10,7 +10,6 @@ figure stays readable on a dark page.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
@@ -19,6 +18,7 @@ from matplotlib.backends.backend_svg import FigureCanvasSVG
 from matplotlib.figure import Figure
 from matplotlib.typing import RcKeyType
 
+from app.lib.files import replace_atomically
 from app.logging_setup import Logger
 
 FIGURE_RC: dict[RcKeyType, object] = {
@@ -35,19 +35,6 @@ def new_figure(width_inches: float, height_inches: float) -> Figure:
         figure = Figure(figsize=(width_inches, height_inches), facecolor="white")
         FigureCanvasSVG(figure)
     return figure
-
-
-def replace_atomically(path: Path, write: Callable[[Path], None]) -> None:
-    """Writes through a temporary name, then renames, so no half file is left."""
-    # The temporary file sits in the same folder so the rename cannot
-    # cross a filesystem, which would make it a copy.
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    try:
-        write(temporary)
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
 
 
 def _save(figure: Figure, salt: str, path: Path) -> None:

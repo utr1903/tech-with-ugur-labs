@@ -10,6 +10,7 @@ import argparse
 import sympy as sp
 
 from app.cases.model import Case
+from app.checks.bvp import LIMIT
 from app.checks.model import CheckLine
 from app.checks.runner import check_all
 from app.commands.render import Subparsers, heading, labelled
@@ -24,7 +25,6 @@ from app.symbols import X
 
 # Kinds whose lines each simplify to exactly 0
 _EXACT = ("residual", "textbook", "statics", "limit")
-_WIDTH = 12
 
 
 def register(subparsers: Subparsers) -> None:
@@ -54,7 +54,9 @@ def _compact(kind: str, lines: tuple[CheckLine, ...]) -> str:
     if kind == "solve_bvp":
         worst = max(line.measure or 0.0 for line in lines)
         names = ", ".join(line.detail.split(",")[0] for line in lines)
-        return f"largest relative difference {worst:.1e} over {names} (limit 1e-06)"
+        return (
+            f"largest relative difference {worst:.1e} over {names} (limit {LIMIT:.0e})"
+        )
     return f"{lines[0].detail}: {lines[0].value}"
 
 
@@ -68,7 +70,7 @@ def run(_args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
         kinds = list(dict.fromkeys(line.check for line in lines))
         for kind in kinds:
             of_kind = tuple(line for line in lines if line.check == kind)
-            labelled(kind, _compact(kind, of_kind), width=_WIDTH)
+            labelled(kind, _compact(kind, of_kind))
         write_line()
     write_line("Next: `make derive CASE=<name>` shows one derivation step by step,")
     write_line("`make check` prints every check, `make compare` sets the")

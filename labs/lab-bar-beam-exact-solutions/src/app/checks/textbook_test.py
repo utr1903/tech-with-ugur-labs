@@ -11,8 +11,8 @@ import sympy as sp
 
 from app.cases.model import Case
 from app.checks import handbook
+from app.checks.conftest import named
 from app.checks.handbook import HANDBOOK
-from app.checks.lookup import named
 from app.checks.textbook import check_textbook
 from app.solve.model import Solution
 from app.symbols import EI, L, P, X

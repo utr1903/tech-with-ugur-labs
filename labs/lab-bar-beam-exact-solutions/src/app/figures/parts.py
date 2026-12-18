@@ -27,6 +27,9 @@ GREY = "#999999"
 INK = "#222222"
 # A light fill for the cut-out slice, so arrows and labels stay readable.
 SLICE_FILL = "#E8F1F8"
+# How each beam theory is drawn in every figure that shows both:
+# (tag, theory, colour, dashed).
+THEORIES = (("EB", "euler-bernoulli", BLUE, False), ("T", "timoshenko", ORANGE, True))
 
 # Named on every text, so no matplotlibrc or default can swap the glyphs.
 TEXT_FONT = "DejaVu Sans"

@@ -14,11 +14,9 @@ import sympy as sp
 from app.cases.model import Case
 from app.cases.reactions import reactions
 from app.render.display import Line, handbook_line, plain_line, uses_omega
-from app.solve.model import Solution
+from app.solve.model import FIELDS_TITLE, Solution
 
 REACTIONS_TITLE = "Reactions"
-# The solvers title their last step this way; shown_test pins it.
-FIELDS_TITLE = "Put the constants into the fields"
 
 
 @dataclass(frozen=True)

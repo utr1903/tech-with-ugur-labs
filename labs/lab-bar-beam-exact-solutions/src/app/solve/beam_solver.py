@@ -14,10 +14,9 @@ from app.errors import SolveError
 from app.logging_setup import Logger
 from app.solve.constants import boundary_equations, solve_constants, substituted
 from app.solve.integrate import antiderivative
-from app.solve.model import Condition, Solution, Step
+from app.solve.model import BEAM_THEORIES, FIELDS_TITLE, Condition, Solution, Step
 from app.symbols import CONSTANTS, EI, GAMMA, KGA, MF, PHI, VF, W, X
 
-_THEORIES = ("euler-bernoulli", "timoshenko")
 _FIELD_SYMBOLS = {"w": W, "phi": PHI, "M": MF, "V": VF}
 
 
@@ -47,8 +46,8 @@ def solve_beam(
     log: Logger,
 ) -> Solution:
     """Solves a beam of the given theory for the supports in `conditions`."""
-    if theory not in _THEORIES:
-        raise SolveError(f"unknown beam theory {theory!r}, expected {_THEORIES}")
+    if theory not in BEAM_THEORIES:
+        raise SolveError(f"unknown beam theory {theory!r}, expected {BEAM_THEORIES}")
     try:
         log.info("Solving the beam...", case=case, theory=theory)
         raw = integrate_beam(load, theory)
@@ -83,10 +82,7 @@ def solve_beam(
                 "Solve the boundary equations for the constants",
                 tuple(sp.Eq(c, v) for c, v in values.items()),
             ),
-            Step(
-                "Put the constants into the fields",
-                tuple(_equation(k, v) for k, v in fields.items()),
-            ),
+            Step(FIELDS_TITLE, tuple(_equation(k, v) for k, v in fields.items())),
         )
     except SolveError:
         log.exception("Solving the beam failed.", case=case, theory=theory)

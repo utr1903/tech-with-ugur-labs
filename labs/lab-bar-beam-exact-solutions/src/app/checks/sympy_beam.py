@@ -1,4 +1,4 @@
-"""Lecture step 6, check 3b: compare with SymPy's own Beam class.
+"""Lecture step 6, the SymPy Beam check: compare with SymPy's own Beam class.
 
 SymPy's `Beam` takes loads and deflection upward-positive, so the
 distributed load enters as -q, a downward point force as -P, and its

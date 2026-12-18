@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from app.cases.model import Case
-from app.render.shown import FIELDS_TITLE, REACTIONS_TITLE, sections
-from app.solve.model import Solution
+from app.render.shown import REACTIONS_TITLE, sections
+from app.solve.model import FIELDS_TITLE, Solution
 
 Solved = tuple[tuple[Case, Solution], ...]
 

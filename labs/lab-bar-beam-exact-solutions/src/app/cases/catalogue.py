@@ -13,10 +13,9 @@ from app.errors import CaseError
 from app.logging_setup import Logger
 from app.solve.bar_solver import solve_bar
 from app.solve.beam_solver import solve_beam
-from app.solve.model import Solution
+from app.solve.model import BEAM_THEORIES, Solution
 
 CASES: tuple[Case, ...] = (*BAR_CASES, *BEAM_CASES)
-BEAM_THEORIES = ("euler-bernoulli", "timoshenko")
 
 
 def case_named(name: str) -> Case:

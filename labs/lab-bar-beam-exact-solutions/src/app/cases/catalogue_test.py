@@ -5,17 +5,11 @@ from __future__ import annotations
 import pytest
 import sympy as sp
 
-from app.cases.catalogue import (
-    BEAM_THEORIES,
-    CASES,
-    case_named,
-    solve_case,
-    theories_of,
-)
+from app.cases.catalogue import CASES, case_named, solve_case, theories_of
 from app.cases.model import Case
 from app.errors import CaseError
 from app.logging_setup import Logger
-from app.solve.model import Solution
+from app.solve.model import BEAM_THEORIES, Solution
 from app.symbols import ALPHA, EA, EA0, EI, KGA, L, P, Q, X
 
 NAMES = (

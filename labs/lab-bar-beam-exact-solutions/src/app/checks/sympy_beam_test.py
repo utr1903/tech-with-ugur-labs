@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from app.cases.model import Case
-from app.checks.lookup import named
+from app.checks.conftest import named
 from app.checks.sympy_beam import check_sympy_beam
 from app.solve.model import Solution
 

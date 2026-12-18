@@ -18,14 +18,21 @@ from matplotlib.text import Text
 
 from app.compare.slenderness import SWEEP, closed_form_ratio, section_at
 from app.figures.curves import sample
-from app.figures.parts import BLUE, GREY, INK, MATH_FONTS, ORANGE, TEXT_FONT
+from app.figures.parts import (
+    BLUE,
+    GREY,
+    INK,
+    MATH_FONTS,
+    ORANGE,
+    TEXT_FONT,
+    THEORIES,
+)
 from app.figures.svg import new_figure
 from app.reference.section import REFERENCE
 
 CASE = "beam-cantilever-tip-force"
 WIDTH_INCHES = 8.0
 _POINTS = 11
-_THEORIES = (("EB", "euler-bernoulli", BLUE, "-"), ("T", "timoshenko", ORANGE, "--"))
 _NAMES = {"EB": "Euler-Bernoulli", "T": "Timoshenko"}
 type _Corner = Literal["upper right", "lower left"]
 
@@ -55,14 +62,14 @@ def _legend(axis: Axes, loc: _Corner) -> None:
 def _cantilever(axis: Axes, slenderness: float) -> None:
     """Draws w / w_EB(L) of both theories for one slenderness."""
     section = section_at(slenderness)
-    curves = [sample(CASE, theory, "w", section) for _, theory, _, _ in _THEORIES]
+    curves = [sample(CASE, theory, "w", section) for _, theory, _, _ in THEORIES]
     tip = curves[0].ys[-1]
-    for (tag, _, colour, style), curve in zip(_THEORIES, curves, strict=True):
+    for (tag, _, colour, dashed), curve in zip(THEORIES, curves, strict=True):
         axis.plot(
             [x / section.length for x in curve.xs],
             [y / tip for y in curve.ys],
             color=colour,
-            ls=style,
+            ls="--" if dashed else "-",
             lw=1.8,
             label=_NAMES[tag],
             gid=f"curve-{slenderness:g}-{tag}",
@@ -111,7 +118,7 @@ def _solved(slenderness: float) -> float:
     section = section_at(slenderness)
     euler, timoshenko = (
         sample(CASE, theory, "w", section, points=2).ys[-1]
-        for _, theory, _, _ in _THEORIES
+        for _, theory, _, _ in THEORIES
     )
     return timoshenko / euler
 

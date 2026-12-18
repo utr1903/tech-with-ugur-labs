@@ -1,4 +1,4 @@
-"""Lecture step 6, check 2: compare with the handbook.
+"""Lecture step 6, the textbook check: compare with the handbook.
 
 Each handbook entry is subtracted from the solver's field; the
 difference must simplify to exactly 0. A curve that only holds up to a

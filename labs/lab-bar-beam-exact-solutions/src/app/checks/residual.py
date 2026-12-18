@@ -1,4 +1,4 @@
-"""Lecture step 6, check 1: put the solution back into the equations.
+"""Lecture step 6, the residual check: put the solution back into the equations.
 
 The governing equations come from the theory module, not from the
 solver, so the solver's own steps cannot make this check pass by

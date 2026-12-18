@@ -12,7 +12,7 @@ from app.errors import SolveError
 from app.logging_setup import Logger
 from app.solve.constants import boundary_equations, solve_constants, substituted
 from app.solve.integrate import antiderivative
-from app.solve.model import Condition, Solution, Step
+from app.solve.model import FIELDS_TITLE, Condition, Solution, Step
 from app.symbols import CONSTANTS, NF, U, X
 
 _FIELD_SYMBOLS = {"u": U, "N": NF}
@@ -53,7 +53,7 @@ def solve_bar(
                 tuple(sp.Eq(c, v) for c, v in values.items()),
             ),
             Step(
-                "Put the constants into the fields",
+                FIELDS_TITLE,
                 tuple(sp.Eq(_FIELD_SYMBOLS[k], v) for k, v in fields.items()),
             ),
         )

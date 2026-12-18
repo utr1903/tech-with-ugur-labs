@@ -1,4 +1,4 @@
-"""Lecture step 6, check 4b: a stiff shear spring gives back Euler-Bernoulli.
+"""Lecture step 6, the limit check: a stiff shear spring gives back Euler-Bernoulli.
 
 As the shear stiffness kappa G A grows, the shear strain V / kappa G A
 shrinks to zero, so each Timoshenko field must tend to the field of the
