@@ -23,7 +23,7 @@ elements) against results that are known to be exact.
 - Docker with Compose v2 (tested with Docker 28.3.2 and Compose v2.39.1).
 - GNU Make (tested with 3.81, the version macOS ships).
 - A few minutes for the first build, which downloads the Python image and
-  the libraries; after that the full unattended run took 95 seconds on my
+  the libraries; after that the full unattended run took 100 seconds on my
   machine.
 
 Nothing else: Python, SymPy, NumPy, SciPy, matplotlib and the quality tools
@@ -453,7 +453,10 @@ $\langle x - a\rangle^n$ is $(x - a)^n$ to the right of $a$ and zero to its
 left, and $n = -1$ stands for a unit force concentrated at $a$. Integrating it
 makes $V$ drop by $P$ at midspan, from $P/2$ to $-P/2$, puts a kink in $M$,
 and gives $w(L/2) = PL^3/48EI$. The rules are in
-[MATHS.md, Macaulay brackets](MATHS.md#macaulay-brackets).
+[MATHS.md, Macaulay brackets](MATHS.md#macaulay-brackets). `make derive`
+prints the bracket the same way, as `<x - L/2>` with its power above it, in
+text as in LaTeX; the power is written even when it is 0 or 1, so a step
+and a ramp stay apart.
 
 ![Simply supported beam, force at midspan: a beam on a pin and a roller with a downward force P in the middle; the shear force is 5 kN on the left half and jumps to -5 kN at the force; the moment is a triangle with 2.5 kNm at midspan; the deflection, magnified 500 times, is 0.238 mm in Euler-Bernoulli theory and 0.246 mm in Timoshenko theory](images/beam-simple-midspan-force.svg)
 
@@ -748,13 +751,13 @@ Cantilever, tip force (timoshenko)
   residual    V(L) - P: 0
   textbook    w(x) - handbook: 0
   textbook    w(L) - handbook: 0
-  statics     V(L) - V(0) + ∫q dx (reactions R_0, M_0): 0
-  statics     M(L) - M(0) - L V(L) - ∫x q dx (reactions R_0, M_0): 0
+  statics     V(L) - V(0) + ∫q dx (global balance): 0
+  statics     M(L) - M(0) - L V(L) - ∫x q dx (global balance): 0
   limit       lim κGA→∞ w - w_EB: 0
   limit       lim κGA→∞ φ - φ_EB: 0
   limit       lim κGA→∞ M - M_EB: 0
   limit       lim κGA→∞ V - V_EB: 0
-  solve_bvp   w, largest relative difference over 201 points: 7.9e-16 (limit 1e-06)
+  solve_bvp   w, largest relative difference over 201 points per span: 7.9e-16 (limit 1e-06)
 ...
 286 of 286 checks passed
 ```
@@ -791,10 +794,10 @@ What each kind of line tests, and what it does not:
   numbers, knowing nothing of the exact solution, at its own tolerance of
   $10^{-10}$; the midspan force as two half-spans on a common unit interval,
   joined by continuity and the jump $V^+ = V^- - P$. The line reports the
-  largest difference on 201 points (201 on each half-span for the midspan
-  force), divided by the largest exact value of the field, against a limit
-  of $10^{-6}$. The largest value printed over all 16 solutions is 6.7e-09, for
-  $u$ of the tapered bar. One set of numbers confirms the formulas at that
+  largest difference on 201 points per span (so on 201 points of each
+  half-span for the midspan force), divided by the largest exact value of
+  the field, against a limit of $10^{-6}$. The largest value printed over
+  all 16 solutions is 6.7e-09, for $u$ of the tapered bar. One set of numbers confirms the formulas at that
   point only, not for every value of the symbols.
 - **sympy Beam.** For the six Euler-Bernoulli beams, SymPy's own `Beam` class
   is built from the supports and loads alone, and its deflection is compared
@@ -877,7 +880,7 @@ The generated answer key equals src/answer_key (16 solution modules).
 16 solutions evaluated at x = L/2
 The answer key imports with SymPy blocked.
 
-e2e summary: 32 derivations, 15 figures, 16 key modules, 95s
+e2e summary: 32 derivations, 15 figures, 16 key modules, 100s
 ```
 
 A successful run then runs `make clean`. To keep the images and `output/`
@@ -896,7 +899,8 @@ make: *** [derive] Error 1
 
 The steps log at `critical`, so a failure is one plain line. To see a step's
 structured JSON log, raise the level for one command (`.env.example` lists
-the setting):
+the setting; a level that does not exist is refused in one line that names
+the valid ones):
 
 ```bash
 LOG_LEVEL=info make cases
@@ -918,6 +922,7 @@ src/app/
 ├── compare/     the two beam theories over the slenderness
 ├── figures/     the README's figures, drawn from the answer key
 ├── key/         the generator of the answer key
+├── lib/         the one small utility both key/ and figures/ need
 ├── commands/    one module per `app` command, which the Make targets run
 ├── symbols.py   every symbol of the notation table, with its assumptions
 └── __main__.py  the `app` entrypoint, beside settings, errors and logging
@@ -939,3 +944,12 @@ This stops the lab, removes its containers, empties `output/`, and removes
 both images the lab built: the one `make up` builds and the one `make test`
 and `make e2e` build for the quality gate. The next `make up` builds the image
 again.
+
+The container runs as root, so on a Linux machine running Docker natively
+the figures and the answer key in `output/` belong to root, and your own user
+cannot delete them. `make clean` therefore empties `output/` from inside the
+container first, while the image still exists, and only then removes the
+images. If files are left that it cannot remove (for example after the
+images were deleted by hand), it says so in one line with the `sudo` command
+that removes them. Docker Desktop on macOS writes the files as your own
+user, so there this never comes up.
