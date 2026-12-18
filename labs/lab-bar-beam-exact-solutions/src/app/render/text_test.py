@@ -57,3 +57,16 @@ def test_propped_timoshenko_defines_omega_once(log: Logger) -> None:
     assert "κGA" not in text.split("Put the constants into the fields")[1].replace(
         "Ω = EI/(κGA L²)", ""
     )
+
+
+def test_bracket_reads_x_minus_a_with_its_power(log: Logger) -> None:
+    # Property: a Macaulay bracket prints as <x - L/2>^n, every n kept as LaTeX does.
+    case = case_named("beam-simple-midspan-force")
+    text = "\n".join(render_text(case, solve_case(case, "euler-bernoulli", log=log)))
+    assert "<- " not in text
+    rows = text.splitlines()
+    # V(x) = P/2 - P<x - L/2>^0 and M(x) = Px/2 - P<x - L/2>^1, after the solve.
+    for start, power in (("  V(x) = ", "0"), ("  M(x) = ", "1")):
+        at = max(i for i, row in enumerate(rows) if row.startswith(start))
+        assert "<x - ─>" in rows[at]
+        assert rows[at - 2].rstrip().endswith(power)

@@ -1,6 +1,8 @@
 """Lecture step 3: the derivation as plain text.
 
-One title per step, the equations pretty-printed under it.
+One title per step, the equations pretty-printed under it. The printer's
+default is adjusted in one narrow place, as the LaTeX printer's is: a
+Macaulay bracket reads <x - a>, its power always written above it.
 """
 
 from __future__ import annotations
@@ -22,6 +24,33 @@ OMEGA_LINE = "  Ω = EI/(κGA L²)"
 _PLAIN_NAMES = {"R_0": "R(0)", "R_L": "R(L)", "M_0": "M(0)", "M_L": "M(L)"}
 
 
+def _lab_printer() -> PrettyPrinter:
+    """SymPy's unicode pretty printer, drawing a bracket in the lab's order."""
+    printer = PrettyPrinter({"use_unicode": True})
+
+    def bracket(e: sp.Expr) -> prettyForm:
+        """Draws <x - a>^n: x first, then the shift, the power above."""
+        x, a, n = e.args
+        shift = printer._print(a)
+        shift = prettyForm(*shift.parens()) if a.is_Add else shift
+        inner = prettyForm(*printer._print(x).right(" - ", shift))
+        drawn = prettyForm(*prettyForm(*inner.left("<")).right(">"))
+        return drawn ** printer._print(n)
+
+    # SymPy looks a print method up by name, so this one replaces its own.
+    printer._print_SingularityFunction = bracket
+    return printer
+
+
+def _draw(expr: object) -> str:
+    """Pretty-prints expr with unicode through the lab's printer."""
+    previous = pretty_use_unicode(True)
+    try:
+        return str(_lab_printer().doprint(expr))
+    finally:
+        pretty_use_unicode(previous)
+
+
 def _lhs(line: Line) -> sp.Expr:
     """The left-hand side, with reaction names in the text style."""
     if isinstance(line.lhs, sp.Symbol) and line.lhs.name in _PLAIN_NAMES:
@@ -33,11 +62,11 @@ def pretty_line(line: Line) -> str:
     """The line pretty-printed with unicode, every row indented two spaces."""
     lhs = _lhs(line)
     if len(line.terms) == 1:
-        drawn = sp.pretty(sp.Eq(lhs, line.terms[0]), use_unicode=True)
+        drawn = _draw(sp.Eq(lhs, line.terms[0]))
     else:
         previous = pretty_use_unicode(True)
         try:
-            printer = PrettyPrinter({"use_unicode": True})
+            printer = _lab_printer()
             pieces: list[object] = [printer._print(lhs), " = "]
             for index, term in enumerate(line.terms):
                 negative = term.could_extract_minus_sign()
