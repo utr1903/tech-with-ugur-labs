@@ -1,9 +1,10 @@
 """Lecture: exact nodes and the force, checked: the nodal values are exact for a
 constant EA.
 
-For constant EA the element space reproduces the unit-force response
-Gamma_i at every node, so u_h(x_i) = u(x_i) to rounding; for the taper it cannot,
-and the error stays visible.
+For constant EA the element space contains the unit-force response Gamma_i
+of every element-end node, so u_h is exact there; the middle nodes of
+quadratic elements are exact here for another reason (MATHS.md, "Exact middle
+nodes"). For the taper neither holds, and the error stays visible.
 """
 
 from __future__ import annotations

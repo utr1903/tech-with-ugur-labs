@@ -5,9 +5,11 @@ numbered equations in one table, every element matrix and load vector, the
 quadrature table, and the worked numbers that the [README](README.md) refers
 to. The proofs (minimum potential energy, the positive definite stiffness
 matrix, the best approximation and the energy bound, the exact nodes) are in
-the README, in the steps they belong to. Every matrix below is the one
-`make derive` prints, sometimes written differently; every number with a
-unit agrees with what `make solve`, `make converge` or `make check` prints.
+the README, in the steps they belong to. Every matrix below except the
+quadratic taper's is one that `make derive` prints, sometimes written
+differently (the quadratic taper's is checked by a test instead); every
+number with a unit agrees with what `make solve`, `make converge` or
+`make check` prints.
 
 ## Notation
 
@@ -91,7 +93,7 @@ in the code:
 | (27) | forward $\mathbf{C}\mathbf{y} = \mathbf{f}$, backward $\mathbf{C}^{\mathsf T}\mathbf{d} = \mathbf{y}$ |
 | (28) | Galerkin orthogonality $a(u-u_h, v_h) = 0$ |
 | (29) | $U_h = \tfrac12\mathbf{d}^{\mathsf T}\mathbf{K}\mathbf{d}$, $U = \tfrac12 F(u)$ |
-| (30) | rates $\lVert u-u_h\rVert_a \le c\ell^p$, $\lVert u-u_h\rVert_{L^2} \le c\ell^{p+1}$ |
+| (30) | rates $\lVert u-u_h\rVert_a \le c\ell^p$, $\lVert u-u_h\rVert_{L^2} \le c\ell^{p+1}$, equal elements of length $\ell = \ell_e$ |
 | (31) | $u(x_i) - u_h(x_i) = a(u-u_h, \Gamma_i) = 0$ |
 | (32) | $N_h = EA u_h'$ |
 
@@ -216,7 +218,15 @@ nodes of all three bars with constant $EA$ exact. Two reasons:
   and its integral is $-\tfrac43 c_0$, so $c_0 = 0$ and
   $e = c_1\xi(\xi^2 - 1)$, which is zero at $\xi = 0$ too.
 
-For a $u$ of degree 4 or more the middle node would not be exact in general.
+The argument uses only a constant $EA$ and a $u$ that is a cubic on each
+element, so it holds for any load that is at most linear along each element,
+not only for this ramp. More generally, $\int e \mathrm{d}x = 0$ on every
+element for any load, so $u_h$ there is the quadratic through $u$ at the
+element ends with the same integral as $u$; its middle value is exact
+exactly when Simpson's rule integrates $u$ exactly over the element (Simpson's
+rule is exact for the quadratic $u_h$, so $\int u = \int u_h$ forces the two
+middle values to agree precisely when it is exact for $u$ too). That holds
+for cubics and fails in general for a $u$ of degree 4 or more.
 The taper's nodes, end and middle, are not exact at all (its $\Gamma_i$ is a
 logarithm), and its smallest nodal error, $3.3 \cdot 10^{-10}$ on 64
 quadratic elements, is what the check's floor of $10^{-10}$ is set against.
@@ -316,7 +326,8 @@ By (29), $U - U_h = \tfrac12\lVert u - u_h\rVert_a^2$ and
 $U = \tfrac12\lVert u\rVert_a^2$, so the relative energy shortfall that
 `make check` prints is the square of the relative energy error that
 `make converge` prints:
-$(U_h - U)/U = -(\lVert u - u_h\rVert_a/\lVert u\rVert_a)^2$. From the tour (one mesh each) against the convergence tables:
+$(U_h - U)/U = -(\lVert u - u_h\rVert_a/\lVert u\rVert_a)^2$. From the tour
+(one mesh each) against the convergence tables:
 
 | Case, mesh | Energy error | Its square | Tour: $(U_h - U)/U$ |
 | --- | --- | --- | --- |

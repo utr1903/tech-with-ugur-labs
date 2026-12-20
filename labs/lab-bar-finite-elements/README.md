@@ -81,11 +81,12 @@ to (13); this lab's are (14) to (32), and the code quotes them.
 make up
 ```
 
-`make up` builds the one image every step runs in and solves every case on
-4 linear and on 2 quadratic elements (5 nodes each), with the nodal values
+`make up` builds the one image every step runs in and solves every case on 4
+linear and on 2 quadratic elements (5 nodes each), with the nodal values
 against part 1's exact ones, the reactions, and the check lines of step 15.
-What you should see for the hanging bar with linear elements (Docker's build output, the
-other three cases, the quadratic run and all but one check line cut):
+What you should see for the hanging bar with linear elements (Docker's build
+output, the other three cases, the quadratic run and all but one check line
+cut):
 
 ```text
 docker compose --profile steps run --rm lab app tour
@@ -323,11 +324,11 @@ k_{e,ab} = \int_{-1}^{1} EA \frac{\mathrm{d}\psi_a}{\mathrm{d}\xi}\frac{\mathrm{
 f_{e,a} = \int_{-1}^{1} q \psi_a \frac{\ell_e}{2}\mathrm{d}\xi \qquad (22)
 ```
 
-For the linear element with constant $EA$, both slopes are $\pm\tfrac12$
-and (21) gives the familiar spring matrix, $EA/\ell_e$ times
-$[1, -1; -1, 1]$; a constant load splits half and half, $`\mathbf{f}_e = \tfrac12 q\ell_e[1, 1]`$.
-The quadratic element, as SymPy derives it (the slopes and the integrand
-matrix, steps 1 and 2, cut):
+For the linear element with constant $EA$, both slopes are $\pm\tfrac12$ and
+(21) gives the familiar spring matrix, $EA/\ell_e$ times $[1, -1; -1, 1]$; a
+constant load splits half and half,
+$`\mathbf{f}_e = \tfrac12 q\ell_e[1, 1]`$. The quadratic element, as SymPy
+derives it (the slopes and the integrand matrix, steps 1 and 2, cut):
 
 ```bash
 make derive TOPIC=stiffness-quadratic
@@ -521,23 +522,25 @@ system.
 
 ### Step 10: why K is symmetric positive definite
 
-**Claim.** With the supports applied, $\mathbf{K}$ is symmetric and
-positive definite: $\mathbf{v}^{\mathsf T}\mathbf{K}\mathbf{v} \gt 0$ for
-every $\mathbf{v} \ne \mathbf{0}$. Without supports it is singular.
-**Proof.** Symmetry:
-$K_{ij} = a(\psi_j, \psi_i) = a(\psi_i, \psi_j) = K_{ji}$. For any vector $\mathbf{v}$, let $v_h = \sum_j \psi_j v_j$ be the
-function it describes. By bilinearity,
+**Claim.** With the supports applied, $\mathbf{K}$ is symmetric and positive
+definite: $\mathbf{v}^{\mathsf T}\mathbf{K}\mathbf{v} \gt 0$ for every
+$\mathbf{v} \ne \mathbf{0}$. Without supports it is singular. **Proof.**
+Symmetry: $K_{ij} = a(\psi_j, \psi_i) = a(\psi_i, \psi_j) = K_{ji}$. For any
+vector $\mathbf{v}$, let $v_h = \sum_j \psi_j v_j$ be the function it
+describes. By bilinearity,
 
 ```math
 \mathbf{v}^{\mathsf T}\mathbf{K}\mathbf{v} = \sum_{i,j} v_i a(\psi_j, \psi_i) v_j = a(v_h, v_h) = \int_0^L EA v_h'^2 \mathrm{d}x \ge 0
 ```
 
 and the integral is zero only if $v_h' = 0$, so only if $v_h$ is a constant.
-With a support, $v_h = 0$ at that node, so the constant is zero, and since
-the nodal values of $v_h$ are the entries of $\mathbf{v}$,
-$\mathbf{v} = \mathbf{0}$. Without a support, $\mathbf{v} = \mathbf{1}$ (every entry 1)
-describes $v_h = 1$ by the partition of unity, a rigid shift; then
-$\mathbf{K}\mathbf{1} = \mathbf{0}$ and $\mathbf{K}$ is singular. $\square$
+With the supports applied, $\mathbf{v}$ holds the free entries only; put 0
+at the fixed nodes. Then $v_h = 0$ at a support, so the constant is zero,
+and since the nodal values of $v_h$ are the entries of $\mathbf{v}$,
+$\mathbf{v} = \mathbf{0}$. Without a support, $\mathbf{v} = \mathbf{1}$
+(every entry 1) describes $v_h = 1$ by the partition of unity, a rigid
+shift; then $\mathbf{K}\mathbf{1} = \mathbf{0}$ and $\mathbf{K}$ is
+singular. $\square$
 
 A bar that nothing holds can float away, and the matrix knows it.
 `make check` tests both halves (step 15).
@@ -547,7 +550,8 @@ A bar that nothing holds can float away, and the matrix knows it.
 **The idea.** A symmetric positive definite matrix can be written as
 $\mathbf{K} = \mathbf{C}\mathbf{C}^{\mathsf T}$ with $\mathbf{C}$ lower
 triangular. Compare the entries of both sides column by column,
-$j = 1, \dots, n$, and each entry of $\mathbf{C}$ follows from the ones before it:
+$j = 1, \dots, n$, and each entry of $\mathbf{C}$ follows from the ones
+before it:
 
 ```math
 C_{jj} = \sqrt{K_{jj} - \sum_{m \lt j} C_{jm}^2}, \qquad C_{ij} = \frac{K_{ij} - \sum_{m \lt j} C_{im}C_{jm}}{C_{jj}} \quad (i \gt j) \qquad (26)
@@ -565,9 +569,9 @@ earlier columns already account for. For a positive definite matrix it is
 always positive: it is the determinant of the upper left $j \times j$
 block of $\mathbf{K}$ over that of the $(j-1) \times (j-1)$ block. The
 factorisation costs about $n^3/3$ operations, half of Gaussian elimination.
-**The pivot floor.** In floating point a singular matrix does not give a
-pivot of exactly zero but a rounding-size number of either sign, which a
-test for a pivot $\le 0$ would let through about half the time. So
+**The pivot floor.** In floating point a singular matrix need not give a
+pivot of exactly zero: it can give a rounding-size number of either sign,
+which a test for a pivot $\le 0$ would let through. So
 `src/app/numeric/cholesky.py` refuses any pivot at or below
 $10^{-12} K_{jj}$, a floor relative to the entry it started from, and names
 the column.
@@ -620,8 +624,8 @@ reactions, against the key [kN]:
 ```
 
 The quadratic $`\mathbf{k}_e`$ of step 6 is $2100/3$ times
-$[7, -8, 1; \dots]$: $4900$, $-5600$, $700$, $11200$. The free block is rows and columns 2 to 4, and
-(26) gives, column by column:
+$[7, -8, 1; \dots]$: $4900$, $-5600$, $700$, $11200$. The free block is rows
+and columns 2 to 4, and (26) gives, column by column:
 
 ```math
 C_{11} = \sqrt{11200} = 105.83, \qquad C_{21} = \frac{-5600}{105.83} = -52.915, \qquad C_{31} = \frac{0}{105.83} = 0
@@ -694,10 +698,10 @@ elements is $0.125$ (step 14), and $0.125^2 = 0.0156$. A mesh with each
 element halved contains the coarse space, so $U_h$ never falls when the
 element count doubles.
 
-**Rates.** Best approximation reduces the error to how well $`\mathcal{U}_h`$
-can approximate $u$ at all, and interpolation theory answers that (cited
-here, not proved): for elements of degree $p$ and length $\ell$, $u$
-smooth,
+**Rates.** Best approximation reduces the error to how well
+$`\mathcal{U}_h`$ can approximate $u$ at all, and interpolation theory
+answers that (cited here, not proved): for elements of degree $p$ and length
+$\ell$ (the same for every element, $\ell = \ell_e$), $u$ smooth,
 
 ```math
 \lVert u - u_h\rVert_a \le c\ell^p, \qquad \lVert u - u_h\rVert_{L^2} \le c\ell^{p+1} \qquad (30)
@@ -721,10 +725,11 @@ u(x_i) - u_h(x_i) = a(\Gamma_i, u - u_h) = a(u - u_h, \Gamma_i) = 0 \qquad (31)
 ```
 
 The last step is (28), and it needs $\Gamma_i$ to be in $`\mathcal{U}_h`$.
-With constant $EA$ it is: the unit force makes $N = 1$ to the left of $x_i$
-and $N = 0$ to the right, so $\Gamma_i' = N/EA$ is constant on each side
-and $\Gamma_i$ is two straight lines with a kink at $x_i$ (for the bar fixed
-at both ends, two lines that vanish at both ends). A node at an element end
+With constant $EA$ it is: a unit force at $x_i$ makes $N$ constant on each
+side of $x_i$ (1 to the left and 0 to the right for the bar fixed at one
+end; $1 - x_i/L$ and $-x_i/L$ for the bar fixed at both ends), so
+$\Gamma_i' = N/EA$ is constant on each side and $\Gamma_i$ is two straight
+lines with a kink at $x_i$, zero at every support. A node at an element end
 puts the kink where elements meet, and straight pieces are in both the
 linear and the quadratic space. $\square$
 
@@ -933,6 +938,8 @@ types, every check, the convergence study, the figures compared byte for
 byte with `images/`, and the answer key compared with part 1's. A
 successful run ends with `make clean` (`E2E_KEEP=1 make e2e` keeps
 everything); a failed run names the step and leaves everything in place.
+On my machine it takes about 60 to 75 s once the images are built; the
+first run adds the build.
 
 ### When a step fails, and the logs
 

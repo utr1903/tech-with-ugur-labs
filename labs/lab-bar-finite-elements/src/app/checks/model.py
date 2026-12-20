@@ -16,8 +16,9 @@ from app.study.converge import Study
 # the nodal values of a constant EA, the energy bound, the reactions, the
 # errors of a case whose u is in the element space (contained rates) and
 # the size below which a rise of the key errors is not counted.
-# The largest rounding-level value measured is about 5e-13; the margin
-# of 20 is kept on purpose, so another platform's rounding still passes.
+# The largest rounding-level value measured is 3.6e-12 (the residual
+# |Kd - f| / max|f| of the quadratic hanging bar, whose f is small);
+# outside the solver lines it is 5.0e-13.
 ROUNDING_LIMIT = 1e-11
 # Answer key (check 2): the largest relative errors on the last mesh.
 KEY_U_LIMIT = 1e-3
