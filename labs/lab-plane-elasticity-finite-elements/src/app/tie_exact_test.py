@@ -12,6 +12,7 @@ import sympy as sp
 from app import reference as ref
 from app.derive.element_symbols import ROOT
 from app.derive.exact import CASES, exact_field
+from app.derive.exact_fields import FIELD_NAMES
 from app.derive.link import derive_part_1_link
 from app.derive.locking import derive_locking
 from app.derive.symbols import NU, SECOND_MOMENT, E, H, L, M, P, R, X, Z
@@ -35,7 +36,6 @@ VALUES = {
 }
 SYMBOLS = {"E": E, "nu": NU, "I": SECOND_MOMENT, "M": M, "P": P, "L": L, "h": H}
 POINTS = ((0.01, 0.03), (0.02, -0.04), (0.05, 0.011), (0.07, -0.02), (0.09, 0.045))
-FIELDS = ("u", "w", "sigma_xx", "sigma_zz", "sigma_xz")
 
 
 # Every case once; the end shear with both root constants
@@ -54,7 +54,7 @@ def test_exact_matches_plane_key(case: str, root: float) -> None:
         numbers[ROOT] = root
     field = exact_field(case)
     for x, z in POINTS:
-        for name in FIELDS:
+        for name in FIELD_NAMES:
             derived = float(field[name].subs(numbers).subs({X: x, Z: z}))
             want = getattr(module, name)(x, z, **kwargs)
             assert derived == pytest.approx(want, rel=1e-12, abs=1e-30), (name, x, z)

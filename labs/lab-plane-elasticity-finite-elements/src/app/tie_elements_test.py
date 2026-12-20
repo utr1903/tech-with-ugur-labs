@@ -139,6 +139,24 @@ def test_body_load_tie() -> None:
         assert float(derived[a].subs(values)) == pytest.approx(loops[a], rel=1e-14)
 
 
+def test_rectangle_body_load_tie() -> None:
+    # Property: the numeric body load of beta = (3, -2) on a 0.3 x 0.1
+    # rectangle away from the origin equals beta_i b ell_x ell_z / 4 per node
+    # to 1e-14 relative.
+    derived = derive_body_load().result["rectangle"]
+    rectangle = ((0.2, 0.05), (0.5, 0.05), (0.5, 0.15), (0.2, 0.15))
+    values = {
+        BETA_X: 3,
+        BETA_Z: -2,
+        B: sp.Rational(1, 20),
+        ELL_X: sp.Rational(3, 10),
+        ELL_Z: sp.Rational(1, 10),
+    }
+    loops = body_load(np.array(rectangle), "q4", (3.0, -2.0), WIDTH, square_rule(2))
+    for a in range(8):
+        assert float(derived[a].subs(values)) == pytest.approx(loops[a], rel=1e-14)
+
+
 def test_edge_load_tie() -> None:
     # Property: the 2-point numeric load of a linear traction on an edge of
     # length 0.3 equals b ell (2 t_1 + t_2)/6, b ell (t_1 + 2 t_2)/6 to 1e-14.
