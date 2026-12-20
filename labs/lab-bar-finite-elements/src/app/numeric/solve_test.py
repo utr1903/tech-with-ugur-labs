@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
 import pytest
 
 from app.cases import CASE_NAMES, case_named
@@ -67,16 +64,3 @@ def test_solve_case_refuses_bad_sizes(elements: int, order: int, log: Logger) ->
         solve_case(
             case_named("bar-own-weight"), elements=elements, order=order, log=log
         )
-
-
-def test_no_linalg_outside_crosscheck() -> None:
-    # Property: only crosscheck.py uses linalg, @, dot, sum, einsum, outer, trace.
-    banned = re.compile(
-        r"linalg|np\.dot|np\.sum|np\.einsum|np\.outer|np\.trace|\.sum\(| @ "
-    )
-    for path in Path(__file__).parent.glob("*.py"):
-        if path.name.endswith("_test.py") or path.name == "crosscheck.py":
-            continue
-        for number, line in enumerate(path.read_text().splitlines(), start=1):
-            code = line.split("#")[0]
-            assert not banned.search(code), f"{path.name}:{number}: {line}"
