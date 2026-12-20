@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up test clean empty-output
+.PHONY: help up check-up solve test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -22,6 +22,12 @@ up: ## Build the lab image
 check-up:
 	@docker image inspect bar-fe:local >/dev/null 2>&1 || \
 		{ echo "The lab is not built: run \`make up\` first."; exit 1; }
+
+# Why: one case solved and printed step by step. ELEMENTS and ORDER are
+# passed only when set, so the program's own defaults (4 elements, linear)
+# apply otherwise; with no CASE the program lists the case names.
+solve: check-up ## Solve one case: make solve CASE=<name> [ELEMENTS=<n>] [ORDER=<1|2>]
+	$(COMPOSE) run --rm lab app solve $(CASE) $(if $(ELEMENTS),--elements $(ELEMENTS)) $(if $(ORDER),--order $(ORDER))
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
