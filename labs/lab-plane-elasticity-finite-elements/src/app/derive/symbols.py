@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import sympy as sp
 
+from app.derive.element_symbols import ELEMENT_LATEX_NAMES
+
 # Coordinates x_1 = x (along the beam) and x_2 = z (down)
 X = sp.Symbol("x", real=True)
 Z = sp.Symbol("z", real=True)
@@ -88,6 +90,7 @@ LATEX_NAMES: dict[sp.Symbol, str] = {
     EPS_KL_U: r"\varepsilon_{kl}(\mathbf{u})",
     sp.Symbol("∂/∂x"): r"\frac{\partial}{\partial x}",
     sp.Symbol("∂/∂z"): r"\frac{\partial}{\partial z}",
+    **ELEMENT_LATEX_NAMES,
 }
 
 

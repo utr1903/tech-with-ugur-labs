@@ -18,8 +18,6 @@ from app.derive.model import Derivation, Step
 from app.errors import QuadratureError
 
 POINTS = (1, 2, 3, 4)
-INNER = sp.Symbol("s", positive=True)
-OUTER = sp.Symbol("t", positive=True)
 type Rule = tuple[tuple[sp.Expr, ...], tuple[sp.Expr, ...]]
 
 
@@ -36,15 +34,21 @@ def _exactness(n: int, points: list[sp.Expr], weights: list[sp.Expr]) -> list[sp
 
 
 def _ansatz(n: int) -> tuple[list[sp.Expr], list[sp.Expr]]:
-    """Symmetric points with mirrored weights, n of them, left to right."""
-    w1, w2 = line_weight(1), line_weight(2)
-    if n == 1:
-        return [sp.S.Zero], [w1]
-    if n == 2:
-        return [-INNER, INNER], [w1, w1]
-    if n == 3:
-        return [-INNER, sp.S.Zero, INNER], [w1, w2, w1]
-    return [-OUTER, -INNER, INNER, OUTER], [w1, w2, w2, w1]
+    """xi^(k) = -xi^(n+1-k), omega^(k) = omega^(n+1-k): the right half unknown.
+
+    The unknown points are positive; with an odd n the middle one is 0.
+    """
+    points: list[sp.Expr] = []
+    weights: list[sp.Expr] = []
+    for k in range(1, n + 1):
+        mirror = n + 1 - k
+        if k == mirror:
+            points.append(sp.S.Zero)
+        else:
+            right = line_point(max(k, mirror), positive=True)
+            points.append(right if k > mirror else -right)
+        weights.append(line_weight(max(k, mirror)))
+    return points, weights
 
 
 def _reduced(equations: list[sp.Eq]) -> list[sp.Eq]:
@@ -57,7 +61,9 @@ def _assignments(
     values: list[sp.Expr], symbol: Callable[[int], sp.Symbol]
 ) -> tuple[sp.Eq, ...]:
     """Equations symbol_k = value for every entry that is not already itself."""
-    return tuple(sp.Eq(symbol(k), v) for k, v in enumerate(values, 1) if v != symbol(k))
+    return tuple(
+        sp.Eq(symbol(k), v) for k, v in enumerate(values, 1) if str(v) != str(symbol(k))
+    )
 
 
 def _first_missed(rule: Rule, n: int) -> tuple[int, sp.Expr, sp.Expr]:
@@ -78,13 +84,37 @@ def _solve(n: int) -> tuple[Rule, list[dict[sp.Symbol, sp.Expr]]]:
     reduced = _reduced(_exactness(n, pts, wts))
     unknowns = sorted({*sp.Add(*(e.rhs for e in reduced)).free_symbols}, key=str)
     solutions = sp.solve(reduced, unknowns, dict=True)
-    # with two point pairs, the inner one is s: keep s < t
-    chosen = [s for s in solutions if n < 4 or (s[INNER] < s[OUTER]) is sp.true]
+    # with two point pairs, the names run left to right: xi^(3) < xi^(4)
+    inner, outer = line_point(3, positive=True), line_point(4, positive=True)
+    chosen = [s for s in solutions if n < 4 or (s[inner] < s[outer]) is sp.true]
     if len(chosen) != 1:
         raise QuadratureError(f"the {n}-point equations have {len(chosen)} solutions")
     points = tuple(sp.radsimp(sp.sqrtdenest(p.subs(chosen[0]))) for p in pts)
     weights = tuple(sp.radsimp(w.subs(chosen[0])) for w in wts)
     return (points, weights), solutions
+
+
+def _textbook(rule: Rule) -> tuple[tuple[sp.Eq, ...], tuple[sp.Expr, ...]]:
+    """The 4-point values in the textbook form, each equal to the solved one."""
+    with sp.evaluate(False):
+        root = sp.Mul(sp.Rational(2, 7), sp.sqrt(sp.Rational(6, 5)))
+        forms = (
+            sp.sqrt(sp.Add(sp.Rational(3, 7), sp.Mul(-1, root))),
+            sp.sqrt(sp.Add(sp.Rational(3, 7), root)),
+            sp.Mul(sp.Add(18, sp.sqrt(30)), sp.Pow(36, -1)),
+            sp.Mul(sp.Add(18, sp.Mul(-1, sp.sqrt(30))), sp.Pow(36, -1)),
+        )
+    solved = (rule[0][2], rule[0][3], rule[1][2], rule[1][3])
+    names = (line_point(3), line_point(4), line_weight(3), line_weight(4))
+    equations = tuple(
+        sp.Eq(name, sp.Eq(form, value, evaluate=False), evaluate=False)
+        for name, form, value in zip(names, forms, solved, strict=True)
+    )
+    residuals = tuple(
+        sp.simplify(form.doit() - value)
+        for form, value in zip(forms, solved, strict=True)
+    )
+    return equations, residuals
 
 
 def line_rule_exact(n: int) -> Rule:
@@ -130,6 +160,18 @@ def derive_gauss_line(points: int) -> Derivation:
             + tuple(sp.Eq(line_weight(k), v) for k, v in enumerate(rule[1], 1)),
             "Left to right on [-1, 1].",
         ),
+        *(
+            (
+                Step(
+                    "In the textbook form",
+                    _textbook(rule)[0],
+                    "sqrt(3/7 -+ (2/7) sqrt(6/5)) and (18 +- sqrt(30))/36: the same "
+                    "numbers as solved.",
+                ),
+            )
+            if n == 4
+            else ()
+        ),
         Step(
             f"The first monomial missed, degree {degree}",
             (
@@ -157,5 +199,6 @@ def derive_gauss_line(points: int) -> Derivation:
             "first_missed_degree": degree,
             "missed_value": missed,
             "exact_value": exact,
+            "textbook_residual": _textbook(rule)[1] if n == 4 else (),
         },
     )

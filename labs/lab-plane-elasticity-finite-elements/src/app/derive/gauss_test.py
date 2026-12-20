@@ -57,3 +57,11 @@ def test_square_rule_is_exact_per_variable() -> None:
         assert len(points) == n * n
         assert sp.simplify(sum(weights) - 4) == 0
     assert result["exact_per_variable"] == {1: 1, 2: 3, 3: 5, 4: 7}
+
+
+def test_four_point_rule_prints_the_textbook_form() -> None:
+    # Property: sqrt(3/7 -+ (2/7) sqrt(6/5)) and (18 +- sqrt(30))/36 minus the
+    # solved points and weights simplify to 0.
+    result = derive_gauss_line(4).result
+    assert result["textbook_residual"]
+    assert all(r == 0 for r in result["textbook_residual"])

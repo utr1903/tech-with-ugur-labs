@@ -7,12 +7,11 @@ from __future__ import annotations
 
 import sympy as sp
 
-from app.derive.element_symbols import node_x, node_z
+from app.derive.element_symbols import DET_J, JACOBIAN, node_x, node_z
 from app.derive.model import Step
 from app.derive.shape import shape_functions
 from app.derive.symbols import NU, B, E, X, Z
 
-DET_J = sp.Symbol("det J")
 STIFFNESS = sp.Symbol("k_e")
 
 
@@ -47,7 +46,7 @@ def mapping_steps(
         ),
         Step(
             "The Jacobian J_ij = d x_i / d xi_j",
-            (sp.Eq(sp.Symbol("J"), j, evaluate=False),),
+            (sp.Eq(JACOBIAN, j, evaluate=False),),
             "Each entry is linear in one reference coordinate.",
         ),
         Step(
@@ -75,7 +74,7 @@ def mapping_steps(
         ),
         Step(
             "Rectangle ell_x by ell_z: the integrand of k_11",
-            (sp.Eq(sp.Symbol("integrand_11"), integrand),),
+            (sp.Eq(sp.Symbol("(BᵀDB b det J)_11"), integrand),),
             "J = diag(ell_x/2, ell_z/2) is constant, so every entry of the "
             "integrand is a polynomial of degree at most 2 in each xi_i.",
         ),

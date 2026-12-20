@@ -88,15 +88,16 @@ def square_steps(
     k, m = sp.symbols("k m", integer=True)
     product = sp.Eq(
         sp.Integral(XI1**P1 * XI2**P2, (XI1, -1, 1), (XI2, -1, 1)),
-        sp.Sum(sp.Symbol("ω_k") * sp.Symbol("ξ_k") ** P1, (k, 1, N))
-        * sp.Sum(sp.Symbol("ω_m") * sp.Symbol("ξ_m") ** P2, (m, 1, N)),
+        sp.Sum(sp.Symbol("ω^(k)") * sp.Symbol("ξ^(k)") ** P1, (k, 1, N))
+        * sp.Sum(sp.Symbol("ω^(m)") * sp.Symbol("ξ^(m)") ** P2, (m, 1, N)),
     )
     points, weights = rule_2
     return (
         Step(
             "The product of two line rules",
             (product,),
-            "omega^(c) = omega_k omega_m at xi^(c) = (xi_k, xi_m): the double sum "
+            "omega^(c) = omega^(k) omega^(m) at xi^(c) = (xi^(k), xi^(m)), two line "
+            "points: the double sum "
             "factors, so each factor is exact for its exponent up to 2n - 1.",
         ),
         Step(

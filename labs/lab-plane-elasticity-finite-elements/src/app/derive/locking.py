@@ -11,7 +11,19 @@ from __future__ import annotations
 
 import sympy as sp
 
-from app.derive.element_symbols import ELL_X, ELL_Z, ZETA, dof_column
+from app.derive.element_symbols import (
+    CHI_H,
+    ELL_X,
+    ELL_Z,
+    ENERGY_H,
+    NODAL_FORCES,
+    STIFFNESS_H,
+    STRAIN_H,
+    U_H,
+    W_H,
+    ZETA,
+    dof_column,
+)
 from app.derive.exact_fields import exact_field
 from app.derive.model import Derivation, Step
 from app.derive.q4 import derive_mapping_q4, rectangle_nodes
@@ -19,7 +31,6 @@ from app.derive.shape import shape_functions
 from app.derive.strain_matrix import plane_stress_d
 from app.derive.symbols import CHI, NU, SECOND_MOMENT, XI1, XI2, B, E, M, R, X, Z
 
-ENERGY_H = sp.Symbol("U_h")
 ENERGY = sp.Symbol("U")
 AREA_LIMITS = ((X, -ELL_X / 2, ELL_X / 2), (Z, -ELL_Z / 2, ELL_Z / 2))
 
@@ -57,9 +68,13 @@ def derive_locking() -> Derivation:
     shear = _energy((dd[2, 2] * eps_v[2] ** 2) / 2)
     k = derive_mapping_q4().result["stiffness_rectangle"]
     element = sp.factor((d.T * k * d)[0, 0] / 2)
-    exact = sp.factor((E * SECOND_MOMENT * CHI) * CHI * ELL_X / 2).subs(
-        SECOND_MOMENT, B * ELL_Z**3 / 12
-    )
+    beam = {
+        k: v.subs(M, CHI * E * SECOND_MOMENT)
+        for k, v in exact_field("cantilever-end-moment").items()
+    }
+    # sigma_zz = sigma_xz = 0, so the energy density is sigma_xx eps_xx / 2
+    exact = _energy(beam["sigma_xx"] * sp.diff(beam["u"], X) / 2)
+    forces = (k * d).applyfunc(sp.factor)
     zeta = sp.factor(sp.simplify((exact / element).subs(ELL_X, R * ELL_Z)))
     # (55) zeta = (1 - nu^2) / (1 + (1 - nu) r^2 / 2)
     formula = (1 - NU**2) / (1 + (1 - NU) * R**2 / 2)
@@ -78,13 +93,13 @@ def derive_locking() -> Derivation:
         ),
         Step(
             "The element's field",
-            (sp.Eq(sp.Symbol("u_h"), u_h), sp.Eq(sp.Symbol("w_h"), w_h)),
-            "x z is bilinear, so the element (subscript h) reproduces u exactly; "
+            (sp.Eq(U_H, u_h), sp.Eq(W_H, w_h)),
+            "x z is bilinear, so the element (superscript h) reproduces u exactly; "
             "its w is 0.",
         ),
         Step(
             "Its strain: parasitic shear",
-            (sp.Eq(sp.Symbol("ε_h"), eps_v, evaluate=False),),
+            (sp.Eq(STRAIN_H, eps_v, evaluate=False),),
             "eps_xx = chi z is right; gamma_xz = chi x is not: the beam has "
             "no shear strain here.",
         ),
@@ -114,18 +129,38 @@ def derive_locking() -> Derivation:
         Step(
             "The beam's energy",
             (sp.Eq(ENERGY, exact),),
-            "M chi ell_x / 2 with M = E I chi and I = b ell_z^3 / 12.",
+            "b/2 times the integral of sigma_xx eps_xx = E chi^2 z^2 over the "
+            "element, from the exact field; equal to M chi ell_x / 2.",
+        ),
+        Step(
+            "The bending pattern is decoupled from every w",
+            (sp.Eq(NODAL_FORCES, forces, evaluate=False),),
+            "Only x forces, a couple: every w row is zero. So nodal x forces "
+            "making the end moment produce exactly this pattern and no w mode.",
+        ),
+        Step(
+            "From energy to deflection",
+            (
+                sp.Eq(ENERGY, E * SECOND_MOMENT * CHI**2 * ELL_X / 2),
+                sp.Eq(ENERGY_H, STIFFNESS_H * CHI**2 * ELL_X / 2),
+                sp.Eq(M, E * SECOND_MOMENT * CHI),
+                sp.Eq(M, STIFFNESS_H * CHI_H),
+                sp.Eq(CHI_H / CHI, E * SECOND_MOMENT / STIFFNESS_H),
+                sp.Eq(E * SECOND_MOMENT / STIFFNESS_H, ENERGY / ENERGY_H),
+            ),
+            "The energies at the same chi define the bending stiffnesses EI and "
+            "(EI)^h; at the same moment M the element's curvature is smaller by "
+            "EI/(EI)^h = U/U^h, and the tip deflection is proportional to the "
+            "curvature.",
         ),
         Step(
             "The locking ratio (55)",
             (
-                sp.Eq(ZETA, sp.Symbol("U") / ENERGY_H),
+                sp.Eq(ZETA, CHI_H / CHI),
                 sp.Eq(ZETA, zeta),
                 sp.Eq(ZETA - formula, sp.simplify(zeta - formula)),
             ),
-            "Under the same moment the curvature, and so the tip deflection, "
-            "scales as 1 / stiffness, the inverse of the energy at the same chi; "
-            "r = ell_x / ell_z.",
+            "zeta = chi^h / chi = U / U^h with r = ell_x / ell_z.",
         ),
     )
     return Derivation(
@@ -139,5 +174,6 @@ def derive_locking() -> Derivation:
             "energy_shear": shear,
             "energy_element": element,
             "energy_exact": exact,
+            "w_forces": tuple(forces[1::2]),
         },
     )

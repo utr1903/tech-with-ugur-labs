@@ -12,7 +12,7 @@ from functools import cache
 
 import sympy as sp
 
-from app.derive.element_symbols import AREA_E, node_x, node_z
+from app.derive.element_symbols import AREA_E, DET_J, JACOBIAN, node_x, node_z
 from app.derive.model import Derivation, Step
 from app.derive.shape import reference_gradients, shape_functions
 from app.derive.strain_matrix import (
@@ -67,7 +67,7 @@ def derive_stiffness_t3() -> Derivation:
     steps = (
         Step(
             "The affine map and its Jacobian",
-            (sp.Eq(sp.Symbol("J"), j, evaluate=False), sp.Eq(sp.Symbol("det J"), det)),
+            (sp.Eq(JACOBIAN, j, evaluate=False), sp.Eq(DET_J, det)),
             "Constant: J does not depend on xi, and det J is twice the area A_e.",
         ),
         Step(

@@ -38,8 +38,11 @@ POINTS = ((0.01, 0.03), (0.02, -0.04), (0.05, 0.011), (0.07, -0.02), (0.09, 0.04
 FIELDS = ("u", "w", "sigma_xx", "sigma_zz", "sigma_xz")
 
 
-@pytest.mark.parametrize("case", CASES)
-@pytest.mark.parametrize("root", [0.0, SHEAR_ROOT])
+# Every case once; the end shear with both root constants
+CASE_ROOTS = [(case, 0.0) for case in CASES] + [("cantilever-end-shear", SHEAR_ROOT)]
+
+
+@pytest.mark.parametrize(("case", "root"), CASE_ROOTS)
 def test_exact_matches_plane_key(case: str, root: float) -> None:
     # Property: every field of every case equals plane_key's at 5 sample
     # points to 1e-12 relative (end shear with both root constants).

@@ -12,7 +12,7 @@ from functools import cache
 
 import sympy as sp
 
-from app.derive.element_symbols import REFERENCE, shape
+from app.derive.element_symbols import CORNER, REFERENCE, shape
 from app.derive.model import Derivation, Step
 from app.derive.symbols import XI1, XI2
 from app.errors import MeshError
@@ -132,10 +132,10 @@ def derive_shape_q4() -> Derivation:
             (
                 sp.Eq(
                     sp.Symbol("ψ_a"),
-                    (1 + sp.Symbol("s_a") * XI1) * (1 + sp.Symbol("t_a") * XI2) / 4,
+                    (1 + CORNER[0] * XI1) * (1 + CORNER[1] * XI2) / 4,
                 ),
             ),
-            "With (s_a, t_a) = (xi_1^a, xi_2^a), the corner of node a; each psi_a "
+            "With (xi_1^a, xi_2^a) the corner of node a; each psi_a "
             "above "
             "minus this formula is 0.",
         ),

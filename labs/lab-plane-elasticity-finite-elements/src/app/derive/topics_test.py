@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 
 import pytest
+import sympy as sp
 
 from app.derive.topics import TOPICS, topic_named
 from app.errors import TopicError
@@ -102,3 +103,36 @@ def test_unknown_topic_lists_the_valid_names() -> None:
     with pytest.raises(TopicError) as raised:
         topic_named("gauss-9")
     assert all(name in str(raised.value) for name in NAMES)
+
+
+# Names that would collide with the notation table: x_1 = x, u_1 = u, s
+# (arc length) or t (the traction, its only allowed use: no bare t here
+# except equilibrium's vector t), xi_k of a Gauss point (xi_1 is a
+# reference coordinate), u_h for u^h.
+COLLIDING = (
+    {f"{letter}_{a}" for letter in "xzuw" for a in range(1, 5)}
+    | {"s", "s_a", "t_a", "ξ_3", "ξ_4", "ξ_k", "ξ_m", "u_h", "w_h", "ε_h"}
+    | {f"ω_{k}" for k in (*range(1, 5), "k", "m")}
+)
+
+
+def _names(item: object) -> set[str]:
+    """The names of every symbol in a step equation, matrices included."""
+    if isinstance(item, sp.MatrixBase):
+        return set().union(*(_names(v) for v in item))
+    if isinstance(item, sp.Basic):
+        found = {str(s) for s in item.free_symbols}
+        for matrix in item.atoms(sp.MatrixBase):
+            found |= _names(matrix)
+        return found
+    return set()
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_no_step_prints_a_colliding_name(name: str) -> None:
+    # Property: no equation of any topic uses x_1-style node names, u_1-style
+    # nodal values, a bare s, or xi_k / omega_k for a line-rule point.
+    for step in topic_named(name)().steps:
+        for item in step.equations:
+            clash = _names(item) & COLLIDING
+            assert not clash, (step.title, clash)
