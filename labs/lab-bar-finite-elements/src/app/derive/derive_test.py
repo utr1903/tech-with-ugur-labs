@@ -103,3 +103,19 @@ def test_latex_has_no_unbalanced_braces_and_text_has_no_latex(
     text = render_text(derivation)
     assert "$" not in text and "\\" not in text
     assert "ψ" in text or "ξ" in text
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_first_missed_degree_is_computed_from_the_derived_rule(n: int) -> None:
+    # Property: the derived rule first fails at degree 2n, with a different value.
+    result = derive_gauss(n).result
+    assert result["first_missed_degree"] == 2 * n
+    assert result["missed_value"] != result["exact_value"]
+    assert result["exact_value"] == sp.Rational(2, 2 * n + 1)
+
+
+def test_latex_golden_line_for_the_quadratic_middle_function() -> None:
+    # Property: psi_2 of the quadratic element prints as one exact LaTeX line.
+    assert r"$$ \psi_{2}{\left(\xi \right)} = 1 - \xi^{2} $$" in render_latex(
+        derive_shape(2)
+    )

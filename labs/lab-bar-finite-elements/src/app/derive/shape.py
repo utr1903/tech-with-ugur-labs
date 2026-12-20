@@ -10,6 +10,7 @@ import sympy as sp
 
 from app.derive.model import Derivation, Step
 from app.derive.symbols import XI, psi
+from app.errors import MeshError
 
 ORDERS = (1, 2)
 
@@ -20,8 +21,8 @@ def nodes(order: int) -> tuple[sp.Rational, ...]:
 
 
 def _coefficients(index: int, order: int) -> tuple[sp.Symbol, ...]:
-    """The unknown coefficients of psi_index, named c_<index><power>."""
-    return tuple(sp.Symbol(f"c_{index}{k}") for k in range(order + 1))
+    """The unknown coefficients of psi_index, named c_{index,power}."""
+    return tuple(sp.Symbol(f"c_{{{index},{k}}}") for k in range(order + 1))
 
 
 def _ansatz(index: int, order: int) -> sp.Expr:
@@ -42,7 +43,12 @@ def _conditions(order: int) -> tuple[sp.Eq, ...]:
 def _solve(order: int) -> tuple[dict[sp.Symbol, sp.Expr], tuple[sp.Expr, ...]]:
     """Solves the conditions for every coefficient; returns them and psi."""
     unknowns = [c for a in range(1, order + 2) for c in _coefficients(a, order)]
-    solution = sp.solve(_conditions(order), unknowns, dict=True)[0]
+    solutions = sp.solve(_conditions(order), unknowns, dict=True)
+    if len(solutions) != 1:
+        raise MeshError(
+            f"the interpolation conditions have {len(solutions)} solutions, not 1"
+        )
+    solution = solutions[0]
     functions = tuple(
         sp.expand(_ansatz(a, order).subs(solution)) for a in range(1, order + 2)
     )

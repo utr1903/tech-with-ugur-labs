@@ -12,6 +12,7 @@ import sympy as sp
 
 from app.derive.model import Derivation, Step
 from app.derive.symbols import XI, gauss_point, gauss_weight
+from app.errors import QuadratureError
 
 S = sp.Symbol("s", positive=True)
 
@@ -50,6 +51,18 @@ def _assignments(
     return tuple(sp.Eq(symbol(k), v) for k, v in enumerate(values, 1) if v != symbol(k))
 
 
+def _first_missed(
+    points: tuple[sp.Expr, ...], weights: tuple[sp.Expr, ...], n: int
+) -> tuple[int, sp.Expr, sp.Expr]:
+    """Smallest degree m the rule integrates wrongly: m, rule value, exact value."""
+    for m in range(2 * n + 3):
+        exact = sp.Integer(0) if m % 2 else sp.Rational(2, m + 1)
+        rule = sp.simplify(sum(w * p**m for p, w in zip(points, weights, strict=True)))
+        if rule != exact:
+            return m, rule, exact
+    raise QuadratureError(f"the {n}-point rule is exact beyond degree {2 * n + 2}")
+
+
 def derive_gauss(points: int) -> Derivation:
     """The n-point Gauss rule from exactness up to degree 2n - 1."""
     n = points
@@ -61,11 +74,15 @@ def derive_gauss(points: int) -> Derivation:
     pts, wts = _ansatz(n)
     reduced = _reduced(_exactness(n, pts, wts))
     unknowns = sorted({*sp.Add(*(e.rhs for e in reduced)).free_symbols}, key=str)
-    solution = sp.solve(reduced, unknowns, dict=True)[0]
+    solutions = sp.solve(reduced, unknowns, dict=True)
+    if len(solutions) != 1:
+        raise QuadratureError(
+            f"the {n}-point exactness equations have {len(solutions)} solutions, not 1"
+        )
+    solution = solutions[0]
     xi_k = tuple(sp.nsimplify(sp.simplify(p.subs(solution))) for p in pts)
     omega_k = tuple(sp.simplify(w.subs(solution)) for w in wts)
-    missed = sum(w * p ** (2 * n) for p, w in zip(xi_k, omega_k, strict=True))
-    exact = sp.Rational(2, 2 * n + 1)
+    degree, missed, exact = _first_missed(xi_k, omega_k, n)
     steps = (
         Step(
             "Exactness equations",
@@ -76,8 +93,8 @@ def derive_gauss(points: int) -> Derivation:
         Step(
             "Symmetric ansatz",
             _assignments(pts, gauss_point) + _assignments(wts, gauss_weight),
-            "Points placed symmetrically about 0 with mirrored weights; this "
-            "is an assumption that the solution then confirms.",
+            "Points placed symmetrically about 0 with mirrored weights; the "
+            "equations that follow have a solution.",
         ),
         Step(
             "Equations that remain",
@@ -90,21 +107,21 @@ def derive_gauss(points: int) -> Derivation:
             + tuple(sp.Eq(gauss_weight(k), v) for k, v in enumerate(omega_k, 1)),
         ),
         Step(
-            f"The first monomial missed, degree {2 * n}",
+            f"The first monomial missed, degree {degree}",
             (
-                sp.Eq(sp.Integral(XI ** (2 * n), (XI, -1, 1)), exact),
+                sp.Eq(sp.Integral(XI**degree, (XI, -1, 1)), exact),
                 sp.Eq(
                     sp.Add(
                         *(
-                            gauss_weight(k) * gauss_point(k) ** (2 * n)
+                            gauss_weight(k) * gauss_point(k) ** degree
                             for k in range(1, n + 1)
                         )
                     ),
-                    sp.simplify(missed),
+                    missed,
                 ),
             ),
             f"The rule gives a different value, so it is exact up to degree "
-            f"{2 * n - 1} only.",
+            f"{degree - 1} only.",
         ),
     )
     return Derivation(
@@ -114,8 +131,8 @@ def derive_gauss(points: int) -> Derivation:
         result={
             "points": xi_k,
             "weights": omega_k,
-            "first_missed_degree": 2 * n,
-            "missed_value": sp.simplify(missed),
+            "first_missed_degree": degree,
+            "missed_value": missed,
             "exact_value": exact,
         },
     )
