@@ -21,3 +21,9 @@ def numpy_cholesky(k: np.ndarray) -> np.ndarray:
     if k.shape[0] == 0:
         return np.zeros((0, 0))
     return np.asarray(np.linalg.cholesky(k))
+
+
+def null_count(k: np.ndarray, relative: float) -> int:
+    """How many eigenvalues of the symmetric K lie below `relative` of the largest."""
+    values = np.linalg.eigvalsh(k)
+    return int(sum(1 for value in values if value < relative * values[-1]))
