@@ -11,6 +11,22 @@ from collections.abc import Callable
 
 from matplotlib.figure import Figure
 
-FIGURES: tuple[tuple[str, Callable[[], Figure]], ...] = ()
+from app.figures.bmatrix_draw import draw_b_matrix
+from app.figures.gauss_draw import draw_gauss_points
+from app.figures.locking_mode_draw import draw_locking_mode
+from app.figures.mapping_draw import draw_mapping
+from app.figures.notations_draw import draw_notations
+from app.figures.patch_draw import draw_patch
+from app.figures.stress_draw import draw_stress_element
+
+FIGURES: tuple[tuple[str, Callable[[], Figure]], ...] = (
+    ("notations.svg", draw_notations),
+    ("stress-element.svg", draw_stress_element),
+    ("mapping.svg", draw_mapping),
+    ("gauss-points.svg", draw_gauss_points),
+    ("b-matrix.svg", draw_b_matrix),
+    ("patch.svg", draw_patch),
+    ("locking-mode.svg", draw_locking_mode),
+)
 
 FIGURE_FILES = tuple(name for name, _ in FIGURES)
