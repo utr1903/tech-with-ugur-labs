@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up derive solve converge check figures test clean empty-output
+.PHONY: help up check-up derive solve converge check figures e2e test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -54,6 +54,13 @@ check: check-up ## Run every check
 # and come out the same on every run.
 figures: check-up ## Draw the lecture's figures
 	$(COMPOSE) run --rm lab app figures
+
+# Why: one command that walks the whole lecture from a clean build and
+# verifies it: the quality gate, the tour, every derivation, every solve,
+# every check, the convergence study and every figure.
+# Pass E2E_KEEP=1 to keep the images and output afterwards.
+e2e: ## Run every step from a clean build and verify it (several minutes)
+	./scripts/e2e.sh
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
