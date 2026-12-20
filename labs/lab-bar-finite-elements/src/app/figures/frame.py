@@ -44,9 +44,9 @@ class Frame:
         return self.bottom + self.height * (y - low) / (high - low)
 
 
-def tidy(values: Iterable[float]) -> list[float]:
-    """Rounds `values` to a fixed number of digits; -0.0 becomes 0.0."""
-    return [float(v) + 0.0 for v in np.round(list(values), DIGITS)]
+def tidy(values: Iterable[float], digits: int = DIGITS) -> list[float]:
+    """Rounds `values` to `digits` decimals; -0.0 becomes 0.0."""
+    return [float(v) + 0.0 for v in np.round(list(values), digits)]
 
 
 def padded(values: Sequence[float], share: float = 0.2) -> tuple[float, float]:
@@ -65,13 +65,24 @@ def curve(
     gid: str,
     colour: str = BLUE,
     width: float = 2.2,
+    marker: str = "",
+    dashed: bool = False,
+    digits: int = DIGITS,
 ) -> None:
-    """Draws the data (xs, ys) through `frame` as a line with id `gid`."""
+    """Draws the data (xs, ys) through `frame` as a line with id `gid`.
+
+    `marker` puts a mark on every point; `dashed` draws the line dashed;
+    `digits` is how many decimals of the data are kept (more for values
+    that are small in their own units).
+    """
     axis.plot(
-        [frame.px(x) for x in tidy(xs)],
-        [frame.py(y) for y in tidy(ys)],
+        [frame.px(x) for x in tidy(xs, digits)],
+        [frame.py(y) for y in tidy(ys, digits)],
         color=colour,
         linewidth=width,
+        marker=marker,
+        markersize=7,
+        linestyle="--" if dashed else "-",
         gid=gid,
     )
 

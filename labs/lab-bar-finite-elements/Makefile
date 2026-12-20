@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up derive solve converge check test clean empty-output
+.PHONY: help up check-up derive solve converge check figures test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -47,6 +47,13 @@ converge: check-up ## Measure how the error falls as the mesh is refined
 # value and its limit; the exit code is 1 when any line does not hold.
 check: check-up ## Run every check
 	$(COMPOSE) run --rm lab app check
+
+# Why: the lecture's figures (weak form, shape functions, reference element,
+# Gauss rules, assembly, one per case against its exact solution, and the
+# measured convergence), drawn by the lab's own code; they land in ./output
+# and come out the same on every run.
+figures: check-up ## Draw the lecture's figures
+	$(COMPOSE) run --rm lab app figures
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
