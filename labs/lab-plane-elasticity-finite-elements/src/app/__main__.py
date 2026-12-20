@@ -11,6 +11,7 @@ from types import ModuleType
 
 from app.commands import check as check_command
 from app.commands import converge as converge_command
+from app.commands import derive as derive_command
 from app.commands import locking as locking_command
 from app.commands import solve as solve_command
 from app.commands import tour as tour_command
@@ -24,6 +25,7 @@ APP_NAME = "plane-elasticity-finite-elements"
 # Each module registers its own command; the order is the lecture's.
 COMMAND_MODULES: tuple[ModuleType, ...] = (
     tour_command,
+    derive_command,
     solve_command,
     converge_command,
     locking_command,
