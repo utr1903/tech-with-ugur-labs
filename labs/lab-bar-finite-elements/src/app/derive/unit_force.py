@@ -11,7 +11,7 @@ import sympy as sp
 
 from app.derive.model import Derivation, Step
 from app.derive.symbols import ALPHA, EA, EA0, L, X
-from app.derive.weak_form import V
+from app.derive.weak_form import EAX, V
 
 NODE = sp.Symbol("x_i", positive=True)  # where the unit force acts
 GAMMA = sp.Function("Γ_i")
@@ -64,25 +64,32 @@ def derive_unit_force_response() -> Derivation:
             (
                 sp.Eq(
                     sp.Derivative(GAMMA(X), X),
-                    sp.Piecewise((1 / EA, X <= NODE), (0, True)),
+                    sp.Piecewise((1 / EAX, X <= NODE), (0, True)),
                 ),
             ),
-            "Γ_i' = N/EA with the same N for any EA(x).",
+            "Γ_i' = N/EA(x) with the same N for any EA(x).",
         ),
         Step(
             "Check against the weak form",
             (
                 sp.Eq(
+                    sp.Symbol("a(Γ_i, v)"),
+                    sp.Integral(EAX * (1 / EAX) * sp.diff(V, X), (X, 0, NODE)),
+                ),
+                sp.Eq(
                     sp.Integral(sp.diff(V, X), (X, 0, NODE)),
                     sp.Integral(sp.diff(V, X), (X, 0, NODE)).doit(),
                 ),
             ),
-            "With v(0) = 0 this is v(x_i), so a(Γ_i, v) = v(x_i) holds.",
+            "EA cancels, whatever EA(x) is. With v(0) = 0 the integral is "
+            "v(x_i), so a(Γ_i, v) = v(x_i) holds.",
         ),
         Step(
             "Constant EA: piecewise linear",
             (sp.Eq(GAMMA(X), constant),),
-            "A straight line up to x_i, then constant: a kink at x_i.",
+            "A straight line up to x_i, then constant: a kink at x_i. For a bar "
+            "fixed at both ends Γ_i is still piecewise linear (two lines that "
+            "vanish at both ends), so the nodal exactness covers that case.",
         ),
         Step(
             "The taper: 1/EA integrated",

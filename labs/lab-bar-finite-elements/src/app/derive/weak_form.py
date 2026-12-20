@@ -39,8 +39,8 @@ def derive_weak_form() -> Derivation:
     residual = sp.Integral(V * (sp.diff(NX, X) + QX), (X, 0, L))
     # the product rule: (v N)' = v' N + v N'
     product = sp.Eq(sp.Derivative(V * NX, X), sp.diff(V * NX, X))
-    # fundamental theorem of calculus: the integral of (v N)' is (v N)(L) - (v N)(0)
-    boundary_raw = (V * NX).subs(X, L) - (V * NX).subs(X, 0)
+    # SymPy applies the fundamental theorem of calculus to the derivative
+    boundary_raw = sp.integrate(sp.Derivative(V * NX, X), (X, 0, L))
     boundary = boundary_raw.subs({NX.subs(X, L): P, V.subs(X, 0): 0})
     by_parts = sp.Eq(
         sp.Integral(V * sp.diff(NX, X), (X, 0, L)),
@@ -66,13 +66,15 @@ def derive_weak_form() -> Derivation:
         Step(
             "Integrate by parts",
             (by_parts,),
-            "The fundamental theorem of calculus turns (v N)' into the boundary term.",
+            "SymPy applies the fundamental theorem of calculus: the integral of "
+            "(v N)' is the boundary term.",
         ),
         Step(
             "The boundary term",
             (sp.Eq(boundary_raw, boundary),),
-            "v(0) = 0 for admissible v, and N(L) = P. The term at x = 0 vanishes "
-            "and the end force enters through v(L).",
+            "u(0) = 0 is essential: it is imposed on u, so the admissible v have "
+            "v(0) = 0 and the term at x = 0 vanishes. N(L) = P is natural: it "
+            "is never imposed on u, it enters through the boundary term as P v(L).",
         ),
         Step(
             "Collect",

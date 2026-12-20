@@ -9,11 +9,9 @@ from __future__ import annotations
 import sympy as sp
 
 from app.derive.model import Derivation, Step
-from app.derive.symbols import L, P, X
+from app.derive.symbols import L, X
 from app.derive.weak_form import (
-    EAX,
     ETA,
-    QX,
     U,
     bilinear_form,
     linear_form,
@@ -22,22 +20,33 @@ from app.derive.weak_form import (
 PI = sp.Function("Π")
 
 
-def _energy_parts(w: sp.Expr) -> tuple[sp.Expr, sp.Expr]:
-    """Pi(w) as (integrand over 0..L, point term at x = L)."""
-    # (16) Pi(w) = a(w, w)/2 - F(w)
-    slope = sp.diff(w, X)
-    return EAX * slope**2 / 2 - QX * w, -P * w.subs(X, L)
+def _remainder(bracket: sp.Expr) -> sp.Expr:
+    """Pi(u+eta) - Pi(u) - bracket - a(eta,eta)/2, with the integrals merged.
 
+    Zero exactly when `bracket` is the first-order term of the expansion.
+    """
 
-def _remainder() -> sp.Expr:
-    """Pi(u+eta) - Pi(u) - bracket - a(eta,eta)/2, as integrand and point term."""
-    whole = _energy_parts(U + ETA)
-    base = _energy_parts(U)
-    cross = (EAX * sp.diff(U, X) * sp.diff(ETA, X) - QX * ETA, -P * ETA.subs(X, L))
-    quad = (EAX * sp.diff(ETA, X) ** 2 / 2, sp.Integer(0))
-    return sp.expand(
-        sum(w - b - c - q for w, b, c, q in zip(whole, base, cross, quad, strict=True))
+    # (16) Pi(v) = a(v, v)/2 - F(v)
+    def energy(w: sp.Expr) -> sp.Expr:
+        """Pi(w) from the two forms."""
+        return sp.Rational(1, 2) * bilinear_form(w, w) - linear_form(w)
+
+    gap = sp.expand(
+        energy(U + ETA)
+        - energy(U)
+        - bracket
+        - sp.Rational(1, 2) * bilinear_form(ETA, ETA)
     )
+    integrand: sp.Expr = sp.Integer(0)
+    point: sp.Expr = sp.Integer(0)
+    for term in sp.Add.make_args(gap):
+        if term.has(sp.Integral):
+            coefficient, integral = term.as_independent(sp.Integral, as_Add=False)
+            integrand += coefficient * integral.function
+        else:
+            point += term
+    merged = sp.expand(integrand)
+    return point if merged == 0 else sp.Integral(merged, (X, 0, L)) + point
 
 
 def derive_potential_energy() -> Derivation:
@@ -45,6 +54,8 @@ def derive_potential_energy() -> Derivation:
     bracket = bilinear_form(U, ETA) - linear_form(ETA)
     half = sp.Rational(1, 2) * bilinear_form(ETA, ETA)
     energy = sp.Rational(1, 2) * bilinear_form(U, U) - linear_form(U)
+    remainder = _remainder(bracket)
+    gap = PI(U + ETA) - PI(U) - sp.Symbol("[a(u, η) - F(η)]") - sp.Symbol("½ a(η, η)")
     steps = (
         Step(
             "The potential energy",
@@ -69,8 +80,19 @@ def derive_potential_energy() -> Derivation:
         ),
         Step(
             "Expand Π(u + η)",
-            (sp.Eq(PI(U + ETA), energy + bracket + half),),
-            "Π(u) plus the bracket plus a(η, η)/2.",
+            (
+                sp.Eq(PI(U), energy),
+                sp.Eq(sp.Symbol("bracket"), bracket),
+                sp.Eq(sp.Symbol("½ a(η, η)"), half),
+            ),
+            "Π(u + η) is the sum of these three parts: Π(u), the bracket "
+            "a(u, η) - F(η), and a(η, η)/2.",
+        ),
+        Step(
+            "The three parts add up to Π(u + η)",
+            (sp.Eq(gap, remainder),),
+            "SymPy expands both sides and merges the integrals: the difference "
+            "is exactly zero.",
         ),
         Step(
             "The bracket is the weak form",
@@ -89,5 +111,5 @@ def derive_potential_energy() -> Derivation:
         topic="potential-energy",
         title="The potential energy and the weak form",
         steps=steps,
-        result={"bracket": bracket, "remainder": _remainder()},
+        result={"bracket": bracket, "remainder": remainder, "check": _remainder},
     )

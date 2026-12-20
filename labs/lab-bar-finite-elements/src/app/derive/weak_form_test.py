@@ -23,12 +23,15 @@ def test_weak_form_boundary_term_is_the_end_force() -> None:
     assert result["weak_form"] == sp.Eq(bilinear_form(U, V), linear_form(V))
 
 
-def test_potential_energy_bracket_is_the_weak_form() -> None:
-    # Property: the first-order term of Pi(u + eta) is a(u,eta) - F(eta).
-    bracket = derive_potential_energy().result["bracket"]
-    assert bracket == bilinear_form(U, ETA) - linear_form(ETA)
+def test_potential_energy_expansion_is_an_identity_for_the_returned_bracket() -> None:
+    # Property: the returned bracket makes Pi(u+eta) - Pi(u) - bracket - a/2 exactly 0.
+    result = derive_potential_energy().result
+    assert result["remainder"] == 0
+    assert result["check"](result["bracket"]) == 0
 
 
-def test_potential_energy_expansion_is_an_identity() -> None:
-    # Property: Pi(u+eta) - Pi(u) - bracket - a(eta,eta)/2 expands to exactly 0.
-    assert derive_potential_energy().result["remainder"] == 0
+def test_a_flipped_bracket_leaves_a_remainder() -> None:
+    # Property: with the sign of the bracket flipped the remainder is not zero.
+    result = derive_potential_energy().result
+    assert result["check"](-result["bracket"]) != 0
+    assert result["check"](bilinear_form(U, ETA)) != 0

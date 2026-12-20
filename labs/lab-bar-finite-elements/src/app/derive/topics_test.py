@@ -34,7 +34,7 @@ NAMES = (
 def _imports(folder: str) -> dict[str, set[str]]:
     """The modules each non-test file under `folder` imports."""
     found: dict[str, set[str]] = {}
-    for path in sorted((APP / folder).glob("*.py")):
+    for path in sorted((APP / folder).rglob("*.py")):
         if path.name.endswith("_test.py") or path.name == "conftest.py":
             continue
         names: set[str] = set()
@@ -42,10 +42,12 @@ def _imports(folder: str) -> dict[str, set[str]]:
             if isinstance(node, ast.Import):
                 names.update(alias.name for alias in node.names)
             elif isinstance(node, ast.ImportFrom):
+                # a relative import would hide the package it comes from
+                assert node.level == 0, f"relative import in {path.name}"
                 module = node.module or ""
                 names.add(module)
                 names.update(f"{module}.{alias.name}" for alias in node.names)
-        found[path.name] = names
+        found[str(path.relative_to(APP))] = names
     return found
 
 
