@@ -7,16 +7,18 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up solve converge locking test clean empty-output
+.PHONY: help up check-up solve converge locking check test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | grep -v '^help' | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
-# Why: builds the one image every step runs in. The steps of the lecture
-# run in it; there are none to run yet.
-up: ## Build the lab image
+# Why: builds the one image every step runs in, then shows the tour: every
+# case on both elements, a few nodes against the exact field and that
+# case's checks. Run it once, first.
+up: ## Build the lab image and take the tour
 	$(COMPOSE) build lab
+	$(COMPOSE) run --rm lab app tour
 
 # Why: without the image a step would die with a Docker message that
 # does not say what to do; this names the step instead.
@@ -37,6 +39,11 @@ converge: check-up ## Measure the error slopes on nested meshes
 # Why: the pure-bending tip deflection against the locking formula.
 locking: check-up ## Measure shear locking against the formula
 	$(COMPOSE) run --rm lab app locking
+
+# Why: all eight checks, one line each with the value and its limit; the
+# step fails if any line does not hold.
+check: check-up ## Run every check
+	$(COMPOSE) run --rm lab app check
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

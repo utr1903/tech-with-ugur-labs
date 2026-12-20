@@ -1,1 +1,1 @@
-"""The six checks: each holds a solved study against an independent truth."""
+"""The eight checks: each holds a solve or a study against an independent truth."""

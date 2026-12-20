@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.checks.model import CheckResult, line_of, sci
+from app.checks.model import CheckResult, line_of, record, sci
 
 
 def result(*, passed: bool) -> CheckResult:
@@ -30,3 +30,11 @@ def test_a_line_names_value_and_limit() -> None:
 def test_a_failing_line_says_so() -> None:
     # Property: a line whose value is outside its limit ends "(does not hold)".
     assert line_of(result(passed=False)).endswith("(does not hold)")
+
+
+def test_a_line_without_an_element_leaves_it_out() -> None:
+    # Property: an empty element or mesh field is dropped from the line.
+    line = line_of(
+        record("link", "part 1 beam", "", "L = 1 m", "c", 1.5, limit="1.5", passed=True)
+    )
+    assert line == "link: part 1 beam, L = 1 m: c = 1.5e+00 (limit 1.5)"
