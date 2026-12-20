@@ -80,6 +80,26 @@ def test_energy_below_exact_and_rising() -> None:
             assert fine >= coarse * (1 - 1e-12) - 1e-30
 
 
+def test_contained_energy_equals_the_exact_energy() -> None:
+    # Property: where u is in the element space, U_h = U to 1e-10 on every mesh.
+    contained = [s for s in studies() if s.contained]
+    assert len(contained) == 3
+    for study in contained:
+        exact = exact_energy(study.case)
+        for result in study.results:
+            assert result.strain_energy == pytest.approx(exact, rel=1e-10)
+
+
+def test_own_weight_energy_is_the_closed_form() -> None:
+    # Property: for own weight U = q^2 L^3 / (6 EA), pinned to 1e-12.
+    case = case_named("bar-own-weight")
+    q = case.load.coefficients[0]
+    ea = case.stiffness.coefficients[0]
+    assert exact_energy(case) == pytest.approx(
+        q**2 * case.length**3 / (6 * ea), rel=1e-12
+    )
+
+
 def test_zero_unknown_mesh_counts(log: Logger) -> None:
     # Property: ramp, 1 linear element: l2 == 1.0, energy == 1.0, U_h == 0.
     study = run_study(case_named("bar-fixed-fixed-ramp"), 1, log=log)
