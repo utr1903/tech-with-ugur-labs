@@ -71,7 +71,7 @@ copied unchanged; the rows from $x_i$ onwards are new in part 3.
 | $\mathbf{u}^h$, $u_i^h$ | finite element displacement (part 2's $u_h$, now a vector) |
 | $\xi_1$, $\xi_2$, $\boldsymbol{\xi}$ | reference coordinates (part 2's $\xi$ in each direction) |
 | $\xi_i^a$ | reference coordinates of node $a$ |
-| $x_i^a$ | physical coordinates of node $a$ (upper index: a node number, never a power) |
+| $x_i^a$ | physical coordinates of node $a$ (upper index: a node number, in the element formulas) |
 | $J_{ij}$, $\mathbf{J}$ | Jacobian $\partial x_i/\partial\xi_j$ |
 | $j_0$, $j_1$, $j_2$ | coefficients of $\det\mathbf{J} = j_0 + j_1\xi_1 + j_2\xi_2$ on a Q4 |
 | $\psi_{a,i}$ | physical gradient of a shape function |
@@ -109,7 +109,10 @@ not $\mathbf{b}$ ($b$ is the width); element sizes are $\ell_x$, $\ell_z$,
 $\ell_{\max}$, not $h$ ($h$ is the section height); and the body and its
 boundary are $\mathcal{B}$ and $\partial\mathcal{B}$ ($\Omega$ and
 $\Gamma$ are taken). A node number is written above: $x^a$ is the $x$ of
-node $a$, and $x^2$ the $x$ of node 2, never a square. One letter is used
+node $a$. A numeral above a coordinate is a node number only in the element
+formulas (the T3 matrices, the derivations of `shape-q4` and `mapping-q4`,
+which say so); in the exact fields and energies, $x^2$ and $z^3$ are
+powers. One letter is used
 twice: $c$ in (57) is part 2's unnamed constant of (30), $c$ in (59) the
 root constant; the two never meet in one formula.
 
@@ -118,8 +121,8 @@ root constant; the two never meet in one formula.
 $x$ runs from the root of the cantilever, $z$ points down from the
 centroid, so $-h/2 \le z \le h/2$ with $z = -h/2$ the top face; $u$ is the
 displacement along $x$ and $w$ along $z$, as in part 1. Stresses are
-positive in tension, and $\sigma_{xz}$ on a face whose outward normal is
-$+x$ is positive along $+z$. With these, part 1's resultants are
+positive in tension, and the shear on a face whose outward normal is
+$+x$, $\sigma_{zx}$ (equal to $\sigma_{xz}$), is positive along $+z$. With these, part 1's resultants are
 $V = \int \sigma_{xz} b \mathrm{d}z$ and $M = \int \sigma_{xx}z b \mathrm{d}z$,
 and a sagging $M$ is positive: it puts the top in compression. A positive
 rotation $\theta$ in (34) turns $+x$ towards $+z$, which looks clockwise
@@ -388,7 +391,8 @@ of each adjacent edge's force $\sigma_{ij}m_j b\ell$. With $b = 0.05$ m:
   on $0.003$ m², $(796.2, 242.3)$ kN. In total $r_u = 311.5$ kN and
   $r_w = -865.4$ kN.
 
-Nodes 3 and 4 are their mirror images, with every sign flipped, and the four
+Nodes 3 and 4 are their point reflections through the centre (3 opposite
+1, 4 opposite 2), with every sign flipped, and the four
 reactions add up to zero, as they must with no other load on the patch.
 `make solve CASE=patch` prints $-1281$, $-1350$, $311.5$ and $-865.4$ kN.
 
@@ -501,15 +505,30 @@ $U/(U_{\text{normal}} + U_{\text{shear}})$ is
 
 (55), with $(1 - \nu^2)/(2(1 + \nu)) = (1 - \nu)/2$.
 
+**Why energies give deflections.** For $u^h = \chi xz$, $w^h = 0$, the
+nodal forces $`\mathbf{k}_e\mathbf{d}_e`$ have no $z$ components and equal
+and opposite $x$ components at the corners, positive where $xz \gt 0$: a
+couple, the shape of the consistent load of a linear end traction
+(`make derive TOPIC=locking`, step 9). So under an end moment the element
+takes this pattern, with some curvature $\chi^h$, plus a rigid motion. Its
+energy is quadratic in the curvature, $U^h = \tfrac12(EI)^h(\chi^h)^2\ell_x$,
+and work balance gives $M = (EI)^h\chi^h$; the beam has
+$U = \tfrac12 EI\chi^2\ell_x$ and $M = EI\chi$. At one $M$,
+$\chi^h/\chi = EI/(EI)^h$, which is $U/U^h$ at equal curvature (step 10),
+and the tip deflection $-\chi L^2/2$ of a row is proportional to the
+curvature. So $\zeta$, the ratio of energies at equal curvature, is also
+the ratio of tip deflections at equal moment.
+
 ## Gauss rules
 
-| Rule | Points | Weights | Exact for |
-| --- | --- | --- | --- |
-| triangle, 1 point | $(1/3, 1/3)$ | $1/2$ | total degree 1 |
-| triangle, 3 points | $(1/6, 1/6)$, $(2/3, 1/6)$, $(1/6, 2/3)$ | $1/6$ each | total degree 2 |
-| square, $n \times n$ | $(\xi_k, \xi_m)$ from part 2's $n$-point rule | $\omega_k\omega_m$ | degree $2n - 1$ in each $\xi_i$ |
-| 1D, 4 points | $\pm 0.339981$, $\pm 0.861136$ | $0.652145$, $0.347855$ | degree 7 |
-| triangle, collapsed $4 \times 4$ | the square's rule mapped onto the triangle | $\omega_k\omega_m$ times the map's Jacobian | total degree 6 |
+| Rule | Points | Weights | Exact for | Used for |
+| --- | --- | --- | --- | --- |
+| triangle, 1 point | $(1/3, 1/3)$ | $1/2$ | total degree 1 | T3 stiffness |
+| triangle, 3 points | $(1/6, 1/6)$, $(2/3, 1/6)$, $(1/6, 2/3)$ | $1/6$ each | total degree 2 | a test of the body load |
+| square, $n \times n$ | $(\xi_k, \xi_m)$ from part 2's $n$-point rule | $\omega_k\omega_m$ | degree $2n - 1$ in each $\xi_i$ | Q4 stiffness ($2 \times 2$), error norms on squares ($4 \times 4$) |
+| 1D, 3 points | part 2's | part 2's | degree 5 | edge loads (51) |
+| 1D, 4 points | $\pm 0.339981$, $\pm 0.861136$ | $0.652145$, $0.347855$ | degree 7 | the $4 \times 4$ rules |
+| triangle, collapsed $4 \times 4$ | the square's rule mapped onto the triangle (Duffy's map) | $\omega_k\omega_m$ times the map's Jacobian | total degree 6 | error norms on triangles |
 
 The triangle rules come from exactness on the monomials,
 $\int \xi_1^{p_1}\xi_2^{p_2} \mathrm{d}A = p_1!p_2!/(p_1 + p_2 + 2)!$ over
@@ -520,9 +539,8 @@ $35\xi^4 - 30\xi^2 + 3$. The collapsed rule maps
 $(s, t) \in [-1, 1]^2$ to $\xi_1 = (1 + s)/2$,
 $\xi_2 = (1 + t)(1 - s)/4$, with Jacobian $(1 - s)/8$: a monomial of total
 degree up to 6 becomes a polynomial of degree at most 7 in $s$ and 6 in
-$t$, which the $4 \times 4$ rule integrates exactly. The lab uses one point for the
-T3 stiffness, $2 \times 2$ for the Q4 stiffness, the 3-point 1D rule along
-edges, and the $4 \times 4$ and collapsed rules for the error norms.
+$t$, which the $4 \times 4$ rule integrates exactly. Both norm rules are exact for the
+lab's fields on its rectangles and straight-sided triangles.
 
 **Edge loads.** Along an edge the two end nodes' shape functions are part
 2's $\psi_{1,2} = (1 \mp \xi)/2$, with $\int \psi_1 \mathrm{d}\xi = 1$,
@@ -574,8 +592,8 @@ $Eb/(1 - \nu^2)$.
 **The end moment's tip loads**, on the $20 \times 2$ mesh: nodes at
 $z = -0.05$, $0$, $0.05$ m, $\sigma_{xx} = Mz/I = -120$, $0$, $120$ MPa,
 edges of $\ell = 0.05$ m. The upper edge gives the top node
-$0.05 \cdot 0.05 \cdot (-120/3 + 0/6) = -100$ kN and the middle one
-$0.05 \cdot 0.05 \cdot (-120/6) = -50$ kN; the lower edge mirrors it. The
+$0.05 \cdot 0.05 \cdot (-120/3 + 0/6)$ MN $= -0.1$ MN $= -100$ kN and the
+middle one $0.05 \cdot 0.05 \cdot (-120/6)$ MN $= -50$ kN; the lower edge mirrors it. The
 couple is $100 \cdot 0.1 = 10$ kN m $= M$.
 
 **Part 1's beam**, $L = 1$ m:

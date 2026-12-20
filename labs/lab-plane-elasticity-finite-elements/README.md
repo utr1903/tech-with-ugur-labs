@@ -83,8 +83,8 @@ and each cantilever's own mesh unless `MESH` is: `20x2` cells for
 `cantilever-end-moment`, `4x4` for `cantilever-end-shear`. The patch mesh is
 fixed. A mesh may have at most 1300 degrees of freedom,
 $2(n_x + 1)(n_z + 1)$ for $n_x \times n_z$ cells: the Cholesky solver is
-part 2's plain Python loop, and at the cap a solve takes about a minute on
-my machine.
+part 2's plain Python loop, and near the cap a solve is slow: triangles on
+$24 \times 24$ cells (1250 degrees of freedom) took 45 s on my machine.
 
 ## The lecture
 
@@ -95,7 +95,9 @@ without the lab's image; long outputs are shortened, and every cut is marked
 with `...` and said in the text (the check lines use `…` themselves, for a
 range of meshes). The lab uses no randomness, and the only clock is the
 solve time that `make solve` and `make converge` print: those lines will
-differ on your machine, everything else will not.
+differ on your machine, everything else will not, except the last digits
+of the rounding-level `d_numpy` lines, which depend on the linear-algebra
+library NumPy uses.
 
 **Notation.** The symbols follow the series' notation table, extended here
 without changing a row; the whole table, the sign conventions and the
@@ -111,8 +113,10 @@ ratio ($\rho$ is the density), $\beta_i$ for the body force ($b$ is the
 width), $\ell_x$, $\ell_z$, $\ell_{\max}$ for element sizes ($h$ is the
 section height), and $\mathcal{B}$, $\partial\mathcal{B}$ for the body and
 its boundary ($\Omega$ and $\Gamma$ are taken). A node number is written
-*above*: $x^a$ is the $x$ of node $a$, $x^2$ the $x$ of node 2, never a
-square. Part 1 numbered its equations (1) to (13) and part 2 (14) to (32);
+above: $x^a$ is the $x$ of node $a$. A numeral above a coordinate is a node
+number only in the element formulas (the T3 matrices, the derivations of
+`shape-q4` and `mapping-q4`, which say so); in the exact fields and
+energies, $x^2$ and $z^3$ are powers. Part 1 numbered its equations (1) to (13) and part 2 (14) to (32);
 this lab's are (33) to (59), and the code quotes them.
 
 ### Before step 1: build the lab and take the tour
@@ -268,8 +272,9 @@ strain.
 
 **Stress.** Cut the body by a small face whose outward normal points along
 $+x_j$. The force per unit area that the outside material exerts on it, in
-direction $x_i$, is $\sigma_{ij}$. Tension is positive, and on a $+x$ face
-the shear points along $+z$ when it is positive, which makes part 1's shear
+direction $x_i$, is $\sigma_{ij}$. Tension is positive, and the shear on a
+$+x$ face, $\sigma_{zx}$ (equal to $\sigma_{xz}$, as shown below), points
+along $+z$ when it is positive, which makes part 1's shear
 force and moment $V = \int \sigma_{xz} b \mathrm{d}z$ and
 $M = \int \sigma_{xx} z b \mathrm{d}z$, sagging positive. The lab's $z$
 points down, as in part 1, and every figure draws it so:
@@ -280,8 +285,13 @@ points down, as in part 1, and every figure draws it so:
 thickness $b$ with a body force $\beta_i$ per unit volume. The forces along
 $x$ are the change of $\sigma_{xx}$ across $\mathrm{d}x$ times the face
 $b\mathrm{d}z$, the change of $\sigma_{xz}$ across $\mathrm{d}z$ times the
-face $b\mathrm{d}x$, and $\beta_x b\mathrm{d}x\mathrm{d}z$. Divide by the
-volume and let it shrink, and do the same along $z$:
+face $b\mathrm{d}x$, and $\beta_x b\mathrm{d}x\mathrm{d}z$:
+
+```math
+\sigma_{xx,x}\mathrm{d}x \cdot b\mathrm{d}z + \sigma_{xz,z}\mathrm{d}z \cdot b\mathrm{d}x + \beta_x b\mathrm{d}x\mathrm{d}z = 0
+```
+
+Divide by the volume and let it shrink, and do the same along $z$:
 
 ```math
 \sigma_{ij,j} + \beta_i = 0, \qquad \sigma_{ij} = \sigma_{ji} \qquad (35)
@@ -742,11 +752,7 @@ needs it.
 
 ![Gauss points drawn as discs whose area is proportional to the weight, in reference coordinates with xi_2 down. Triangles: one point with weight 1/2, and three points with weight 1/6 each near the corners. Squares: 1 by 1, one large disc of weight 4; 2 by 2, four equal discs of weight 1; 3 by 3, nine discs of weights 25/81 at the corners, 40/81 at the edge midpoints and 64/81 in the centre; the weights add up to the area](images/gauss-points.svg)
 
-**Which rule where.** T3 stiffness: 1 point. Q4 stiffness: $2 \times 2$.
-Edge loads: part 2's 3-point rule along the edge (step 10). Error norms:
-$4 \times 4$ on squares, and on triangles a $4 \times 4$ rule collapsed onto
-the triangle (Duffy's map), exact to total degree 6: both are exact for the
-lab's fields on its rectangles and straight-sided triangles.
+Which rule the lab uses where is in [MATHS.md](MATHS.md#gauss-rules).
 
 ### Step 10: loads on an edge, and in the body
 
@@ -775,7 +781,7 @@ the middle one; the lower edge mirrors it. The middle node gets
 $-50 + 50 = 0$, and $\pm 100$ kN at $z = \pm 0.05$ m make a couple of
 $100 \cdot 0.1$ kN m $= 10$ kN m $= M$. Step 17's `equilibrium` lines check
 that every case's nodal loads have the resultants of the exact traction,
-to $1.8 \cdot 10^{-16}$ relative.
+to $2.3 \cdot 10^{-16}$ relative.
 
 **Body loads** enter the same way, over the area:
 
@@ -912,15 +918,9 @@ $\int \psi_{a,i} \mathrm{d}A$, and $\psi_{a,i}\det\mathbf{J}$ is a
 polynomial of degree at most 1 in each $\xi_i$, which $2 \times 2$
 integrates exactly ([MATHS.md](MATHS.md#why-the-distorted-patch-passes)).
 
-**The reactions are an edge load.** No traction acts on the patch; its
-corners are held. With the exact uniform stress inside, the force on a
-corner must be what that stress would put on it as an edge load (51): half
-of each adjacent edge's force $\sigma_{ij}m_j b\ell$. At node 1, the top
-edge ($\ell = 0.24$ m, $`\mathbf{m} = (0, -1)`$) and the root edge
-($\ell = 0.12$ m, $`\mathbf{m} = (-1, 0)`$) give
-$r_u = -80.77 \cdot 0.006 - 265.4 \cdot 0.003 = -1281$ kN and
-$r_w = -184.6 \cdot 0.006 - 80.77 \cdot 0.003 = -1350$ kN (stresses in MPa,
-areas in m²), the printed values; node 2 is in
+**The reactions are an edge load.** With the exact uniform stress inside,
+the force on a held corner is half of each adjacent edge's force
+$\sigma_{ij}m_j b\ell$, as in (51); the printed values are worked out in
 [MATHS.md](MATHS.md#the-patch-reactions).
 
 The figure shows the deformed patch and the stress against the exact one;
@@ -935,7 +935,7 @@ Both are part 1's steel section in its own plane: $b = 0.05$ m,
 $h = 0.1$ m, $I = bh^3/12 = 4.167 \cdot 10^{-6}$ m⁴, root at $x = 0$, $z$
 from $-h/2$ (top) to $h/2$. Both ends carry the exact field's traction, so
 the three constraints of step 11 only stop the rigid motions and their
-reactions must be zero (step 17 finds them below $5.7 \cdot 10^{-12}$ of the
+reactions must be zero (step 17 finds them at most $5.7 \cdot 10^{-12}$ of the
 load). The exact fields are coded in `src/plane_key/`, and a test has SymPy
 check equilibrium, the elasticity law and the traction conditions
 (`make derive TOPIC=exact-end-moment`, `exact-end-shear`, `exact-patch`).
@@ -1030,7 +1030,7 @@ centroid stresses show what a constant-strain element can do: one value
 per element, which meets the exact field at the centroid only roughly
 (0.12 against $-0.92$ MPa of $\sigma_{xx}$ in element 65), and a
 $\sigma_{zz}$ of half an MPa where the exact one is zero. The reactions
-are zero to $10^{-13}$ kN. The solve time changes from run to run.
+are below $1.2 \cdot 10^{-13}$ kN. The solve time changes from run to run.
 
 ![The pure-bending cantilever on 20 by 2 Q4 elements. Top: the mesh in grey and the deformed mesh in blue, magnified 20 times, curving upwards to the tip. Below: sigma_xx at the element centroids, finite element and exact, blue in the upper row of elements and orange in the lower, on a scale from -60 to 60 MPa; the finite element colours are paler, since 53.5 MPa stands against 60](images/case-cantilever-end-moment.svg)
 
@@ -1115,7 +1115,8 @@ Shear locking of the four-node element
 $U = Eb\chi^2\ell_x\ell_z^3/24$ in this element. The element stores the
 same bending energy divided by $1 - \nu^2$, plus the parasitic shear
 energy, which grows with $\ell_x^3$. At the same moment the element bends
-less, by the ratio of the energies; the tip deflection of a row of such
+less, by the ratio of the energies
+([MATHS.md](MATHS.md#the-locking-energies) says why); the tip deflection of a row of such
 elements, over the exact one, is
 
 ```math
@@ -1214,9 +1215,10 @@ so $(U_h - U)/U$ is minus the square of the relative energy
 error.
 
 **Why $L/h = 1$.** The rates of (57) hold once the mesh is fine enough.
-On a slender cantilever, $L/h = 4$ on $32 \times 8$ cells, the triangles
-reached only 1.79 and 0.89 at the largest mesh the lab allows: locking
-keeps a coarse mesh of a slender beam far from that range. A deep cantilever,
+On a slender cantilever, $L/h = 4$, the triangles reached only 1.79 and
+0.89 on $32 \times 8$ cells (594 degrees of freedom, about as many as the
+square's $16 \times 16$): locking keeps a coarse mesh of a slender beam far
+from that range. A deep cantilever,
 $L = h$, meshed with square cells from $2 \times 2$ to $16 \times 16$ (575
 unknowns), gets there with the meshes the hand-written solver can afford:
 
@@ -1257,10 +1259,11 @@ total time: 9.9 s
 
 The solve times will differ on your machine; the $16 \times 16$ solve takes
 about 4.4 s here. The four-node element's slopes are 1.812, 1.940, 1.982 for
-$L^2$ and 0.918, 0.976, 0.993 for energy: on the theory. The triangles'
-are 1.277, 1.617, 1.842 and 0.734, 0.875, 0.950: still approaching their
-asymptotic slopes at 575 unknowns, the distance to the theory falling by
-half or more at every refinement (0.723, 0.383, 0.158 for $L^2$). The energy errors tie
+$L^2$ and 0.918, 0.976, 0.993 for energy: within 0.02 and 0.007 of the
+theory at the last pair. The triangles' are 1.277, 1.617, 1.842 and 0.734,
+0.875, 0.950: still approaching their asymptotic slopes at 575 unknowns,
+the distance to the theory falling at every refinement, to about half each
+time (0.723, 0.383, 0.158 for $L^2$). The energy errors tie
 to step 17's energy lines: on $16 \times 16$, $0.05263^2 = 0.0028$ and
 $0.09538^2 = 0.0091$, the printed $-2.8 \cdot 10^{-3}$ and
 $-9.1 \cdot 10^{-3}$.
@@ -1365,23 +1368,10 @@ NumPy, triangles in pure bending; residuals at most $3.2 \cdot 10^{-13}$),
 notations $3.1 \cdot 10^{-16}$, patch $1.7 \cdot 10^{-15}$, energy of the
 patch $7.2 \cdot 10^{-16}$, equilibrium $5.7 \cdot 10^{-12}$ (a reaction of
 the triangles in pure bending, over $M/h$), locking $9.2 \cdot 10^{-12}$,
-link $1.1 \cdot 10^{-16}$. What each check tests:
-
-- **solver.** $\mathbf{K}$ symmetric exactly (limit 0), the rigid vectors
-  in its null space, Cholesky refusing it before the supports and three
-  eigenvalues at rounding (step 11); after the supports, $\mathbf{d}$
-  against `numpy.linalg.solve` and the residual of (53).
-- **notations.** Stress and stiffness three ways at every Gauss point of
-  the patch, and (41); the last line holds the product *without* the factor
-  2 more than $10^{-6}$ away from the true one (measured
-  $9.2 \cdot 10^{-2}$), so the factor cannot be dropped unnoticed.
-- **patch.** Nodal displacements and the stress at every Gauss point.
-- **rates.** The last slope of step 15 within 0.2 of the theory, and the
-  distance to the theory falling at every refinement.
-- **energy.** $U_h \le U(1 + 10^{-10})$, and $U_h$ rising on nested meshes
-  (end shear $2 \times 2$ to $16 \times 16$; end moment $10 \times 1$,
-  $20 \times 2$, $40 \times 4$); $U_h = U$ for the patch.
-- **equilibrium, locking, link.** Steps 13, 14 and 16.
+link $1.1 \cdot 10^{-16}$. Each line says what it tests: the `solver`
+lines are step 11's claims and (53), `notations` is step 1's three forms,
+`rates` and `energy` are step 15's, and `equilibrium`, `locking` and `link`
+are steps 13, 14 and 16.
 
 Every check module has a test that feeds it a wrong input and asserts that
 the line fails. `make check` exits non-zero if any line held to a limit
@@ -1422,8 +1412,8 @@ an unknown case refused in one line, every check, the convergence and
 locking studies, the figures compared byte for byte with `images/`, and the
 files copied from part 2 compared with part 2's. A successful run ends with
 `make clean` (`E2E_KEEP=1 make e2e` keeps everything); a failed run names
-the step and leaves everything in place. On my machine it takes about 3
-minutes once the images are built; the first run adds the build.
+the step and leaves everything in place. On my machine it takes about
+three minutes.
 
 ### When a step fails, and the logs
 
