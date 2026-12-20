@@ -74,6 +74,8 @@ def claimed_degree(rule_name: str) -> int:
     if not count.isdigit():
         raise QuadratureError(f"unknown rule name {rule_name!r}")
     n = int(count)
+    if n < 1:
+        raise QuadratureError(f"unknown rule name {rule_name!r}")
     if kind in ("line", "square"):
         return 2 * n - 1
     if kind == "collapsed":

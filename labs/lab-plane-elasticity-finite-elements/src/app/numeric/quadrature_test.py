@@ -103,7 +103,15 @@ def test_claimed_degrees_named_by_the_brief() -> None:
 
 def test_unknown_names_and_sizes_refused() -> None:
     # Property: unknown rule names and point counts raise QuadratureError.
-    for name in ("triangle-2", "cube-3", "square", "line-x"):
+    for name in (
+        "triangle-2",
+        "cube-3",
+        "square",
+        "line-x",
+        "line-0",
+        "square-0",
+        "collapsed-0",
+    ):
         with pytest.raises(QuadratureError):
             claimed_degree(name)
     with pytest.raises(QuadratureError):
