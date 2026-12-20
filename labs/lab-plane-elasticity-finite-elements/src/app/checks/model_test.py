@@ -1,0 +1,32 @@
+"""Checks for the printed form of one check line."""
+
+from __future__ import annotations
+
+from app.checks.model import CheckResult, line_of, sci
+
+
+def result(*, passed: bool) -> CheckResult:
+    """A check line for the patch case on a 4x4 Q4 mesh."""
+    return CheckResult(
+        check="patch",
+        case="patch",
+        element="q4",
+        meshes="4x4",
+        computed="largest nodal error",
+        value=3e-14,
+        shown=sci(3e-14),
+        limit="1.0e-11",
+        passed=passed,
+    )
+
+
+def test_a_line_names_value_and_limit() -> None:
+    # Property: a passing line shows what was computed, its value and its limit.
+    assert line_of(result(passed=True)) == (
+        "patch: patch, q4, 4x4: largest nodal error = 3.0e-14 (limit 1.0e-11)"
+    )
+
+
+def test_a_failing_line_says_so() -> None:
+    # Property: a line whose value is outside its limit ends "(does not hold)".
+    assert line_of(result(passed=False)).endswith("(does not hold)")
