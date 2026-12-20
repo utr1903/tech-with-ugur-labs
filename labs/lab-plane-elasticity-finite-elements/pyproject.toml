@@ -38,9 +38,10 @@ ignore = ["TRY003"]
 [tool.ruff.lint.isort]
 known-first-party = ["app", "answer_key", "plane_key"]
 
-# The answer key is copied from part 1, not generated here, and kept byte
-# for byte: long lines, parameter names such as EA0 and function names N
-# (the README's notation) are what its generator wrote. ARG001: every
+# The answer key is copied from part 2 (identical to part 1's), not
+# generated here, and kept byte for byte: long lines, parameter names such
+# as EA0 and function names N (the README's notation) are what its
+# generator wrote. ARG001: every
 # function of a module takes all of the module's parameters, used or not,
 # so one dict of parameters serves every field.
 [tool.ruff.lint.per-file-ignores]

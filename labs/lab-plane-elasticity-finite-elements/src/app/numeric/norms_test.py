@@ -7,6 +7,7 @@ import dataclasses
 import numpy as np
 import pytest
 
+from app import reference as ref
 from app.cases import build_problem
 from app.logging_setup import Logger
 from app.numeric.energy import strain_energy
@@ -15,6 +16,7 @@ from app.numeric.rigid import rigid_vectors
 from app.numeric.solve import FeSolution, solve_problem
 
 SHEAR = "cantilever-end-shear"
+MOMENT = "cantilever-end-moment"
 
 
 def _solve(element: str, mesh: tuple[int, int], log: Logger) -> FeSolution:
@@ -63,3 +65,27 @@ def test_energy_bound_and_rise(element: str, log: Logger) -> None:
         energies.append(strain_energy(sol))
         assert energies[-1] <= exact_energy(sol) * (1 + 1e-10)
     assert energies[0] < energies[1] < energies[2]
+
+
+def _beam_energy(case: str) -> float:
+    """U of the case by beam theory, with no finite element in sight."""
+    e, i = ref.YOUNGS_MODULUS, ref.SECOND_MOMENT
+    if case == MOMENT:
+        m, length = ref.END_MOMENT, ref.MOMENT_LENGTH
+        return m**2 * length / (2 * e * i)
+    p, length = ref.END_SHEAR, ref.SHEAR_LENGTH
+    g = e / (2 * (1 + ref.POISSON))
+    area = ref.WIDTH * ref.HEIGHT
+    # Bending, integral of M(x)^2 / (2 E I), plus the parabolic shear's
+    # integral of tau^2 / (2 G) over the section: (6/5) P^2 L / (2 G A).
+    return p**2 * length**3 / (6 * e * i) + 0.6 * p**2 * length / (g * area)
+
+
+@pytest.mark.parametrize("element", ["t3", "q4"])
+@pytest.mark.parametrize("case", [MOMENT, SHEAR])
+def test_exact_energy_matches_beam_formulas(
+    case: str, element: str, log: Logger
+) -> None:
+    # Property: U by the norm rule equals the closed-form beam energy to 1e-12.
+    sol = solve_problem(build_problem(case, element, (2, 2)), log=log)
+    assert exact_energy(sol) == pytest.approx(_beam_energy(case), rel=1e-12, abs=0)

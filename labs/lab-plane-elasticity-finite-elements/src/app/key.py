@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from app import reference as ref
 from app.errors import CaseError
-from app.numeric.rigid import rigid_shift
+from app.numeric.rigid import rigid_displacement, rigid_shift
 from app.numeric.solve import FeSolution, Problem
 from app.numeric.tensors import Material
 from plane_key import SOLUTIONS
@@ -51,7 +51,7 @@ def _field(case: str, name: str, parameters: dict[str, float]) -> Field:
 def exact_for_case(case: str, material: Material) -> Exact:
     """The plane key's field of `case`, with the lab's section and loads."""
     if case not in SOLUTIONS:
-        raise CaseError(f"unknown case {case!r}; the lab has {tuple(SOLUTIONS)}")
+        raise CaseError(f"unknown case {case!r}; the lab has {', '.join(SOLUTIONS)}")
     known = {
         "E": material.youngs_modulus,
         "nu": material.poisson,
@@ -91,10 +91,10 @@ def shifted_exact(solution: FeSolution) -> Exact:
         components.append(component)
         field = (exact.u, exact.w)[component]
         misfit.append(field(x, z) - problem.prescribed[dof])
-    tau1, tau2, theta = rigid_shift(points, components, misfit)
+    shift = rigid_shift(points, components, misfit)
     return Exact(
-        u=lambda x, z: exact.u(x, z) + tau1 - theta * z,  # (34)
-        w=lambda x, z: exact.w(x, z) + tau2 + theta * x,  # (34)
+        u=lambda x, z: exact.u(x, z) + rigid_displacement(shift, x, z)[0],
+        w=lambda x, z: exact.w(x, z) + rigid_displacement(shift, x, z)[1],
         sigma_xx=exact.sigma_xx,
         sigma_zz=exact.sigma_zz,
         sigma_xz=exact.sigma_xz,

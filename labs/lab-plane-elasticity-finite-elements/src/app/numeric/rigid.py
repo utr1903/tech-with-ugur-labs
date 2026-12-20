@@ -18,17 +18,24 @@ from app.numeric.mesh import Mesh
 SINGULAR = 1e-12
 
 
+def rigid_displacement(
+    motion: tuple[float, float, float], x: float, z: float
+) -> tuple[float, float]:
+    """The displacement (u, w) at (x, z) of the rigid motion (tau1, tau2, theta)."""
+    tau1, tau2, theta = motion
+    return tau1 - theta * z, tau2 + theta * x  # (34)
+
+
 def rigid_vectors(mesh: Mesh) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """tau1, tau2 and theta as vectors over the dofs (2a, 2a + 1)."""
     size = 2 * mesh.nodes.shape[0]
-    tau1, tau2, theta = np.zeros(size), np.zeros(size), np.zeros(size)
+    vectors = np.zeros(size), np.zeros(size), np.zeros(size)
+    units = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
     for a in range(mesh.nodes.shape[0]):
         x, z = mesh.nodes[a, 0], mesh.nodes[a, 1]
-        tau1[2 * a] = 1.0  # (34) u_1 = tau_1
-        tau2[2 * a + 1] = 1.0  # (34) u_2 = tau_2
-        theta[2 * a] = -z  # (34) u_1 = -theta x_2
-        theta[2 * a + 1] = x  # (34) u_2 = theta x_1
-    return tau1, tau2, theta
+        for vector, unit in zip(vectors, units, strict=True):
+            vector[2 * a], vector[2 * a + 1] = rigid_displacement(unit, x, z)
+    return vectors
 
 
 def _solve3(a: list[list[float]], b: list[float]) -> tuple[float, float, float]:

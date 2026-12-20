@@ -51,7 +51,7 @@ def assemble(mesh: Mesh, d: np.ndarray, thickness: float) -> np.ndarray:
         for p, row in enumerate(dofs):
             for q, column in enumerate(dofs):
                 if row <= column:
-                    # (44) K = sum_e Z_e^T k_e Z_e, upper triangle only
+                    # part 2's (24) K = sum_e Z_e^T k_e Z_e, upper triangle only
                     k[row, column] += k_e[p, q]
     for row in range(size):
         for column in range(row):
@@ -75,5 +75,5 @@ def assemble_loads(
                 rule,
             )
             for local, dof in enumerate(element_dofs((first, last))):
-                f[dof] += f_e[local]  # (51) f = sum_e Z_e^T f_e
+                f[dof] += f_e[local]  # part 2's (24) f = sum_e Z_e^T f_e
     return f

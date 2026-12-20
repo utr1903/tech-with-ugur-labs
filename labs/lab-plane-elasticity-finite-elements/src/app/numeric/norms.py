@@ -16,7 +16,7 @@ from app.numeric.energy import energy_product
 from app.numeric.mapping import physical_gradients
 from app.numeric.quadrature import AreaRule, square_rule
 from app.numeric.recover import displacement_at, point_at, stress_at
-from app.numeric.rigid import best_fit
+from app.numeric.rigid import best_fit, rigid_displacement
 from app.numeric.shape import check_element
 from app.numeric.solve import FeSolution
 from app.numeric.triangle_rules import collapsed_triangle_rule
@@ -83,13 +83,6 @@ def exact_energy(solution: FeSolution) -> float:
     return 0.5 * total  # (58)
 
 
-def _rigid_at(
-    fit: tuple[float, float, float], point: tuple[float, float]
-) -> tuple[float, float]:
-    """The rigid displacement (tau1 - theta z, tau2 + theta x) of `fit`."""
-    return fit[0] - fit[2] * point[1], fit[1] + fit[2] * point[0]  # (34)
-
-
 def _l2_error(
     samples: list[tuple[tuple[float, float], tuple[float, float], float]],
     exact_norm_squared: float,
@@ -98,7 +91,7 @@ def _l2_error(
     fit = best_fit(samples)
     total = 0.0
     for point, error, weight in samples:
-        rigid = _rigid_at(fit, point)
+        rigid = rigid_displacement(fit, *point)
         total += weight * ((error[0] - rigid[0]) ** 2 + (error[1] - rigid[1]) ** 2)
     return math.sqrt(total / exact_norm_squared)  # (56)
 

@@ -93,7 +93,7 @@ def test_square_rules_exact_to_claimed_degree_and_miss_next(n: int) -> None:
     assert abs(_area(rule, degree + 1, 0) - exact(degree + 1, 0)) > MISS
 
 
-def test_claimed_degrees_named_by_the_brief() -> None:
+def test_claimed_degrees_of_each_rule_name() -> None:
     # Property: the degrees the lecture quotes.
     assert claimed_degree("triangle-1") == 1
     assert claimed_degree("triangle-3") == 2
