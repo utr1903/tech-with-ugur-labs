@@ -111,16 +111,6 @@ def arrow_ends(figure: Figure, gid: str) -> tuple[Point, Point]:
     raise AssertionError(f"no arrow {gid}")
 
 
-def turning(figure: Figure, gid: str, centre: Point) -> float:
-    """Returns > 0 if the arrow `gid` turns counter-clockwise about `centre`.
-
-    Counter-clockwise as seen on the page, x to the right and up the page.
-    """
-    (tx, ty), (hx, hy) = arrow_ends(figure, gid)
-    cx, cy = centre
-    return (tx - cx) * (hy - cy) - (ty - cy) * (hx - cx)
-
-
 def line_points(figure: Figure, gid: str) -> list[Point]:
     """Returns the points of the line with id `gid`."""
     for line in figure.findobj(Line2D):

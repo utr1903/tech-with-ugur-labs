@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from app.figures.conftest import LayoutCheck, line_points
+from app.figures.conftest import LayoutCheck, TextsById, line_points
 from app.figures.convergence_draw import (
     METRICS,
     draw_convergence,
@@ -14,6 +14,16 @@ from app.figures.convergence_draw import (
     plotted,
 )
 from app.study.converge import studies
+
+
+@pytest.mark.parametrize(("metric", "offset"), [("l2", 1), ("energy", 0)])
+def test_each_triangle_names_its_degree_and_slope(
+    metric: str, offset: int, texts_by_id: TextsById
+) -> None:
+    # Property: each triangle's label reads "p = <degree>: slope <rise>".
+    texts = texts_by_id(draw_convergence(metric))
+    for p in (1, 2):
+        assert texts[f"slope-{p}"] == f"$p = {p}$: slope ${p + offset}$"
 
 
 @pytest.mark.parametrize("metric", METRICS)

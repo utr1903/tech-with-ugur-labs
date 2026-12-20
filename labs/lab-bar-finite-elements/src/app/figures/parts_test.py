@@ -5,13 +5,12 @@ from __future__ import annotations
 import pytest
 from matplotlib.text import Text
 
-from app.figures.conftest import LayoutCheck, arrow_ends, text_position, turning
+from app.figures.conftest import LayoutCheck, arrow_ends, text_position
 from app.figures.parts import (
     MATH_FONTS,
     TEXT_FONT,
     arrow,
     canvas,
-    curved_arrow,
     dimension,
     label,
 )
@@ -40,18 +39,6 @@ def test_an_arrow_runs_from_start_to_end() -> None:
     arrow(axis, (1, 2), (3, 2), gid="a")
     tail, tip = arrow_ends(figure, "a")
     assert tail == pytest.approx((1, 2)) and tip == pytest.approx((3, 2), abs=0.05)
-
-
-def test_a_curved_arrow_turns_the_way_its_angles_run() -> None:
-    # Property: increasing angles turn counter-clockwise on the page,
-    # decreasing angles clockwise.
-    figure, axis = canvas(4, 8, 4)
-    curved_arrow(axis, (4, 2), 1, -40, 40, gid="ccw")
-    curved_arrow(axis, (4, 2), 1, 220, 140, gid="cw")
-    assert turning(figure, "ccw", (4, 2)) > 0
-    assert turning(figure, "cw", (4, 2)) < 0
-    _, tip = arrow_ends(figure, "ccw")
-    assert tip[1] > 2  # the head ends above the centre, at 40 degrees
 
 
 def test_a_dimension_writes_its_text_between_the_ends() -> None:

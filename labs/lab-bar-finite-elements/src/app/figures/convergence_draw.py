@@ -1,4 +1,4 @@
-"""Step 12, the convergence study: relative error against element length.
+"""Lecture: convergence rates: relative error against element length.
 
 Equation (30) bounds the energy error by c l^p and the L2 error by
 c l^(p+1). On log-log axes that is a straight line of slope p (energy)
@@ -111,8 +111,9 @@ def _triangle(axis: Axes, frame: Frame, p: int, order: int) -> None:
         axis,
         frame.px((x0 + x1) / 2),
         frame.py(y0) - 0.35,
-        rf"slope ${order}$",
+        rf"$p = {p}$: slope ${order}$",
         points=SMALL_POINTS,
+        gid=f"slope-{p}",
     )
 
 

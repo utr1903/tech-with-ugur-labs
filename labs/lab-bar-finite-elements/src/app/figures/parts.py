@@ -1,7 +1,7 @@
 """Figures: the pieces every drawing is built from.
 
-Used by every figure of the lecture: a canvas, labels, straight and
-curved arrows, and a dimension line. A figure is a single axis without
+Used by every figure of the lecture: a canvas, labels, straight
+arrows, and a dimension line. A figure is a single axis without
 frame or ticks, in drawing units scaled so the drawing fills the
 figure's width; the height follows, so units stay square and an angle
 drawn is the angle meant.
@@ -9,12 +9,9 @@ drawn is the angle meant.
 
 from __future__ import annotations
 
-import math
-
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyArrowPatch
-from matplotlib.path import Path
 
 from app.figures.svg import new_figure
 
@@ -34,9 +31,6 @@ MATH_FONTS = "dejavusans"
 
 LABEL_POINTS = 13
 SMALL_POINTS = 11
-
-# Points along an arc: enough that it reads as a circle at any size.
-_ARC_STEPS = 48
 
 
 def canvas(
@@ -101,38 +95,6 @@ def arrow(
         arrowstyle=style,
         mutation_scale=16,
         linewidth=width,
-        color=colour,
-        shrinkA=0,
-        shrinkB=0,
-    )
-    _add_arrow(axis, patch, gid)
-
-
-def curved_arrow(
-    axis: Axes,
-    centre: tuple[float, float],
-    radius: float,
-    start_deg: float,
-    end_deg: float,
-    *,
-    gid: str | None = None,
-    colour: str = INK,
-) -> None:
-    """Draws an arc about `centre` from `start_deg` to `end_deg`, head at the end.
-
-    Angles are on the page, counter-clockwise from +x; an end angle larger
-    than the start turns counter-clockwise, a smaller one clockwise.
-    """
-    cx, cy = centre
-    points = []
-    for step in range(_ARC_STEPS + 1):
-        angle = math.radians(start_deg + (end_deg - start_deg) * step / _ARC_STEPS)
-        points.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
-    patch = FancyArrowPatch(
-        path=Path(points),
-        arrowstyle="-|>",
-        mutation_scale=16,
-        linewidth=1.6,
         color=colour,
         shrinkA=0,
         shrinkB=0,
