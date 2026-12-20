@@ -53,6 +53,24 @@ def _energy(density: sp.Expr) -> sp.Expr:
     return sp.factor(B * sp.integrate(density, *AREA_LIMITS))
 
 
+def _deflection_steps() -> tuple[sp.Eq, ...]:
+    """Energies and moments at one chi; chi^h / chi and U / U^h solved, not typed."""
+    energies = (
+        sp.Eq(ENERGY, E * SECOND_MOMENT * CHI**2 * ELL_X / 2),
+        sp.Eq(ENERGY_H, STIFFNESS_H * CHI**2 * ELL_X / 2),
+    )
+    moments = (sp.Eq(M, E * SECOND_MOMENT * CHI), sp.Eq(M, STIFFNESS_H * CHI_H))
+    # the same moment M on both: solve the two moment laws for M and chi^h
+    chi_h = sp.solve(moments, (M, CHI_H), dict=True)[0][CHI_H]
+    ratio = sp.simplify(energies[0].rhs / energies[1].rhs)
+    return (
+        *energies,
+        *moments,
+        sp.Eq(CHI_H / CHI, sp.simplify(chi_h / CHI)),
+        sp.Eq(ENERGY / ENERGY_H, ratio),
+    )
+
+
 def derive_locking() -> Derivation:
     """Nodal pattern, the two stiffening parts, energies, then zeta = (55)."""
     exact_nodes, d = _nodal_values()
@@ -140,14 +158,7 @@ def derive_locking() -> Derivation:
         ),
         Step(
             "From energy to deflection",
-            (
-                sp.Eq(ENERGY, E * SECOND_MOMENT * CHI**2 * ELL_X / 2),
-                sp.Eq(ENERGY_H, STIFFNESS_H * CHI**2 * ELL_X / 2),
-                sp.Eq(M, E * SECOND_MOMENT * CHI),
-                sp.Eq(M, STIFFNESS_H * CHI_H),
-                sp.Eq(CHI_H / CHI, E * SECOND_MOMENT / STIFFNESS_H),
-                sp.Eq(E * SECOND_MOMENT / STIFFNESS_H, ENERGY / ENERGY_H),
-            ),
+            _deflection_steps(),
             "The energies at the same chi define the bending stiffnesses EI and "
             "(EI)^h; at the same moment M the element's curvature is smaller by "
             "EI/(EI)^h = U/U^h, and the tip deflection is proportional to the "

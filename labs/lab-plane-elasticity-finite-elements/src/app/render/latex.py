@@ -50,9 +50,36 @@ def _greek(text: str) -> str:
     return re.sub("[" + "".join(_GREEK) + "]", spell, text)
 
 
+def _swap(item: sp.Basic, swaps: dict[sp.Basic, sp.Basic]) -> sp.Basic:
+    """`item` with `swaps` made; an equation stays an unevaluated equation."""
+    if isinstance(item, sp.Equality):
+        return sp.Eq(_swap(item.lhs, swaps), _swap(item.rhs, swaps), evaluate=False)
+    return item.xreplace(swaps)
+
+
+def _bracketed(item: sp.Basic) -> tuple[sp.Basic, dict[sp.Basic, str]]:
+    """`item` and its LaTeX names, a derivative of a product as one bracketed name.
+
+    SymPy prints the x derivative of v sigma with no brackets, which reads
+    as (dv/dx) sigma; the text printer brackets it, and so does this one.
+    """
+    names: dict[sp.Basic, str] = dict(LATEX_NAMES)
+    swaps: dict[sp.Basic, sp.Basic] = {}
+    for d in item.atoms(sp.Derivative):
+        if isinstance(d.expr, sp.Mul) and len(d.variables) == 1:
+            inner = sp.latex(d.expr, symbol_names=LATEX_NAMES)
+            along = sp.latex(d.variables[0], symbol_names=LATEX_NAMES)
+            swaps[d] = sp.Dummy()
+            names[swaps[d]] = (
+                rf"\frac{{\partial}}{{\partial {along}}}\left({inner}\right)"
+            )
+    return (_swap(item, swaps) if swaps else item), names
+
+
 def _display(item: sp.Basic) -> str:
     """One display-math block."""
-    return f"$$ {_greek(sp.latex(item, symbol_names=LATEX_NAMES))} $$"
+    shown, names = _bracketed(item)
+    return f"$$ {_greek(sp.latex(shown, symbol_names=names))} $$"
 
 
 def render_latex(d: Derivation) -> str:

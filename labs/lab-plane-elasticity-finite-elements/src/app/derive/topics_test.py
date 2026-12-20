@@ -98,6 +98,18 @@ def test_every_topic_renders_both_formats_non_empty(name: str) -> None:
         assert step.note
 
 
+# The widest text line a topic may print: a wide terminal, not a scroll.
+WIDEST = 160
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_text_line_fits_a_terminal(name: str) -> None:
+    # Property: no line of a topic's text output is wider than 160 columns.
+    lines = render_text(topic_named(name)()).splitlines()
+    widest = max(lines, key=len)
+    assert len(widest) <= WIDEST, (len(widest), widest[:80])
+
+
 def test_unknown_topic_lists_the_valid_names() -> None:
     # Property: TopicError names every valid topic.
     with pytest.raises(TopicError) as raised:

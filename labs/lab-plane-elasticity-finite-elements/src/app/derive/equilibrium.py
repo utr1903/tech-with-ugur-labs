@@ -12,8 +12,19 @@ from __future__ import annotations
 
 import sympy as sp
 
+from app.derive.display import plain
 from app.derive.model import Derivation, Step
-from app.derive.symbols import SIG_XX, SIG_XZ, SIG_ZZ, B, X, Z, axis
+from app.derive.symbols import (
+    FACE_NAMES,
+    MOMENT,
+    SIG_XX,
+    SIG_XZ,
+    SIG_ZZ,
+    B,
+    X,
+    Z,
+    axis,
+)
 
 # sigma_ij(x, z): component i of the traction on a face with normal j
 STRESS_FIELD = tuple(
@@ -25,7 +36,8 @@ X0, Z0 = sp.symbols("x_0 z_0", real=True)
 DX, DZ = sp.symbols("Δx Δz", positive=True)
 SIG_ZX = sp.Symbol("σ_zx", real=True)
 TRACTION = sp.Symbol("t")
-FACE_NAMES = tuple(sp.Symbol(f"moment_{face}") for face in ("+x", "-x", "+z", "-z"))
+# The force on the element in x and in z
+FORCES = (sp.Symbol("F_x"), sp.Symbol("F_z"))
 NORMAL = sp.Matrix(sp.symbols("m_x m_z", real=True))
 
 
@@ -117,14 +129,15 @@ def derive_equilibrium() -> Derivation:
         ),
         Step(
             "Force balance of the element",
-            tuple(sp.Eq(_face_sum(i), 0) for i in range(2)),
-            "Each pair of opposite faces gives a difference; the body force adds.",
+            tuple(sp.Eq(FORCES[i], _face_sum(i)) for i in range(2)),
+            "Each pair of opposite faces gives a difference; the body force adds. "
+            "In equilibrium F_x = F_z = 0.",
         ),
         Step(
             "Each face difference is an integral of a derivative",
-            tuple(sp.Eq(_face_sum(i), volume[i]) for i in range(2)),
-            "SymPy integrates every d/dx and d/dz term back to its faces: "
-            "the differences are all zero.",
+            tuple(sp.Eq(FORCES[i], volume[i]) for i in range(2)),
+            "SymPy integrates every d/dx and d/dz term back to its faces: the "
+            "two forms of F_x, and of F_z, differ by zero.",
         ),
         Step(
             "Equilibrium (35)",
@@ -140,7 +153,7 @@ def derive_equilibrium() -> Derivation:
         ),
         Step(
             "Moment balance",
-            (sp.Eq(sp.Symbol("moment") / (B * DX * DZ), moment), symmetry),
+            (sp.Eq(MOMENT / (B * DX * DZ), moment), symmetry),
             "Per unit area as the element shrinks: the stress gradients and the "
             "body force add moments of order dx dz times dx or dz, which vanish "
             "in the limit. The moment must be zero, which solves to the symmetry.",
@@ -149,7 +162,9 @@ def derive_equilibrium() -> Derivation:
     return Derivation(
         topic="equilibrium",
         title="Equilibrium of a small element",
-        steps=steps,
+        steps=tuple(
+            Step(s.title, tuple(plain(e) for e in s.equations), s.note) for s in steps
+        ),
         result={
             "equilibrium": equations,
             "face_residuals": _face_residuals(),

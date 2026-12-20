@@ -14,14 +14,10 @@ import sympy as sp
 
 from app.derive.element_symbols import area_point, area_weight
 from app.derive.gauss import derive_gauss_line, line_rule_exact
-from app.derive.gauss_steps import square_steps, triangle_steps
+from app.derive.gauss_steps import OMEGA, A, Point, square_steps, triangle_steps
 from app.derive.model import Derivation
 from app.derive.symbols import XI1, XI2
 from app.errors import QuadratureError
-
-A = sp.Symbol("a", positive=True)
-OMEGA = sp.Symbol("ω", positive=True)
-type Point = tuple[sp.Expr, sp.Expr]
 
 
 def triangle_integral(p1: int, p2: int) -> sp.Integral:
@@ -146,7 +142,7 @@ def derive_gauss_square() -> Derivation:
     return Derivation(
         topic="gauss-square",
         title="Gauss rules on the square: products of line rules",
-        steps=square_steps(rule_2=rules[2], checks=checks),
+        steps=square_steps(rule_2=rules[2], checks=checks, per_variable=per_variable),
         result={
             "rules": rules,
             "exact_per_variable": per_variable,

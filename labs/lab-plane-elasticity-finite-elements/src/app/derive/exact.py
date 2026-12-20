@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sympy as sp
 
+from app.derive.element_symbols import G
 from app.derive.exact_fields import CASES, closed_form, exact_field
 from app.derive.kinematics import strain_tensor
 from app.derive.model import Derivation, Step
@@ -70,6 +71,7 @@ def derive_exact(case: str) -> Derivation:
         sp.simplify(sp.diff(sigma[i, 0], X) + sp.diff(sigma[i, 1], Z)) for i in range(2)
     )
     tractions = _tractions(case, sigma)
+    typed_with_g = any(closed_form(case)[k].has(G) for k in ("u", "w"))
     topic, title = CASE_TOPICS[case]
     steps: tuple[Step, ...] = (
         Step(
@@ -78,7 +80,8 @@ def derive_exact(case: str) -> Derivation:
                 sp.Eq(sp.Symbol("u"), closed_form(case)["u"]),
                 sp.Eq(sp.Symbol("w"), closed_form(case)["w"]),
             ),
-            "Typed from the closed form; below G = E / (2 (1 + nu)).",
+            "Typed from the closed form"
+            + ("; below G = E / (2 (1 + nu))." if typed_with_g else "."),
         ),
         Step(
             "Its strain (33)",

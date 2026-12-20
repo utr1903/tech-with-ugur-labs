@@ -69,9 +69,26 @@ DOUBLE_SUM = sp.Symbol("σᵢⱼεᵢⱼ")
 VOIGT_PRODUCT = sp.Symbol("σᵥᵀεᵥ")
 VOIGT_NO_TWO = sp.Symbol("σᵥᵀε′ᵥ")
 
-# The strains in the summed bilinear form
-EPS_IJ_V = sp.Symbol("ε_ij(v)")
-EPS_KL_U = sp.Symbol("ε_kl(u)")
+# The strains and the tensor in the summed bilinear form, and the stress
+# product of the weak form, indices printed as unicode subscripts
+EPS_IJ_V = sp.Symbol("εᵢⱼ(v)")
+EPS_KL_U = sp.Symbol("εₖₗ(u)")
+D_IJKL = sp.Symbol("Dᵢⱼₖₗ")
+SIGMA_EPS_V = sp.Symbol("σᵢⱼεᵢⱼ(v)")
+EDGE_WORK = sp.Symbol("∮ b vᵢσᵢⱼmⱼ ds")
+# The five terms of F(v): the body force and the four edges of the rectangle,
+# named in brackets so the text printer does not turn the words into
+# subscript letters; F_SUM is their sum written in the lecture's order
+F_BODY = sp.Symbol("F[β]")
+EDGE_NAMES = ("tip", "root", "bottom", "top")
+F_EDGES = tuple(sp.Symbol(f"F[{edge}]") for edge in EDGE_NAMES)
+F_SUM = sp.Symbol("F[β] + F[root] + F[tip] + F[top] + F[bottom]")
+
+# The moment of the small element's faces about its centre, +x, -x, +z, -z
+FACES = ("+x", "-x", "+z", "-z")
+# in brackets, so the text printer shows every face the same way
+FACE_NAMES = tuple(sp.Symbol(f"moment[{face}]") for face in FACES)
+MOMENT = sp.Symbol("moment")
 
 # How a symbol prints in LaTeX where the default would be wrong.
 LATEX_NAMES: dict[sp.Symbol, str] = {
@@ -88,8 +105,24 @@ LATEX_NAMES: dict[sp.Symbol, str] = {
     VOIGT_NO_TWO: r"\boldsymbol{\sigma}_V^{\mathsf T}\boldsymbol{\varepsilon}'_V",
     EPS_IJ_V: r"\varepsilon_{ij}(\mathbf{v})",
     EPS_KL_U: r"\varepsilon_{kl}(\mathbf{u})",
+    D_IJKL: "D_{ijkl}",
+    SIGMA_EPS_V: r"\sigma_{ij}\varepsilon_{ij}(\mathbf{v})",
+    EDGE_WORK: r"\oint b v_i\sigma_{ij}m_j \mathrm{d}s",
+    F_BODY: r"F_{\beta}",
+    **{f: rf"F_{{\text{{{e}}}}}" for f, e in zip(F_EDGES, EDGE_NAMES, strict=True)},
+    F_SUM: (
+        r"F_{\beta} + F_{\text{root}} + F_{\text{tip}} + F_{\text{top}}"
+        r" + F_{\text{bottom}}"
+    ),
     sp.Symbol("∂/∂x"): r"\frac{\partial}{\partial x}",
     sp.Symbol("∂/∂z"): r"\frac{\partial}{\partial z}",
+    MOMENT: r"\text{moment}",
+    sp.Symbol("difference"): r"\text{difference}",
+    sp.Symbol("differences"): r"\text{differences}",
+    **{
+        name: rf"\text{{moment}}_{{{face}}}"
+        for name, face in zip(FACE_NAMES, FACES, strict=True)
+    },
     **ELEMENT_LATEX_NAMES,
 }
 

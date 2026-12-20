@@ -7,7 +7,15 @@ from __future__ import annotations
 
 import sympy as sp
 
-from app.derive.element_symbols import area_weight
+from app.derive.element_symbols import (
+    K_PRIME,
+    LINE_POINT,
+    LINE_POINT_PRIME,
+    LINE_WEIGHT,
+    LINE_WEIGHT_PRIME,
+    K,
+    area_weight,
+)
 from app.derive.model import Step
 from app.derive.symbols import XI1, XI2
 
@@ -17,6 +25,7 @@ P1 = sp.Symbol("p_1", integer=True)
 P2 = sp.Symbol("p_2", integer=True)
 N = sp.Symbol("n", integer=True)
 RULE = sp.Function("Q")
+P_MAX = sp.Symbol("p_max")
 type Point = tuple[sp.Expr, sp.Expr]
 
 
@@ -83,22 +92,25 @@ def square_steps(
     *,
     rule_2: tuple[tuple[Point, ...], tuple[sp.Expr, ...]],
     checks: dict[tuple[int, int], tuple[sp.Expr, sp.Expr]],
+    per_variable: dict[int, int],
 ) -> tuple[Step, ...]:
     """The product, the 2x2 rule, exact per variable, not by total degree."""
-    k, m = sp.symbols("k m", integer=True)
     product = sp.Eq(
-        sp.Integral(XI1**P1 * XI2**P2, (XI1, -1, 1), (XI2, -1, 1)),
-        sp.Sum(sp.Symbol("ω^(k)") * sp.Symbol("ξ^(k)") ** P1, (k, 1, N))
-        * sp.Sum(sp.Symbol("ω^(m)") * sp.Symbol("ξ^(m)") ** P2, (m, 1, N)),
+        RULE(XI1**P1 * XI2**P2),
+        sp.Sum(LINE_WEIGHT * LINE_POINT**P1, (K, 1, N))
+        * sp.Sum(LINE_WEIGHT_PRIME * LINE_POINT_PRIME**P2, (K_PRIME, 1, N)),
     )
     points, weights = rule_2
+    table = sp.Matrix([[N, P_MAX], *([n, p] for n, p in per_variable.items())])
     return (
         Step(
             "The product of two line rules",
             (product,),
-            "omega^(c) = omega^(k) omega^(m) at xi^(c) = (xi^(k), xi^(m)), two line "
-            "points: the double sum "
-            "factors, so each factor is exact for its exponent up to 2n - 1.",
+            "Q is the n x n rule's sum. Its points are xi^(c) = (xi^(k), xi^(k')) "
+            "with weights omega^(c) = omega^(k) omega^(k'), k running over the "
+            "first line rule and k' over the second, so the double sum factors "
+            "into two line sums. Each is exact for its exponent up to 2n - 1, so "
+            "Q equals the integral while p_1 and p_2 are both at most 2n - 1.",
         ),
         Step(
             "The 2x2 rule",
@@ -121,8 +133,9 @@ def square_steps(
         ),
         Step(
             "Every rule of the lab",
-            (sp.Eq(sp.Symbol("p_max"), 2 * N - 1),),
+            (table,),
             "The n x n rule is exact while p_1 and p_2 are both at most p_max; "
-            "n = 1 to 4: degree 1, 3, 5, 7 in each variable.",
+            "p_max is the first degree each line rule misses, minus one, "
+            "computed for n = 1 to 4: 2n - 1 in each variable.",
         ),
     )

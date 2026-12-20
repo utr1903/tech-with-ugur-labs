@@ -151,8 +151,13 @@ def derive_gauss_line(points: int) -> Derivation:
         Step(
             "Equations that remain",
             tuple(_reduced(_exactness(n, pts, wts))),
-            f"The odd monomials give 0 = 0 and drop out; {len(solutions)} "
-            "solution(s), the same rule with the point names swapped.",
+            "The odd monomials give 0 = 0 and drop out; "
+            + (
+                "one solution."
+                if len(solutions) == 1
+                else f"{len(solutions)} solutions, the same rule with the point "
+                "names swapped."
+            ),
         ),
         Step(
             "Points and weights",

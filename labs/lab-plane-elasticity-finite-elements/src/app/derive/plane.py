@@ -79,7 +79,11 @@ def derive_plane_stress() -> Derivation:
             (
                 sp.Eq(
                     LAM_BAR,
-                    sp.Derivative(SIG_XX, EPS_ZZ, evaluate=False),
+                    # sigma_xx as a function of the in-plane strains, so the
+                    # derivative prints as the partial it is
+                    sp.Derivative(
+                        sp.Function("σ_xx")(EPS_XX, EPS_ZZ), EPS_ZZ, evaluate=False
+                    ),
                     evaluate=False,
                 ),
                 sp.Eq(LAM_BAR, lam_bar),

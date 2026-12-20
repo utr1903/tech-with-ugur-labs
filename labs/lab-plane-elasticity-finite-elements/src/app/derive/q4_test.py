@@ -34,3 +34,25 @@ def test_distorted_gradients_are_rational_not_polynomial() -> None:
     result = derive_mapping_q4().result
     assert result["distorted_gradient"].as_numer_denom()[1].has(XI1, XI2)
     assert not result["parallelogram_gradient"].as_numer_denom()[1].has(XI1, XI2)
+
+
+def _block(k: sp.Matrix, a: int, b: int) -> sp.Matrix:
+    """The 2 x 2 block of k_e coupling node a to node b, nodes from 1."""
+    return k[2 * a - 2 : 2 * a, 2 * b - 2 : 2 * b]
+
+
+def test_node_1_blocks_give_the_whole_rectangle_stiffness() -> None:
+    # Property: every block k_e(a, b) is a mirror image T k_e(1, g(b)) T of a
+    # node-1 block, g the mirror taking a to 1: the printed claim holds.
+    k = derive_mapping_q4().result["stiffness_rectangle"]
+    # per node a: the mirror (a node permutation) that takes a to node 1, and T
+    mirrors = {
+        1: ((1, 2, 3, 4), sp.diag(1, 1)),
+        2: ((2, 1, 4, 3), sp.diag(-1, 1)),
+        3: ((3, 4, 1, 2), sp.diag(-1, -1)),
+        4: ((4, 3, 2, 1), sp.diag(1, -1)),
+    }
+    for a, (image, t) in mirrors.items():
+        for b in range(1, 5):
+            mirrored = t * _block(k, 1, image[b - 1]) * t
+            assert sp.simplify(_block(k, a, b) - mirrored) == sp.zeros(2, 2)

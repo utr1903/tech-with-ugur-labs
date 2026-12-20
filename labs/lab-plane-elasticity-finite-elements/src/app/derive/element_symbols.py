@@ -35,6 +35,13 @@ BETA_Z = sp.Symbol("β_z", real=True)
 BETA = (BETA_X, BETA_Z)
 # The corner (xi_1^a, xi_2^a) of node a of the square
 CORNER = (sp.Symbol("ξ₁ᵃ", real=True), sp.Symbol("ξ₂ᵃ", real=True))
+# The two line rules of a product rule: point k of the first, k' of the
+# second, each with an upper index in brackets as every Gauss point
+K, K_PRIME = sp.Symbol("k", integer=True), sp.Symbol("k'", integer=True)
+LINE_POINT = sp.Symbol("ξ⁽ᵏ⁾", real=True)
+LINE_WEIGHT = sp.Symbol("ω⁽ᵏ⁾", real=True)
+LINE_POINT_PRIME = sp.Symbol("ξ⁽ᵏ'⁾", real=True)
+LINE_WEIGHT_PRIME = sp.Symbol("ω⁽ᵏ'⁾", real=True)
 # Names a step's left-hand side uses; superscript h marks the element's
 DET_J = sp.Symbol("det J")
 JACOBIAN = sp.Symbol("J")
@@ -88,8 +95,8 @@ def area_weight(c: int) -> sp.Symbol:
 
 
 def traction(i: str, a: int) -> sp.Symbol:
-    """The prescribed traction component tbar_i at node a of an edge."""
-    return sp.Symbol(f"tbar_{i}{a}", real=True)
+    """The prescribed traction component tbar_i at node a of an edge, tbar_i^a."""
+    return sp.Symbol(f"tbar_{i}{SUPERSCRIPT[a]}", real=True)
 
 
 def dof_column(n_nodes: int) -> sp.Matrix:
@@ -102,6 +109,11 @@ def dof_column(n_nodes: int) -> sp.Matrix:
 
 ELEMENT_LATEX_NAMES: dict[sp.Symbol, str] = {
     **{_node(n, a, real=True): f"{n}^{{{a}}}" for n in "xzuw" for a in NODES},
+    **{traction(i, a): rf"\bar t_{i}^{{{a}}}" for i in "xz" for a in (1, 2)},
+    LINE_POINT: r"\xi^{(k)}",
+    LINE_WEIGHT: r"\omega^{(k)}",
+    LINE_POINT_PRIME: r"\xi^{(k')}",
+    LINE_WEIGHT_PRIME: r"\omega^{(k')}",
     CORNER[0]: r"\xi_1^a",
     CORNER[1]: r"\xi_2^a",
     DET_J: r"\det\mathbf{J}",
@@ -118,6 +130,7 @@ ELEMENT_LATEX_NAMES: dict[sp.Symbol, str] = {
     sp.Symbol("law - stated"): r"\text{law} - \text{stated}",
     sp.Symbol("U_normal"): r"U_{\text{normal}}",
     sp.Symbol("U_shear"): r"U_{\text{shear}}",
+    **{sp.Symbol(f"k_e(1, {b})"): rf"\mathbf{{k}}_e(1, {b})" for b in NODES},
     sp.Symbol("(BᵀDB b det J)_11"): (
         r"(\mathbf{B}^{\mathsf T}\mathbf{D}\mathbf{B} b \det\mathbf{J})_{11}"
     ),

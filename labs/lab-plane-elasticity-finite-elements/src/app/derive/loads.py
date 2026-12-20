@@ -69,7 +69,7 @@ def derive_edge_load() -> Derivation:
         Step(
             "Linear traction",
             tuple(
-                sp.Eq(sp.Symbol(f"tbar_{i}(ξ)"), t)
+                sp.Eq(sp.Function(f"tbar_{i}")(XI), t)
                 for i, t in zip("xz", linear_t, strict=True)
             ),
             "Interpolated between the end values, as the end-moment case's "

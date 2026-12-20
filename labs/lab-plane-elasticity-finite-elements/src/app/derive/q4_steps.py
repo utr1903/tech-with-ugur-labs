@@ -10,9 +10,41 @@ import sympy as sp
 from app.derive.element_symbols import DET_J, JACOBIAN, node_x, node_z
 from app.derive.model import Step
 from app.derive.shape import shape_functions
-from app.derive.symbols import NU, B, E, X, Z
+from app.derive.symbols import NU, XI1, XI2, B, E, X, Z
 
-STIFFNESS = sp.Symbol("k_e")
+# The coefficients of det J = j_0 + j_1 xi_1 + j_2 xi_2
+DET_COEFFICIENTS = tuple(sp.Symbol(f"j_{n}") for n in range(3))
+
+
+def node_block(b: int) -> sp.Symbol:
+    """The name of the 2 x 2 block of k_e coupling node 1 to node b."""
+    return sp.Symbol(f"k_e(1, {b})")
+
+
+def _det_lines(det: sp.Expr) -> tuple[sp.Eq, ...]:
+    """det J as j_0 + j_1 xi_1 + j_2 xi_2, then each coefficient on its line."""
+    j0, j1, j2 = DET_COEFFICIENTS
+    parts = (det.subs({XI1: 0, XI2: 0}), det.coeff(XI1), det.coeff(XI2))
+    return (
+        sp.Eq(DET_J, j0 + j1 * XI1 + j2 * XI2),
+        *(
+            sp.Eq(name, sp.factor(part))
+            for name, part in zip(DET_COEFFICIENTS, parts, strict=True)
+        ),
+    )
+
+
+def _node_1_blocks(k_unit: sp.Matrix) -> tuple[sp.Eq, ...]:
+    """The four blocks k_e(1, b), each times E b / (1 - nu^2)."""
+    unit = E * B / (1 - NU**2)
+    return tuple(
+        sp.Eq(
+            node_block(b),
+            sp.MatMul(unit, k_unit[0:2, 2 * b - 2 : 2 * b], evaluate=False),
+            evaluate=False,
+        )
+        for b in range(1, 5)
+    )
 
 
 def _position() -> tuple[sp.Eq, sp.Eq]:
@@ -35,14 +67,14 @@ def mapping_steps(
     integrand: sp.Expr,
 ) -> tuple[Step, ...]:
     """The steps of the mapping-q4 topic, from the map to the rectangle k_e."""
-    unit = E * B / (1 - NU**2)
-    k_unit = (rectangle / unit).applyfunc(sp.factor)
+    k_unit = (rectangle * (1 - NU**2) / (E * B)).applyfunc(sp.factor)
     psi_x = sp.Symbol("ψ_1,x")
     return (
         Step(
             "The bilinear map (48)",
             _position(),
-            "The same shape functions carry the geometry and the displacement.",
+            "The same shape functions carry the geometry and the displacement. "
+            "Upper 1-4 are node numbers, never powers: x^2 is the x of node 2.",
         ),
         Step(
             "The Jacobian J_ij = d x_i / d xi_j",
@@ -51,8 +83,9 @@ def mapping_steps(
         ),
         Step(
             "det J is linear in xi",
-            (sp.Eq(DET_J, det),),
-            "The xi_1 xi_2 terms cancel. dA = det J d xi_1 d xi_2, (49).",
+            _det_lines(det),
+            "The xi_1 xi_2 terms cancel, so det J has three coefficients "
+            "j_0, j_1, j_2. dA = det J d xi_1 d xi_2, (49).",
         ),
         Step(
             "A bad element: det J at the corners of a re-entrant Q4",
@@ -79,13 +112,11 @@ def mapping_steps(
             "integrand is a polynomial of degree at most 2 in each xi_i.",
         ),
         Step(
-            "Rectangle ell_x by ell_z: exact k_e",
-            (
-                sp.Eq(
-                    STIFFNESS, sp.MatMul(unit, k_unit, evaluate=False), evaluate=False
-                ),
-            ),
+            "Rectangle ell_x by ell_z: exact k_e, node 1's rows",
+            _node_1_blocks(k_unit),
             "Integrated exactly; the 2x2 rule, exact to degree 3 in each "
-            "variable, gives the same matrix.",
+            "variable, gives the same matrix. k_e(1, b) is the 2 x 2 block coupling "
+            "node 1 to node b, rows u^1, w^1; every other block is one of these "
+            "mirrored about x = 0 or z = 0, with the sign of u or w flipped.",
         ),
     )
