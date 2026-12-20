@@ -1,4 +1,4 @@
-"""Step 6, the mesh: node coordinates and the connectivity table.
+"""Lecture: assembly: the mesh, node coordinates and the connectivity table.
 
 An element lists its global node numbers in local order: left, (middle,)
 right. A quadratic element has a middle node halfway between its vertices.
@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from app.errors import MeshError
+from app.numeric.shape import bad_degree
 
 
 @dataclass(frozen=True)
@@ -26,7 +27,7 @@ class Mesh:
 def mesh_from_vertices(vertices: Sequence[float], order: int) -> Mesh:
     """A mesh with an element between each pair of neighbouring `vertices`."""
     if order not in (1, 2):
-        raise MeshError(f"the element degree must be 1 or 2, not {order}")
+        raise bad_degree(order)
     if len(vertices) < 2:
         raise MeshError("a mesh needs at least 2 vertices")
     for left, right in zip(vertices, vertices[1:], strict=False):

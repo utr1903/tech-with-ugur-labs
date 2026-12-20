@@ -1,4 +1,4 @@
-"""Named failures raised by the lab, one subclass per part of the lecture.
+"""Named failures raised by the lab, one subclass per kind of failure.
 
 Used by every step of the lecture, so a failure always has a plain name
 and the one line a failed step prints says what went wrong.
@@ -28,13 +28,13 @@ class QuadratureError(LabError):
 
 
 class NotPositiveDefiniteError(LabError):
-    """The Cholesky factorisation met a pivot that is not positive."""
+    """The Cholesky factorisation met a pivot that is zero to rounding or negative."""
 
     def __init__(self, column: int) -> None:
-        """Names the 1-based `column` whose pivot was not positive."""
+        """Names the 1-based `column` whose pivot was not positive enough."""
         super().__init__(
             f"the matrix is not positive definite: the pivot in column {column} "
-            "is not positive"
+            "is zero to rounding or negative (<= 1e-12 K_jj)"
         )
         self.column = column
 

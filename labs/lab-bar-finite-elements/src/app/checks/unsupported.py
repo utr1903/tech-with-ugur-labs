@@ -1,4 +1,5 @@
-"""Step 9 checked: K without supports is singular and `factor` refuses it.
+"""Lecture: why K is symmetric positive definite, checked: K without supports is
+singular and `factor` refuses it.
 
 A bar nothing holds can move as a whole, so K times the vector of ones is
 zero and the Cholesky factorisation meets a pivot that is not positive.
@@ -26,19 +27,19 @@ def unsupported_record(case: BarCase) -> CheckResult:
     try:
         factor(k)
     except NotPositiveDefiniteError as err:
-        outcome = f"factor refused it at column {err.column}"
+        outcome = f"factor refuses it, at column {err.column}"
         refused = True
     else:
-        outcome = "factor did not refuse it"
+        outcome = "factor does not refuse it"
         refused = False
     return CheckResult(
         check="solver",
         case=case.name,
         order=1,
         meshes=str(UNSUPPORTED_ELEMENTS),
-        computed=f"largest |K 1| / max|K| without supports; {outcome}",
+        computed="largest |K 1| / max|K| without supports",
         value=ratio,
         shown=sci(ratio),
-        limit=f"{ROUNDING_LIMIT:.0e}, refused",
+        limit=f"{ROUNDING_LIMIT:.0e}; {outcome}",
         passed=refused and ratio <= ROUNDING_LIMIT,
     )

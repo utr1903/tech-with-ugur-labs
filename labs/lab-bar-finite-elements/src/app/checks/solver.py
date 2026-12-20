@@ -1,4 +1,5 @@
-"""Step 9 checked: the hand-written solver against NumPy and against itself.
+"""Lecture: why K is symmetric positive definite, and Cholesky, checked: the
+hand-written solver against NumPy and against itself.
 
 K must be symmetric and have no stiffness against a rigid shift, the
 factorisation must succeed, and d, C and the residual must agree with
@@ -119,7 +120,7 @@ def check_solver(study: Study) -> tuple[CheckResult, ...]:
         ),
         _result(
             study,
-            "smallest C_jj^2 / K_jj of the free block",
+            "smallest pivot / K_jj of the free block (C_jj^2 / K_jj)",
             _pivot_ratio,
             limit=PIVOT_TOLERANCE,
             worst_is_small=True,

@@ -12,6 +12,7 @@ from app.checks.runner import checks_at
 from app.commands.render import Subparsers, heading
 from app.commands.solve import write_displacements, write_reactions
 from app.logging_setup import Logger
+from app.numeric.shape import DEGREE_NAMES
 from app.output import write_line
 from app.settings import Settings
 from app.study.converge import Study, studies
@@ -28,11 +29,9 @@ def register(subparsers: Subparsers) -> None:
 
 def _write_mesh(study: Study, elements: int) -> None:
     """One mesh: u_h and the reactions against the key, then that mesh's checks."""
-    kind = "linear" if study.order == 1 else "quadratic"
-    write_line(f"{elements} {kind} elements:")
+    write_line(f"{elements} {DEGREE_NAMES[study.order]} elements:")
     solution = next(r.solution for r in study.results if r.elements == elements)
     write_displacements(solution)
-    write_line()
     write_reactions(solution)
     write_line()
     write_line("checks:")

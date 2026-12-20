@@ -1,4 +1,4 @@
-"""Step 12 checked: u_h and N_h against part 1's answer key.
+"""Lecture: the checks, against the answer key from part 1: u_h and N_h.
 
 The largest error over 11 sample points per element must fall at every
 refinement (or already sit at rounding level) and end below a limit.
@@ -47,7 +47,9 @@ def _field(
         computed=computed,
         value=last,
         shown=sci(last),
-        limit=f"< {limit:.0e}, falling at every refinement",
+        limit=(
+            f"< {limit:.0e}, falling at every refinement unless <= {ROUNDING_LIMIT:.0e}"
+        ),
         passed=not rises and last < limit,
     )
 

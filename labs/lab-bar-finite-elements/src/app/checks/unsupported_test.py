@@ -11,5 +11,6 @@ def test_unsupported_k_is_refused_at_its_last_column() -> None:
     for name in CASE_NAMES:
         record = unsupported_record(case_named(name))
         assert record.passed
-        assert "refused it at column 3" in record.computed
+        assert "factor refuses it, at column 3" in record.limit
+        assert "refuse" not in record.computed
         assert record.meshes == "2"

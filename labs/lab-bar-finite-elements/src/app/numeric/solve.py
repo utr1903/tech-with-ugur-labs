@@ -1,4 +1,4 @@
-"""Step 11, the whole solve: mesh, assembly, supports, Cholesky, recovery.
+"""Lecture: Cholesky: the whole solve: mesh, assembly, supports, Cholesky, recovery.
 
 One call runs the lecture's steps in order and keeps every intermediate
 result, so the printed solve can show each one.
@@ -19,6 +19,7 @@ from app.numeric.cholesky import backward, factor, forward
 from app.numeric.mesh import Mesh, uniform_mesh
 from app.numeric.quadrature import GaussRule, rule_for
 from app.numeric.recover import reactions
+from app.numeric.shape import bad_degree
 from app.numeric.supports import Partition, free_block, partition
 
 MOST_ELEMENTS = 1024
@@ -44,7 +45,7 @@ def solve_case(case: BarCase, *, elements: int, order: int, log: Logger) -> FeSo
     if not 1 <= elements <= MOST_ELEMENTS:
         raise MeshError(f"the number of elements must be 1 to {MOST_ELEMENTS}")
     if order not in (1, 2):
-        raise MeshError(f"the element degree must be 1 or 2, not {order}")
+        raise bad_degree(order)
 
     try:
         log.info("Solving the case...", case=case.name, elements=elements, order=order)

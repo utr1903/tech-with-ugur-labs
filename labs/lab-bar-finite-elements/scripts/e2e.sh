@@ -75,7 +75,7 @@ names_in() {
 # not a JSON log line.
 # Why: a log line or a heading alone must not pass for an answer.
 content_lines() {
-  printf '%s\n' "$1" | grep -v -e '^[[:space:]]*$' -e '^{' | wc -l | tr -d ' '
+  printf '%s\n' "$1" | awk '!/^[[:space:]]*$/ && !/^\{/' | wc -l | tr -d ' '
 }
 
 # Fails unless a derivation (text or latex) has real content: a title

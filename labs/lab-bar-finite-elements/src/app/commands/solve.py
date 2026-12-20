@@ -1,4 +1,4 @@
-"""Step 11, one solve printed in full.
+"""Lecture: assembly, supports and reactions, Cholesky: one solve printed in full.
 
 app solve [CASE] [--elements N] [--order P]
 """
@@ -22,6 +22,7 @@ from app.key import exact_n, exact_u
 from app.logging_setup import Logger
 from app.numeric.element import element_stiffness
 from app.numeric.recover import force_at
+from app.numeric.shape import DEGREE_NAMES
 from app.numeric.solve import MOST_ELEMENTS, FeSolution, solve_case
 from app.output import write_line
 from app.settings import Settings
@@ -78,7 +79,7 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
 def _write_mesh(solution: FeSolution) -> None:
     """Writes the mesh, the Gauss rule and the number of unknowns."""
     case, mesh = solution.case, solution.mesh
-    kind = "linear" if mesh.order == 1 else "quadratic"
+    kind = DEGREE_NAMES[mesh.order]
     heading(f"{case.name}: {case.title}")
     labelled(
         "mesh",
@@ -122,11 +123,17 @@ def write_displacements(solution: FeSolution) -> None:
     case, mesh = solution.case, solution.mesh
     u = exact_u(case)
     rows = []
-    for node, x in enumerate(mesh.nodes):
-        found = float(solution.displacements[node]) * TO_MM
+    for index, x in enumerate(mesh.nodes):
+        found = float(solution.displacements[index]) * TO_MM
         exact = u(float(x)) * TO_MM
         rows.append(
-            [str(node), f"{float(x):.4g}", eng(found), eng(exact), eng(found - exact)]
+            [
+                str(index + 1),
+                f"{float(x):.4g}",
+                eng(found),
+                eng(exact),
+                eng(found - exact),
+            ]
         )
     write_line("displacements u_h at the nodes, against the key [mm]:")
     write_table(["node", "x [m]", "u_h", "key", "u_h - key"], rows)

@@ -1,4 +1,5 @@
-"""Step 11, the printed solve: numbers in engineering form and small matrices.
+"""Lecture: assembly, supports and reactions, Cholesky: numbers in engineering form and
+small matrices.
 
 Engineering form keeps 4 significant digits and an exponent that is a
 multiple of 3, so values of very different size line up and read as
@@ -35,6 +36,8 @@ def eng(value: float) -> str:
 def write_matrix(title: str, matrix: np.ndarray, *, scale: float) -> None:
     """Writes `matrix` times `scale` row by row in engineering form."""
     write_line(title)
+    if matrix.shape[0] == 0:
+        write_line("  (no unknowns)")
     for row in range(matrix.shape[0]):
         cells = [
             eng(float(matrix[row, column]) * scale) for column in range(matrix.shape[1])

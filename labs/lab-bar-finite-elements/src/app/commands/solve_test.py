@@ -85,3 +85,13 @@ def test_zero_unknowns_prints(
     out = capsys.readouterr().out
     assert "unknowns  0" in out
     assert "RL" in out
+    assert "C [sqrt(kN/mm)]:\n  (no unknowns)" in out
+
+
+def test_nodes_are_numbered_from_one(
+    capsys: pytest.CaptureFixture[str], settings: Settings, invoke: Invoke
+) -> None:
+    # Property: the displacement table counts nodes 1..3 for 2 linear elements.
+    assert invoke(settings, "solve", "bar-own-weight", "--elements", "2") == 0
+    rows = capsys.readouterr().out.split("against the key [mm]:")[1].splitlines()
+    assert [row.split()[0] for row in rows[2:5]] == ["1", "2", "3"]

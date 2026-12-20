@@ -1,4 +1,5 @@
-"""Step 13 checked: the finite element energy stays below the exact one.
+"""Lecture: the best approximation and the energy bound, checked: the finite element
+energy stays below the exact one.
 
 U_h never exceeds U, and refining a mesh by halving never lowers U_h.
 """
@@ -38,7 +39,9 @@ def check_energy(study: Study, exact: float) -> tuple[CheckResult, ...]:
                 case=study.case.name,
                 order=study.order,
                 meshes=meshes_of(study),
-                computed="smallest change of U_h when the mesh is halved, over U",
+                computed=(
+                    "smallest change of U_h when the element count doubles, over U"
+                ),
                 value=lowest,
                 shown=sci(lowest),
                 limit=f"> -{ROUNDING_LIMIT:.0e}",

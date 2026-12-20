@@ -1,4 +1,4 @@
-"""Lecture step 6: the element stiffness matrix and load vector, exactly.
+"""Lecture: element matrices: the element stiffness matrix and load vector, exactly.
 
 Equations (21) and (22) are integrated over the reference element with
 SymPy, for any polynomial EA(x) and q(x) on an element that starts at x_1
@@ -12,7 +12,7 @@ import sympy as sp
 
 from app.derive.mapping import derive_mapping
 from app.derive.model import Derivation, Step
-from app.derive.shape import derive_shape
+from app.derive.shape import DEGREE_NAMES, derive_shape
 from app.derive.symbols import ALPHA, EA, EA0, ELL, Q0, X1, XI, L, Q, X, psi
 
 
@@ -50,11 +50,6 @@ def element_load_symbolic(order: int, load: sp.Expr) -> sp.Matrix:
     return _integrate_entries(_load_integrands(order, load))
 
 
-def _names(order: int) -> str:
-    """Prints "linear" or "quadratic"."""
-    return {1: "linear", 2: "quadratic"}[order]
-
-
 def derive_stiffness(order: int) -> Derivation:
     """k_e of the element of degree `order` for constant EA."""
     shapes = derive_shape(order).result["psi"]
@@ -82,8 +77,8 @@ def derive_stiffness(order: int) -> Derivation:
         ),
     )
     return Derivation(
-        topic=f"stiffness-{_names(order)}",
-        title=f"Stiffness matrix of the {_names(order)} element, constant EA",
+        topic=f"stiffness-{DEGREE_NAMES[order]}",
+        title=f"Stiffness matrix of the {DEGREE_NAMES[order]} element, constant EA",
         steps=steps,
         result={"matrix": matrix},
     )
@@ -148,8 +143,8 @@ def derive_load(order: int) -> Derivation:
         ),
     )
     return Derivation(
-        topic=f"load-{_names(order)}",
-        title=f"Load vector of the {_names(order)} element",
+        topic=f"load-{DEGREE_NAMES[order]}",
+        title=f"Load vector of the {DEGREE_NAMES[order]} element",
         steps=steps,
         result={"constant": constant, "ramp": ramp},
     )
