@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from app import reference as ref
 from app.cases import build_problem
 from app.checks.conftest import SolutionOf
-from app.checks.equilibrium import check_equilibrium
+from app.checks.equilibrium import check_equilibrium, closed_form
 from app.logging_setup import Logger
 from app.numeric.assembly import Traction
 from app.numeric.solve import solve_problem
@@ -36,3 +37,13 @@ def test_equilibrium_check_catches_shifted_load(log: Logger) -> None:
     moved = replace(problem, tractions=(root, Traction("tip", shifted)))
     results = check_equilibrium(solve_problem(moved, log=log))
     assert [r.passed for r in results] == [True, False, False]
+
+
+def test_each_cantilever_scales_its_moment_by_its_own_load() -> None:
+    # Property: forces by P or M / h; moments by P L or M, the load's own moment.
+    _, shear = closed_form("cantilever-end-shear")
+    _, moment = closed_form("cantilever-end-moment")
+    assert shear.force == ref.END_SHEAR
+    assert shear.moment == ref.END_SHEAR * ref.SHEAR_LENGTH
+    assert moment.force == ref.END_MOMENT / ref.HEIGHT
+    assert moment.moment == ref.END_MOMENT

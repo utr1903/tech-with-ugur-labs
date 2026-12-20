@@ -21,7 +21,7 @@ from app.settings import Settings
 from app.study.rates import ELEMENTS
 
 TITLES = {
-    "patch": "patch: a linear field on a distorted mesh, reproduced exactly",
+    "patch": "patch: a linear field on a distorted mesh",
     "cantilever-end-moment": "cantilever-end-moment: pure bending, L = 1 m",
     "cantilever-end-shear": "cantilever-end-shear: a deep cantilever, L = h = 0.1 m",
 }

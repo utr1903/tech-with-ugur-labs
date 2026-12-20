@@ -6,6 +6,7 @@ import pytest
 
 from app.cases import CASE_NAMES
 from app.commands.invoke import Invoke
+from app.commands.solve_format import sig
 from app.settings import Settings
 
 
@@ -56,3 +57,9 @@ def test_solve_command_prints_sections(
     out = capsys.readouterr().out
     for text in ("unknowns", "k_e", "1e9", "centroid", "reactions", "solve time:"):
         assert text in out
+
+
+def test_negative_zero_prints_as_zero() -> None:
+    # Property: -0.0 prints "0", a real negative value keeps its sign.
+    assert sig(-0.0, 3) == "0"
+    assert sig(-1.5e-20, 3) == "-1.5e-20"

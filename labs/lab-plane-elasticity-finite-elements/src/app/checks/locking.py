@@ -39,11 +39,12 @@ def check_locking(rows: Sequence[LockingRow]) -> tuple[CheckResult, ...]:
             CASE,
             "t3",
             f"{row.elements}x1",
-            f"zeta, {_ratio(row)}; printed, not held to a formula",
+            f"zeta, {_ratio(row)}",
             row.t3,
             limit="no closed form",
             passed=True,
             shown=f"{row.t3:.3f}",
+            held_to_limit=False,
         )
         for row in rows
     )

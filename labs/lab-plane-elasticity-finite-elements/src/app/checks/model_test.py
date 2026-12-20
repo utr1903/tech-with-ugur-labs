@@ -38,3 +38,25 @@ def test_a_line_without_an_element_leaves_it_out() -> None:
         record("link", "part 1 beam", "", "L = 1 m", "c", 1.5, limit="1.5", passed=True)
     )
     assert line == "link: part 1 beam, L = 1 m: c = 1.5e+00 (limit 1.5)"
+
+
+def test_a_line_without_a_limit_says_so() -> None:
+    # Property: a line not held to a limit names that instead of a limit.
+    line = line_of(
+        record(
+            "locking",
+            "cantilever-end-moment",
+            "t3",
+            "1x1",
+            "zeta",
+            0.5,
+            limit="no closed form",
+            passed=True,
+            held_to_limit=False,
+            shown="0.500",
+        )
+    )
+    assert line == (
+        "locking: cantilever-end-moment, t3, 1x1: "
+        "zeta = 0.500 (no limit: no closed form)"
+    )

@@ -19,8 +19,11 @@ def test_check_command_counts_and_exit_code(
     # Property: one line per record, every line holds, the last counts them, exit 0.
     assert invoke(settings, "check") == 0
     lines = capsys.readouterr().out.splitlines()
-    assert re.fullmatch(r"(\d+) of \1 checks passed", lines[-1])
-    assert len(lines) == int(lines[-1].split()[0]) + 1
+    assert re.fullmatch(
+        r"(\d+) of \1 checks hold their limit; 7 locking lines printed without a limit",
+        lines[-1],
+    )
+    assert len(lines) == int(lines[-1].split()[0]) + 7 + 1
     assert all("does not hold" not in line for line in lines)
     assert lines[0].startswith("solver: patch, q4, fixed mesh: largest |K_ij - K_ji|")
     assert lines[-2].startswith("link: part 1 beam, L = 1 m:")
@@ -52,4 +55,36 @@ def test_check_command_exits_1_when_a_check_fails(
     assert invoke(settings, "check") == 1
     out = capsys.readouterr().out
     assert "(does not hold)" in out
-    assert "0 of 1 checks passed" in out
+    assert "0 of 1 checks hold their limit" in out
+
+
+def test_check_command_counts_only_lines_held_to_a_limit(
+    capsys: pytest.CaptureFixture[str],
+    settings: Settings,
+    invoke: Invoke,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Property: a line without a limit is printed but neither counted nor failing.
+    held = record("link", "beam", "", "L = 1 m", "c", 1.5, limit="1.5", passed=True)
+    free = record(
+        "locking",
+        "beam",
+        "t3",
+        "1x1",
+        "zeta",
+        0.5,
+        limit="no closed form",
+        passed=True,
+        held_to_limit=False,
+    )
+
+    def run_checks(*, log: Logger) -> tuple[object, ...]:
+        del log
+        return (held, free)
+
+    monkeypatch.setattr(check_command, "run_checks", run_checks)
+    assert invoke(settings, "check") == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-1] == (
+        "1 of 1 checks hold their limit; 1 locking line printed without a limit"
+    )

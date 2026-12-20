@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from app.checks.model import ROUNDING_LIMIT, CheckResult, record
+from app.checks.model import ROUNDING_LIMIT, CheckResult, largest, mesh_name, record
 from app.errors import NotPositiveDefiniteError
 from app.numeric.cholesky import factor
 from app.numeric.crosscheck import null_count, numpy_solve
@@ -20,19 +20,6 @@ from app.numeric.supports import free_block, partition
 
 LIMIT = f"{ROUNDING_LIMIT:.0e}"
 RIGID_MODES = 3
-
-
-def largest(values: np.ndarray) -> float:
-    """The largest absolute entry; 0 for an empty array."""
-    return float(abs(values).max()) if values.size else 0.0
-
-
-def mesh_name(solution: FeSolution) -> str:
-    """`4x4` for a cantilever grid; `fixed` for the patch."""
-    mesh = solution.problem.mesh
-    if not mesh.sides:
-        return "fixed mesh"
-    return f"{len(mesh.sides['top'])}x{len(mesh.sides['root'])}"
 
 
 def _asymmetry(k: np.ndarray) -> float:

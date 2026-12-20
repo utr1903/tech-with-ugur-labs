@@ -17,7 +17,9 @@ Q4_NODES = ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0))
 def check_element(element: str) -> None:
     """Refuses an element name the lab does not have."""
     if element not in ELEMENTS:
-        raise CaseError(f"unknown element {element!r}; the lab has {ELEMENTS}")
+        raise CaseError(
+            f"unknown element {element!r}; the lab has {', '.join(ELEMENTS)}"
+        )
 
 
 def shape_values(element: str, xi: tuple[float, float]) -> tuple[float, ...]:

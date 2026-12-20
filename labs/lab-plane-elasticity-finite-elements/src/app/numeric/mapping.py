@@ -41,12 +41,16 @@ def physical_gradients(
     *,
     element_index: int = 0,
 ) -> tuple[np.ndarray, float]:
-    """The gradients d psi_a / d x_i at `xi` and det J, refusing det J <= 0."""
+    """The gradients d psi_a / d x_i at `xi` and det J, refusing det J <= 0.
+
+    `element_index` counts from 0; the message counts from 1, as the
+    printed tables do.
+    """
     grads_ref = shape_gradients(element, xi)
     j = jacobian(coords, grads_ref)
     det = determinant(j)
     if det <= 0:
-        raise MeshError(f"element {element_index}: det J = {det:.3g} <= 0")
+        raise MeshError(f"element {element_index + 1}: det J = {det:.3g} <= 0")
     j_inv = inverse(j)
     grads = np.zeros((grads_ref.shape[0], 2))
     for a in range(grads_ref.shape[0]):

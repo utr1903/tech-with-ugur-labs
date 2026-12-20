@@ -15,6 +15,7 @@ def test_locking_check_holds_for_q4_and_prints_t3(log: Logger) -> None:
     assert len(results) == 14
     assert all(r.passed for r in results)
     assert {r.limit for r in results if r.element == "t3"} == {"no closed form"}
+    assert [r.held_to_limit for r in results] == [True] * 7 + [False] * 7
 
 
 def test_locking_check_catches_wrong_prediction(log: Logger) -> None:

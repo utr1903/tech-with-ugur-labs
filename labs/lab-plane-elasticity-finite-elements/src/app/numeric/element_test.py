@@ -53,8 +53,8 @@ def test_rigid_vectors_in_the_null_space(element: str, n: int) -> None:
 
 
 def test_bad_q4_stiffness_refused() -> None:
-    # Property: clockwise (x, z) order raises MeshError naming the element.
-    with pytest.raises(MeshError, match="element 5"):
+    # Property: clockwise (x, z) order raises MeshError naming the element from 1.
+    with pytest.raises(MeshError, match="element 6:"):
         element_stiffness(
             DISTORTED[::-1].copy(), "q4", D, WIDTH, square_rule(2), element_index=5
         )
@@ -64,7 +64,7 @@ def test_reentrant_q4_refused_with_mixed_signs() -> None:
     # Property: a re-entrant Q4 raises MeshError naming the element, while det J
     # is positive at another Gauss point of the same element.
     reentrant = np.array([[0.0, 0.0], [2.0, 0.0], [0.05, 0.05], [0.0, 2.0]])
-    with pytest.raises(MeshError, match="element 3"):
+    with pytest.raises(MeshError, match="element 4:"):
         element_stiffness(reentrant, "q4", D, WIDTH, square_rule(2), element_index=3)
     _, det = physical_gradients(reentrant, "q4", (-0.577, -0.577))
     assert det > 0
@@ -76,20 +76,20 @@ def test_q4_corner_with_nonpositive_det_refused() -> None:
     corner = np.array([[0.0, 0.0], [2.0, 0.0], [0.8, 0.8], [0.0, 2.0]])
     for xi in square_rule(2).points:
         assert physical_gradients(corner, "q4", xi)[1] > 0
-    with pytest.raises(MeshError, match="element 4"):
+    with pytest.raises(MeshError, match="element 5:"):
         element_stiffness(corner, "q4", D, WIDTH, square_rule(2), element_index=4)
-    with pytest.raises(MeshError, match="element 4"):
+    with pytest.raises(MeshError, match="element 5:"):
         body_load(corner, "q4", (1.0, 1.0), WIDTH, square_rule(2), element_index=4)
 
 
 def test_clockwise_t3_refused() -> None:
     # Property: a T3 in clockwise (x, z) order raises MeshError naming the element.
     clockwise = TRIANGLE[::-1].copy()
-    with pytest.raises(MeshError, match="element 2"):
+    with pytest.raises(MeshError, match="element 3:"):
         element_stiffness(
             clockwise, "t3", D, WIDTH, default_rule("t3"), element_index=2
         )
-    with pytest.raises(MeshError, match="element 2"):
+    with pytest.raises(MeshError, match="element 3:"):
         body_load(
             clockwise, "t3", (1.0, 1.0), WIDTH, default_rule("t3"), element_index=2
         )

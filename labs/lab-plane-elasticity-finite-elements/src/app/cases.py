@@ -81,7 +81,7 @@ def build_problem(name: str, element: str, mesh: tuple[int, int] | None) -> Prob
     nx, nz = mesh or DEFAULT_MESH[name]
     if 2 * (nx + 1) * (nz + 1) > MAX_UNKNOWNS:
         raise CaseError(
-            f"the mesh {nx}x{nz} has {2 * (nx + 1) * (nz + 1)} unknowns; "
+            f"the mesh {nx}x{nz} has {2 * (nx + 1) * (nz + 1)} degrees of freedom; "
             f"the lab solves up to {MAX_UNKNOWNS}"
         )
     grid = rectangle_mesh(LENGTHS[name], ref.HEIGHT, nx, nz, element)

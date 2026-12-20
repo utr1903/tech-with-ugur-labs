@@ -12,7 +12,7 @@ from app.checks.energy import check_energy
 from app.checks.equilibrium import check_equilibrium
 from app.checks.link import check_link
 from app.checks.locking import check_locking
-from app.checks.model import CheckResult
+from app.checks.model import CheckResult, held_count
 from app.checks.notations import check_notations
 from app.checks.patch import check_patch
 from app.checks.rates import check_rates
@@ -69,6 +69,11 @@ def run_checks(*, log: Logger) -> tuple[CheckResult, ...]:
         log.exception("Running the checks failed.")
         raise
     else:
-        held = sum(r.passed for r in ordered)
-        log.info("Running the checks succeeded.", checks=len(ordered), passed=held)
+        held, limited = held_count(ordered)
+        log.info(
+            "Running the checks succeeded.",
+            lines=len(ordered),
+            checks=limited,
+            passed=held,
+        )
         return ordered

@@ -132,7 +132,7 @@ def check_notations(problem: Problem) -> tuple[CheckResult, ...]:
         line(
             "smallest |product without the factor 2 - sigma_ij eps_ij|, relative",
             without,
-            limit="differs from sigma_ij eps_ij",
+            limit=f"> {DIFFERS:.0e}",
             passed=without > DIFFERS,
         ),
     )

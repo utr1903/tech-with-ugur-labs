@@ -23,7 +23,9 @@ MOST_STRESSES_SHOWN = 4
 
 
 def sig(value: float, digits: int) -> str:
-    """`value` with `digits` significant digits; rounding noise prints as 0."""
+    """`value` with `digits` significant digits; a negative zero prints as 0."""
+    if value == 0:
+        value = 0.0
     return f"{value:.{digits}g}"
 
 

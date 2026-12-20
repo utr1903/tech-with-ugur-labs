@@ -7,16 +7,16 @@ refined. The patch reproduces its field, so there U_h = U.
 
 from __future__ import annotations
 
-from app.checks.model import ROUNDING_LIMIT, CheckResult, record
+from app.checks.model import ROUNDING_LIMIT, CheckResult, mesh_name, record
 from app.checks.rates import meshes_of
-from app.checks.solver import mesh_name
 from app.numeric.energy import strain_energy
 from app.numeric.norms import exact_energy
 from app.numeric.solve import FeSolution
 from app.study.rates import Study
 
 LIMIT = f"{ROUNDING_LIMIT:.0e}"
-BOUND = "largest (U_h - U) / U"
+# Over several meshes the largest value is printed; on one mesh, its own.
+BOUND = "(U_h - U) / U"
 
 
 def _of_study(study: Study) -> tuple[CheckResult, ...]:
@@ -34,7 +34,7 @@ def _of_study(study: Study) -> tuple[CheckResult, ...]:
             study.case,
             study.element,
             meshes,
-            BOUND,
+            f"largest {BOUND}",
             above,
             limit=f"<= {LIMIT}",
             passed=above <= ROUNDING_LIMIT,

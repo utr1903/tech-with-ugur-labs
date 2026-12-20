@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The whole lecture, unattended, from a clean build: the quality gate, the
 # tour, every derivation in both formats, every case solved with both
-# elements, every check, the convergence and locking studies, every figure
-# compared byte for byte with images/, and the files copied from part 2
-# compared with part 2's. Exits non-zero at the first failure and says which
+# elements, an unknown case refused, every check, the convergence and
+# locking studies, every figure compared byte for byte with images/, and
+# the files copied from part 2 compared with part 2's. Exits non-zero at the first failure and says which
 # step it was, then leaves the images and output in place so the failure can
 # be inspected (run `make clean` afterwards).
 # On success the lab is cleaned up; `E2E_KEEP=1` keeps it.
@@ -161,6 +161,19 @@ done <<EOF
 $cases
 EOF
 echo "${SOLVES} solves finished (every case, both elements)."
+
+# Why: a case that does not exist must be refused with one plain line
+# naming the valid cases and a non-zero exit, never a traceback.
+CURRENT_STEP="make solve CASE=plate (must be refused)"
+if out=$(make -s solve CASE=plate </dev/null 2>/dev/null | tr -d '\r'); then
+  fail "make solve CASE=plate exited 0."
+fi
+[ "$(content_lines "$out")" -eq 1 ] || fail "The refusal was not one line: ${out}"
+case "$out" in
+  *plate*patch*) ;;
+  *) fail "The refusal does not name the case and the valid ones: ${out}" ;;
+esac
+echo "An unknown case is refused in one line: ${out}"
 
 heading "5. every check"
 run_step check
