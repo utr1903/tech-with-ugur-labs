@@ -9,6 +9,8 @@ import argparse
 import sys
 from types import ModuleType
 
+from app.commands import converge as converge_command
+from app.commands import locking as locking_command
 from app.commands import solve as solve_command
 from app.errors import LabError, SettingsError
 from app.logging_setup import configure_logging, install_global_error_handlers
@@ -18,7 +20,11 @@ from app.settings import load_settings
 APP_NAME = "plane-elasticity-finite-elements"
 
 # Each module registers its own command; the order is the lecture's.
-COMMAND_MODULES: tuple[ModuleType, ...] = (solve_command,)
+COMMAND_MODULES: tuple[ModuleType, ...] = (
+    solve_command,
+    converge_command,
+    locking_command,
+)
 
 
 def main() -> int:

@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up solve test clean empty-output
+.PHONY: help up check-up solve converge locking test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -29,6 +29,14 @@ check-up:
 # otherwise; with no CASE the program lists the case names.
 solve: check-up ## Solve one case: make solve CASE=<name> [ELEMENT=<t3|q4>] [MESH=<nx>x<nz>]
 	$(COMPOSE) run --rm lab app solve $(CASE) $(if $(ELEMENT),--element $(ELEMENT)) $(if $(MESH),--mesh $(MESH))
+
+# Why: the measured convergence slopes, both elements, on the nested meshes.
+converge: check-up ## Measure the error slopes on nested meshes
+	$(COMPOSE) run --rm lab app converge
+
+# Why: the pure-bending tip deflection against the locking formula.
+locking: check-up ## Measure shear locking against the formula
+	$(COMPOSE) run --rm lab app locking
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
