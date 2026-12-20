@@ -1,4 +1,11 @@
-"""Checks that the hand-written side uses NumPy for storage only."""
+"""Checks that the hand-written side uses NumPy for storage only.
+
+The scan reads the syntax tree, so it sees names, attributes, `@` and
+imports. It cannot see whole-array arithmetic such as `a * b` or `a + b`
+on two arrays: the operator looks the same on numbers and on arrays, and
+that arithmetic is kept out of the loops by review and by the tests, not
+by this scan.
+"""
 
 from __future__ import annotations
 
@@ -22,18 +29,33 @@ BANNED_ATTRIBUTES = {
 TENSOR_SIDE = {"tensors.py", "crosscheck.py"}
 MODULES = sorted(
     path
-    for path in NUMERIC.glob("*.py")
-    if not path.name.endswith("_test.py") and path.name not in TENSOR_SIDE
+    for path in NUMERIC.rglob("*.py")
+    if not path.name.endswith("_test.py")
+    and path.name != "conftest.py"
+    and path.name not in TENSOR_SIDE
 )
 
 
-def _attribute_refusal(node: ast.Attribute, *, linalg_only: bool) -> str | None:
+def _numpy_names(tree: ast.AST) -> set[str]:
+    """Every name NumPy is imported under in `tree`, `numpy` itself included."""
+    names = {"numpy"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "numpy":
+                    names.add(alias.asname or "numpy")
+    return names
+
+
+def _attribute_refusal(
+    node: ast.Attribute, *, linalg_only: bool, numpy_names: set[str]
+) -> str | None:
     """Why an attribute access hands arithmetic to NumPy, or None."""
     if node.attr == "linalg":
         return "np.linalg"
     if linalg_only:
         return None
-    if isinstance(node.value, ast.Name) and node.value.id in ("np", "numpy"):
+    if isinstance(node.value, ast.Name) and node.value.id in numpy_names:
         return None if node.attr in ALLOWED_NUMPY else f"np.{node.attr}"
     return f".{node.attr}" if node.attr in BANNED_ATTRIBUTES else None
 
@@ -57,10 +79,13 @@ def _refusals(tree: ast.AST, *, linalg_only: bool = False) -> list[str]:
     With `linalg_only`, only `numpy.linalg`, `@` and `from numpy import`.
     """
     found = []
+    numpy_names = _numpy_names(tree)
     for node in ast.walk(tree):
         line = getattr(node, "lineno", 0)
         if isinstance(node, ast.Attribute):
-            why = _attribute_refusal(node, linalg_only=linalg_only)
+            why = _attribute_refusal(
+                node, linalg_only=linalg_only, numpy_names=numpy_names
+            )
             if why:
                 found.append(f"{line}: {why}")
         else:
@@ -98,6 +123,19 @@ def test_the_scan_sees_each_kind_of_refused_use() -> None:
     ):  # fmt: skip
         assert expected in found
     assert "np.linalg" in " ".join(_refusals(ast.parse(source), linalg_only=True))
+
+
+def test_the_scan_follows_every_name_numpy_is_imported_under() -> None:
+    # Property: `import numpy as xp` and plain `import numpy` are both seen as NumPy.
+    source = "import numpy as xp\nimport numpy\na = xp.dot(b, c)\nd = numpy.sum(e)\n"
+    assert _refusals(ast.parse(source)) == ["3: np.dot", "4: np.sum"]
+
+
+def test_the_module_list_reaches_subfolders_and_skips_tests() -> None:
+    # Property: no scanned path is a test file or a conftest, and cholesky.py is.
+    names = {path.name for path in MODULES}
+    assert "cholesky.py" in names
+    assert not any(n.endswith("_test.py") or n == "conftest.py" for n in names)
 
 
 def test_numeric_modules_import_without_sympy() -> None:

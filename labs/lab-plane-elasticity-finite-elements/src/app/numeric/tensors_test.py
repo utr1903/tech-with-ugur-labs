@@ -101,3 +101,16 @@ def test_rigid_gradient_gives_zero_strain() -> None:
     theta = 0.37
     grad = np.array([[0.0, -theta], [theta, 0.0]])
     assert np.array_equal(strain_from_gradient(grad), np.zeros((2, 2)))
+
+
+def test_plane_strain_matrix_values() -> None:
+    # Property: D has E(1-nu)/((1+nu)(1-2nu)) on the diagonal, E nu/((1+nu)(1-2nu))
+    # off it and the shear modulus E/(2(1+nu)) in the last entry.
+    e, nu = 210e9, 0.3
+    denominator = (1 + nu) * (1 - 2 * nu)
+    diagonal, off = e * (1 - nu) / denominator, e * nu / denominator
+    expected = np.array(
+        [[diagonal, off, 0.0], [off, diagonal, 0.0], [0.0, 0.0, e / (2 * (1 + nu))]]
+    )
+    got = plane_strain_matrix(Material(e, nu))
+    assert np.abs(got - expected).max() < 1e-12 * expected.max()
