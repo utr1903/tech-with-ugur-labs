@@ -62,7 +62,7 @@ def _bracket(
 def _columns(axis: Axes) -> None:
     """Shades the three columns and writes their headings."""
     heads = (
-        ("index", r"$\varepsilon_{ij}$"),
+        ("index (1 = x, 2 = z)", r"$\varepsilon_{ij}$"),
         ("tensor", r"$\mathbf{\varepsilon}$"),
         ("Voigt", r"$\mathbf{\varepsilon}_V$"),
     )

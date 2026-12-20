@@ -61,7 +61,7 @@ def draw_patch() -> Figure:
                     -0.4 if z - ORIGINS[element][1] < 1.0 else 0.4,
                 )
                 if number <= 4
-                else (-0.3, -0.35)
+                else ((-0.5, 0.1) if number == 5 else (-0.3, -0.35))
             )
             label(
                 axis,

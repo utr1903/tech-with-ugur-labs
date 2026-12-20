@@ -135,7 +135,7 @@ def draw_locking_mode() -> Figure:
 
     label(
         axis,
-        0.6,
+        1.6,
         0.7,
         "exact field (curved edges)",
         ha="left",
@@ -144,7 +144,7 @@ def draw_locking_mode() -> Figure:
     )
     label(
         axis,
-        0.6,
+        1.6,
         1.3,
         "bilinear element (straight edges)",
         ha="left",
@@ -153,13 +153,19 @@ def draw_locking_mode() -> Figure:
     )
     label(
         axis,
-        0.6,
+        1.6,
         1.9,
         "undeformed (displacements magnified)",
         ha="left",
         colour=GREY,
         gid="name-undeformed",
     )
+    for z, colour, gid in (
+        (0.7, BLUE, "swatch-exact"),
+        (1.3, ORANGE, "swatch-element"),
+        (1.9, GREY, "swatch-undeformed"),
+    ):
+        path(axis, [(0.6, z), (1.4, z)], gid, colour=colour, width=2.4)
     axes_note(axis, 11.5, 0.8)
 
     label(

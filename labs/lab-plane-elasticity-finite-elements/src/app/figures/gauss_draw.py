@@ -24,8 +24,9 @@ WIDTH_INCHES = 8.0
 WIDE = 15.0
 HIGH = 11.8
 SIDE = 3.0
-# A marker covers this share of the element area times its weight share.
-SHARE = 0.2
+# Page area of a marker per unit of weight, one constant for every panel,
+# so areas compare across panels as well as within one.
+AREA_PER_WEIGHT = 0.9
 
 
 @dataclass(frozen=True)
@@ -51,16 +52,6 @@ class Panel:
         if self.shape == "triangle":
             return [self.page(p) for p in ((0.0, 0.0), (1.0, 0.0), (0.0, 1.0))]
         return [self.page(p) for p in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-
-    @property
-    def area(self) -> float:
-        """Returns the area of the reference element."""
-        return 0.5 if self.shape == "triangle" else 4.0
-
-    @property
-    def page_area(self) -> float:
-        """Returns the area of the element on the page."""
-        return SIDE * SIDE / 2 if self.shape == "triangle" else SIDE * SIDE
 
 
 PANELS: dict[str, Panel] = {
@@ -114,7 +105,7 @@ def draw_gauss_points() -> Figure:
             zip(rule.points, rule.weights, strict=True), start=1
         ):
             (centre,) = rounded([panel.page(point)])
-            radius = math.sqrt(SHARE * weight / panel.area * panel.page_area / math.pi)
+            radius = math.sqrt(AREA_PER_WEIGHT * weight / math.pi)
             axis.add_patch(
                 Circle(
                     centre,

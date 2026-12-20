@@ -11,6 +11,7 @@ from __future__ import annotations
 from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
+from app.figures.drawing import path
 from app.figures.parts import GREY, INK, ORANGE, SMALL_POINTS, canvas, label
 
 WIDTH_INCHES = 8.0
@@ -58,6 +59,19 @@ def draw_b_matrix() -> Figure:
                 rf"$d_{{{a + 1}{component + 1}}}$",
                 points=SMALL_POINTS,
             )
+    right = LEFT + 8 * CELL_WIDTH
+    for side, x, serif in (("left", LEFT - 0.1, 0.2), ("right", right + 0.1, -0.2)):
+        path(
+            axis,
+            [
+                (x + serif, TOP + 0.1),
+                (x, TOP + 0.1),
+                (x, bottom - 0.1),
+                (x + serif, bottom - 0.1),
+            ],
+            f"bracket-{side}",
+            width=1.8,
+        )
     for row in range(3):
         for col in range(8):
             zero = _entry(row, col) == "$0$"

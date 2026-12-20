@@ -64,3 +64,15 @@ def test_xi_two_points_down() -> None:
 def test_the_figure_keeps_its_margins(check_layout: LayoutCheck) -> None:
     # Property: the figure fits a column and nothing touches an edge.
     check_layout(draw_gauss_points())
+
+
+def test_marker_area_over_weight_is_one_constant_in_the_whole_figure() -> None:
+    # Property: the caption "marker area is proportional to the weight" is
+    # true across panels, so pi r^2 / omega is the same for every marker.
+    ratios = [
+        c.get_radius() ** 2 / w
+        for panel in PANELS
+        for c, w in zip(_markers(panel), rule_of(panel).weights, strict=True)
+    ]
+    assert len(ratios) == 18
+    assert ratios == pytest.approx([ratios[0]] * len(ratios), rel=1e-3)

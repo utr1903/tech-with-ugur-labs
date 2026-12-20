@@ -29,7 +29,7 @@ LEFT, RIGHT, UPPER, LOWER = 3.5, 6.5, 2.5, 5.5
 MIDDLE_X, MIDDLE_Z = (LEFT + RIGHT) / 2, (UPPER + LOWER) / 2
 NORMAL = 1.1
 SHEAR = 0.85
-OFFSET = 0.3
+OFFSET = 0.12
 
 
 def draw_stress_element() -> Figure:
