@@ -8,12 +8,10 @@ import pytest
 from matplotlib.figure import Figure
 from matplotlib.patches import Polygon
 
-from app.figures.case_draw import (
+from app.figures.case_draw import draw_case
+from app.figures.case_layout import layout_of, magnification, solution_of
+from app.figures.case_stress import (
     CASE_COMPONENT,
-    draw_case,
-    layout_of,
-    magnification,
-    solution_of,
     stress_colour,
     stress_limit,
     stresses,

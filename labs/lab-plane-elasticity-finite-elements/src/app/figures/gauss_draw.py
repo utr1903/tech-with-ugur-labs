@@ -16,17 +16,27 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Circle
 
 from app.figures.drawing import down_canvas, outline, rounded
-from app.figures.parts import BLUE, INK, ORANGE, SLICE_FILL, SMALL_POINTS, label
+from app.figures.parts import (
+    BLUE,
+    INK,
+    ORANGE,
+    SLICE_FILL,
+    SMALL_POINTS,
+    WIDTH_INCHES,
+    label,
+)
 from app.numeric.quadrature import AreaRule, square_rule
 from app.numeric.triangle_rules import TRIANGLE_RULES
 
-WIDTH_INCHES = 8.0
 WIDE = 15.0
 HIGH = 11.8
 SIDE = 3.0
 # Page area of a marker per unit of weight, one constant for every panel,
 # so areas compare across panels as well as within one.
-AREA_PER_WEIGHT = 0.9
+# Small enough that the 3 x 3 rule's edge-middle markers (weight 40/81, at
+# 0.775 of the half side) stay inside the square with their outline:
+# radius 0.32 against 0.34 to the edge.
+AREA_PER_WEIGHT = 0.65
 
 
 @dataclass(frozen=True)
@@ -62,11 +72,11 @@ PANELS: dict[str, Panel] = {
     "square-3": Panel("square", "3", 10.2, 7.0),
 }
 TITLES = {
-    "triangle-1": r"triangle, $n = 1$",
-    "triangle-3": r"triangle, $n = 3$",
-    "square-1": r"square, $n = 1$ ($1 \times 1$)",
-    "square-2": r"square, $n = 4$ ($2 \times 2$)",
-    "square-3": r"square, $n = 9$ ($3 \times 3$)",
+    "triangle-1": "triangle, 1 point",
+    "triangle-3": "triangle, 3 points",
+    "square-1": r"square, $1 \times 1$ (1 point)",
+    "square-2": r"square, $2 \times 2$ (4 points)",
+    "square-3": r"square, $3 \times 3$ (9 points)",
 }
 
 

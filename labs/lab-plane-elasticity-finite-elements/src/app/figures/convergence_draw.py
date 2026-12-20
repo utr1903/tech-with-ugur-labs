@@ -17,11 +17,20 @@ from matplotlib.figure import Figure
 
 from app.figures.frame import Frame, curve, tidy
 from app.figures.graph import axes_lines, x_tick, y_tick
-from app.figures.parts import BLUE, INK, ORANGE, SMALL_POINTS, canvas, label
+from app.figures.parts import (
+    BLUE,
+    GRID,
+    INK,
+    ORANGE,
+    SMALL_POINTS,
+    WIDTH_INCHES,
+    canvas,
+    label,
+)
 from app.study.rates import Study, largest_diameter, rate_studies, slopes
 
-WIDTH_INCHES = 8.0
-WIDE = 14.0
+# 0.6 units to the right of the right panel's x label, so it is not cut.
+WIDE = 14.6
 HIGH = 7.6
 BOTTOM, HEIGHT, WIDTH = 2.0, 4.2, 4.6
 LEFTS = {"l2": 2.0, "energy": 8.8}
@@ -37,7 +46,6 @@ TRIANGLE_RUN = 0.3
 TRIANGLE_X = 1.5
 TRIANGLE_FLOOR = 0.55
 KEY_ROOM = 0.8
-GRID = "#E4E4E4"
 DIGITS = 6
 
 

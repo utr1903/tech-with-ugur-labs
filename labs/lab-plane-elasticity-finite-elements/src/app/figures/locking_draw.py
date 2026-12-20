@@ -19,18 +19,26 @@ from matplotlib.figure import Figure
 from app import reference as ref
 from app.figures.frame import Frame, curve
 from app.figures.graph import axes_lines, value_text, x_tick, y_tick
-from app.figures.parts import BLUE, GREY, INK, ORANGE, SMALL_POINTS, canvas, label
+from app.figures.parts import (
+    BLUE,
+    GREY,
+    GRID,
+    INK,
+    ORANGE,
+    SMALL_POINTS,
+    WIDTH_INCHES,
+    canvas,
+    label,
+)
 from app.logging_setup import get_logger
 from app.study.locking import locking_table, predicted_ratio
 
-WIDTH_INCHES = 8.0
 WIDE = 14.0
 HIGH = 7.6
 LEFT, BOTTOM, WIDTH, HEIGHT = 2.0, 2.0, 11.4, 4.2
 X_RANGE = (-1.0, 1.15)
 Y_RANGE = (0.0, 1.05)
 SAMPLES = 61
-GRID = "#E4E4E4"
 Y_TICKS = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 
 
@@ -119,7 +127,8 @@ def draw_locking() -> Figure:
         colour=INK,
         width=1.8,
     )
-    for element, colour, marker in (("q4", BLUE, "o"), ("t3", ORANGE, "s")):
+    # T3 first, so the Q4 dots it would hide are drawn on top of its squares.
+    for element, colour, marker in (("t3", ORANGE, "s"), ("q4", BLUE, "o")):
         curve(
             axis,
             frame,

@@ -18,11 +18,11 @@ from app.figures.parts import (
     ORANGE,
     SLICE_FILL,
     SMALL_POINTS,
+    WIDTH_INCHES,
     arrow,
     label,
 )
 
-WIDTH_INCHES = 8.0
 WIDE = 10.0
 HIGH = 8.0
 LEFT, RIGHT, UPPER, LOWER = 3.5, 6.5, 2.5, 5.5

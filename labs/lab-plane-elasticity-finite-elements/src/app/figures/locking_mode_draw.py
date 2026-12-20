@@ -19,9 +19,8 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from app.figures.drawing import axes_note, dots, down_canvas, outline, path
-from app.figures.parts import BLUE, GREY, INK, ORANGE, SMALL_POINTS, label
+from app.figures.parts import BLUE, GREY, INK, ORANGE, SMALL_POINTS, WIDTH_INCHES, label
 
-WIDTH_INCHES = 8.0
 WIDE = 14.0
 HIGH = 8.4
 CENTRE = (7.0, 4.2)
@@ -180,7 +179,8 @@ def draw_locking_mode() -> Figure:
         axis,
         WIDE / 2,
         7.8,
-        r"element: $\gamma_{xz} = \chi x \neq 0$ off the mid-line, so it stores shear",
+        r"element: $\gamma_{xz} = \chi x \neq 0$ off the centre line $x = 0$, "
+        "so it stores shear",
         colour=ORANGE,
         points=SMALL_POINTS,
     )

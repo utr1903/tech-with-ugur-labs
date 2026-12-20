@@ -12,9 +12,16 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
 from app.figures.drawing import path
-from app.figures.parts import GREY, INK, ORANGE, SMALL_POINTS, canvas, label
+from app.figures.parts import (
+    GREY,
+    INK,
+    ORANGE,
+    SMALL_POINTS,
+    WIDTH_INCHES,
+    canvas,
+    label,
+)
 
-WIDTH_INCHES = 8.0
 WIDE = 14.0
 HIGH = 6.6
 LEFT = 3.2

@@ -19,15 +19,19 @@ from app.figures.svg import new_figure
 BLUE = "#0072B2"
 ORANGE = "#D55E00"
 GREEN = "#009E73"
-PINK = "#CC79A7"
 GREY = "#999999"
 INK = "#222222"
+# The light lines of a graph's grid.
+GRID = "#E4E4E4"
 # A light fill for the cut-out slice, so arrows and labels stay readable.
 SLICE_FILL = "#E8F1F8"
 
 # Named on every text, so no matplotlibrc or default can swap the glyphs.
 TEXT_FONT = "DejaVu Sans"
 MATH_FONTS = "dejavusans"
+
+# Every figure is this wide, so all of them print at one scale.
+WIDTH_INCHES = 8.0
 
 LABEL_POINTS = 13
 SMALL_POINTS = 11

@@ -22,13 +22,13 @@ from app.figures.parts import (
     ORANGE,
     SLICE_FILL,
     SMALL_POINTS,
+    WIDTH_INCHES,
     arrow,
     label,
 )
 from app.numeric.mapping import jacobian
 from app.numeric.shape import Q4_NODES, shape_gradients, shape_values
 
-WIDTH_INCHES = 8.0
 WIDE = 14.0
 HIGH = 11.0
 # Where each reference element sits and how large a unit of xi is.

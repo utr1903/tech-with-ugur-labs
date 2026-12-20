@@ -19,12 +19,12 @@ from app.figures.parts import (
     ORANGE,
     SLICE_FILL,
     SMALL_POINTS,
+    WIDTH_INCHES,
     canvas,
     label,
 )
 from app.numeric.tensors import strain_from_gradient, strain_to_voigt
 
-WIDTH_INCHES = 8.0
 WIDE = 14.0
 HIGH = 7.0
 CENTRES = (2.4, 7.0, 11.6)

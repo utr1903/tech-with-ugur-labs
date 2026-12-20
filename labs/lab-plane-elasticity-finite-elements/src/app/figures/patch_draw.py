@@ -13,10 +13,9 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from app.figures.drawing import dots, down_canvas, outline
-from app.figures.parts import BLUE, ORANGE, SMALL_POINTS, label
+from app.figures.parts import BLUE, ORANGE, SMALL_POINTS, WIDTH_INCHES, label
 from app.numeric.mesh import patch_mesh
 
-WIDTH_INCHES = 8.0
 WIDE = 14.0
 HIGH = 6.2
 # Page units per metre of the patch.
@@ -24,6 +23,8 @@ SCALE = 22.0
 ORIGINS = {"q4": (1.0, 1.9), "t3": (7.8, 1.9)}
 TITLES = {"q4": "five Q4 elements", "t3": "ten T3 elements"}
 TINTS = ("#CFE4F3", "#F6D9C7")
+# Page offset of each interior node's number from its node.
+INTERIOR_OFFSETS = {5: (-0.5, 0.1), 6: (-0.3, -0.35), 7: (-0.3, -0.35), 8: (0.0, 0.42)}
 
 
 def _page(element: str, node: np.ndarray) -> tuple[float, float]:
@@ -54,14 +55,15 @@ def draw_patch() -> Figure:
                 )
         dots(axis, page, f"nodes-{element}", colour=BLUE)
         for number, (x, z) in enumerate(page, start=1):
-            # Corners outside the patch, interior nodes up and to the left.
+            # Corners outside the patch; interior nodes where no edge runs:
+            # 5 to the left, 6 and 7 up and to the left, 8 straight below.
             dx, dz = (
                 (
                     -0.4 if x - ORIGINS[element][0] < 1.0 else 0.4,
                     -0.4 if z - ORIGINS[element][1] < 1.0 else 0.4,
                 )
                 if number <= 4
-                else ((-0.5, 0.1) if number == 5 else (-0.3, -0.35))
+                else INTERIOR_OFFSETS[number]
             )
             label(
                 axis,
