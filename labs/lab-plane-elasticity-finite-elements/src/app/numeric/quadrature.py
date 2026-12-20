@@ -74,12 +74,10 @@ def claimed_degree(rule_name: str) -> int:
     if not count.isdigit():
         raise QuadratureError(f"unknown rule name {rule_name!r}")
     n = int(count)
-    degrees = {
-        "line": 2 * n - 1,
-        "square": 2 * n - 1,
-        "collapsed": 2 * n - 2,
-        "triangle": {1: 1, 3: 2}.get(n, -1),
-    }
-    if degrees.get(kind, -1) < 0:
-        raise QuadratureError(f"unknown rule name {rule_name!r}")
-    return degrees[kind]
+    if kind in ("line", "square"):
+        return 2 * n - 1
+    if kind == "collapsed":
+        return 2 * n - 2
+    if kind == "triangle" and n in (1, 3):
+        return 1 if n == 1 else 2
+    raise QuadratureError(f"unknown rule name {rule_name!r}")

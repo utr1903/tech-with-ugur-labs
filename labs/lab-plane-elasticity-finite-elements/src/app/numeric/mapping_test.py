@@ -7,7 +7,7 @@ import pytest
 
 from app.errors import MeshError
 from app.numeric.mapping import determinant, inverse, jacobian, physical_gradients
-from app.numeric.shape import shape_gradients, shape_values
+from app.numeric.shape import shape_gradients
 
 DISTORTED = np.array([[0.0, 0.0], [2.0, 0.1], [2.3, 1.5], [-0.2, 1.1]])
 
@@ -39,8 +39,6 @@ def test_physical_gradients_reproduce_a_linear_field(element: str) -> None:
             for a in range(coords.shape[0])
         )
         assert abs(total - expected) < 1e-12
-    x = sum(c * p for c, p in zip(coords[:, 0], shape_values(element, xi), strict=True))
-    assert np.isfinite(x)
 
 
 def test_bad_q4_refused() -> None:

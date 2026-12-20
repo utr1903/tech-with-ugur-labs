@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from app.errors import MeshError
-from app.numeric.shape import shape_gradients
+from app.numeric.shape import Q4_NODES, shape_gradients
 
 
 def jacobian(coords: np.ndarray, grads_ref: np.ndarray) -> np.ndarray:
@@ -54,3 +54,18 @@ def physical_gradients(
             for k in range(2):
                 grads[a, i] += j_inv[k, i] * grads_ref[a, k]  # (49)
     return grads, det
+
+
+def check_orientation(
+    coords: np.ndarray, element: str, *, element_index: int = 0
+) -> None:
+    """Refuses an element whose det J is not positive everywhere inside it.
+
+    For T3, det J is constant, so one point decides. For Q4, det J is
+    bilinear in (xi1, xi2), and a bilinear function on the square is
+    positive everywhere exactly when it is positive at the four
+    corners, so the corners decide, whatever Gauss rule is used.
+    """
+    points = ((0.0, 0.0),) if element == "t3" else tuple(Q4_NODES)
+    for xi in points:
+        physical_gradients(coords, element, xi, element_index=element_index)

@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from app.numeric.mapping import physical_gradients
+from app.numeric.mapping import check_orientation, physical_gradients
 from app.numeric.quadrature import AreaRule, GaussRule, square_rule
 from app.numeric.shape import check_element, shape_values
 from app.numeric.tensors import stiffness_voigt
@@ -30,6 +30,7 @@ def element_stiffness(
     element_index: int = 0,
 ) -> np.ndarray:
     """k_e = sum_g w_g b det J B^T D B, in the dof order (x_a, z_a)."""
+    check_orientation(coords, element, element_index=element_index)
     size = 2 * coords.shape[0]
     k = np.zeros((size, size))
     for xi, w in zip(rule.points, rule.weights, strict=True):
@@ -73,6 +74,7 @@ def body_load(
     element_index: int = 0,
 ) -> np.ndarray:
     """Nodal forces f_(a,i) = sum_g w_g b psi_a beta_i det J of a body force."""
+    check_orientation(coords, element, element_index=element_index)
     f = np.zeros(2 * coords.shape[0])
     for xi, w in zip(rule.points, rule.weights, strict=True):
         _, det = physical_gradients(coords, element, xi, element_index=element_index)

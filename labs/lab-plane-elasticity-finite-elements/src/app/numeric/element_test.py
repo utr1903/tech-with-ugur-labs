@@ -7,8 +7,8 @@ import pytest
 
 from app.errors import MeshError
 from app.numeric.element import body_load, default_rule, edge_load, element_stiffness
+from app.numeric.mapping import physical_gradients
 from app.numeric.quadrature import LINE_RULES, square_rule
-from app.numeric.shape import shape_gradients
 from app.numeric.tensors import Material, b_matrix, plane_stress_matrix
 from app.reference import POISSON, WIDTH, YOUNGS_MODULUS
 
@@ -60,6 +60,41 @@ def test_bad_q4_stiffness_refused() -> None:
         )
 
 
+def test_reentrant_q4_refused_with_mixed_signs() -> None:
+    # Property: a re-entrant Q4 raises MeshError naming the element, while det J
+    # is positive at another Gauss point of the same element.
+    reentrant = np.array([[0.0, 0.0], [2.0, 0.0], [0.05, 0.05], [0.0, 2.0]])
+    with pytest.raises(MeshError, match="element 3"):
+        element_stiffness(reentrant, "q4", D, WIDTH, square_rule(2), element_index=3)
+    _, det = physical_gradients(reentrant, "q4", (-0.577, -0.577))
+    assert det > 0
+
+
+def test_q4_corner_with_nonpositive_det_refused() -> None:
+    # Property: det J > 0 at all four 2 x 2 Gauss points but <= 0 at a corner is
+    # still refused, by the stiffness and by the body load.
+    corner = np.array([[0.0, 0.0], [2.0, 0.0], [0.8, 0.8], [0.0, 2.0]])
+    for xi in square_rule(2).points:
+        assert physical_gradients(corner, "q4", xi)[1] > 0
+    with pytest.raises(MeshError, match="element 4"):
+        element_stiffness(corner, "q4", D, WIDTH, square_rule(2), element_index=4)
+    with pytest.raises(MeshError, match="element 4"):
+        body_load(corner, "q4", (1.0, 1.0), WIDTH, square_rule(2), element_index=4)
+
+
+def test_clockwise_t3_refused() -> None:
+    # Property: a T3 in clockwise (x, z) order raises MeshError naming the element.
+    clockwise = TRIANGLE[::-1].copy()
+    with pytest.raises(MeshError, match="element 2"):
+        element_stiffness(
+            clockwise, "t3", D, WIDTH, default_rule("t3"), element_index=2
+        )
+    with pytest.raises(MeshError, match="element 2"):
+        body_load(
+            clockwise, "t3", (1.0, 1.0), WIDTH, default_rule("t3"), element_index=2
+        )
+
+
 def test_edge_load_uniform_and_linear() -> None:
     # Property: uniform t on length l puts l b t / 2 on each end; linear 0 -> t puts
     # l b t / 6 on the start and l b t / 3 on the end.
@@ -73,6 +108,16 @@ def test_edge_load_uniform_and_linear() -> None:
     )
     assert abs(g[0] - length * WIDTH * 10 / 6) < 1e-12
     assert abs(g[2] - length * WIDTH * 10 / 3) < 1e-12
+    # a slanted edge (0, 0) -> (3, 4) of length 5 carries the same split
+    slanted = edge_load(
+        (0.0, 0.0), (3.0, 4.0), lambda _x, _z: (2.0, 1.0), WIDTH, LINE_RULES[2]
+    )
+    assert np.allclose(slanted, [5 * WIDTH * v / 2 for v in (2.0, 1.0, 2.0, 1.0)])
+    ramp = edge_load(
+        (0.0, 0.0), (3.0, 4.0), lambda x, _z: (2.0 * x / 3, 0.0), WIDTH, LINE_RULES[2]
+    )
+    assert abs(ramp[0] - 5 * WIDTH * 2 / 6) < 1e-12
+    assert abs(ramp[2] - 5 * WIDTH * 2 / 3) < 1e-12
 
 
 @pytest.mark.parametrize(("element", "n"), [("t3", 3), ("q4", 4)])
@@ -85,4 +130,3 @@ def test_body_load_total(element: str, n: int) -> None:
     for i in range(2):
         total = sum(f[2 * a + i] for a in range(n))
         assert abs(total - beta[i] * WIDTH * area) < 1e-12
-    assert shape_gradients(element, (0.1, 0.1)).shape[0] == n
