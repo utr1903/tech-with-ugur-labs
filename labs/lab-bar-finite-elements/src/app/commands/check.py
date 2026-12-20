@@ -1,4 +1,4 @@
-"""Steps 9 to 13, every check printed with its value and its limit.
+"""Lecture: the checks: every check printed with its value and its limit.
 
 app check
 """

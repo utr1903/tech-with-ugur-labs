@@ -1,6 +1,6 @@
-"""The exact solution of a case, read from part 1's answer key.
+"""Lecture: the answer key from part 1: the exact solution of a case.
 
-Step 7 compares every numeric result with these two functions.
+Every check compares the numeric results with these two functions.
 """
 
 from __future__ import annotations

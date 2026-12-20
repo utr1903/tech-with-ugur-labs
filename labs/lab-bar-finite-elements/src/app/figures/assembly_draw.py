@@ -1,4 +1,4 @@
-"""Step 7, assembly: two element matrices added into one 3 x 3 stiffness matrix.
+"""Lecture: assembly: two element matrices added into one 3 x 3 stiffness matrix.
 
 Equation (24) places the entries of each k_e in the rows and columns of
 its two nodes. Two linear elements share node 2, so their blocks

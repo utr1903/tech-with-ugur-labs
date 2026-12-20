@@ -1,9 +1,10 @@
-"""Step 11, a solve against the key: u_h and N_h over the exact u and N.
+"""Lecture: the checks: u_h and N_h over the exact u and N, a solve against the key.
 
 One figure per case, on 4 linear elements. The top panel shows the
 displacement in mm: the nodal values u_h joined by straight lines, over
-the exact u in grey; the nodes are exact (31), so every marker sits on
-the grey curve. The bottom panel shows the normal force in kN: N_h = EA u_h'
+the exact u in grey. For constant EA the nodes are exact (31), so every
+marker sits on the grey curve; for the taper they are not, and the markers
+leave it. The bottom panel shows the normal force in kN: N_h = EA u_h'
 (32) is one piece per element, over the exact N in grey.
 """
 

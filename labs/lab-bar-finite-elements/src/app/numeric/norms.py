@@ -1,4 +1,4 @@
-"""Step 12, measuring the error: the L2 and energy norms and the samples.
+"""Lecture: convergence rates: the L2 and energy norms and the samples.
 
 Every number is relative: the norm of the error divided by the same norm
 of the exact solution, so a value of 1.0 means the answer is no better

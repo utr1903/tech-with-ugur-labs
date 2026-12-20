@@ -1,4 +1,5 @@
-"""Step 13, the energy: U_h from the solution and U from the exact one.
+"""Lecture: the best approximation and the energy bound: U_h from the solution and U
+from the exact one.
 
 The finite element energy never exceeds the exact one; the tests and the
 checks hold the two against each other.

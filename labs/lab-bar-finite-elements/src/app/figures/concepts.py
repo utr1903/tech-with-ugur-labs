@@ -1,4 +1,4 @@
-"""Step 2, the weak form: a residual, a test function and their product.
+"""Lecture: the weak form: a residual, a test function and their product.
 
 A trial function u_h that does not solve the equation leaves a residual
 r = (EA u_h')' + q. The weak form (14) asks that the integral of r v

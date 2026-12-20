@@ -1,4 +1,5 @@
-"""Step 3, the reference element: the mapping x(xi) onto one element.
+"""Lecture: the reference element and shape functions: the mapping x(xi) onto one
+element.
 
 The reference element -1 <= xi <= 1 carries the local nodes 1 and 2.
 Equation (18) carries it onto the element of the bar between x_1 and

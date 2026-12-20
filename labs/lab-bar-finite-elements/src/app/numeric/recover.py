@@ -1,4 +1,5 @@
-"""Step 10, recovery: displacement and force inside an element, and reactions.
+"""Lecture: exact nodes and the force: displacement and force inside an element, and
+reactions.
 
 The nodal values d describe u_h everywhere: inside an element it is the
 shape functions weighted by the element's own nodal values.

@@ -1,4 +1,4 @@
-"""Step 4, Gauss quadrature: the points and weights of the 1-, 2- and 3-point rules.
+"""Lecture: Gauss quadrature: the points and weights of the 1-, 2- and 3-point rules.
 
 Equation (23) replaces an integral over -1 <= xi <= 1 by a sum of
 weights omega_k times values at points xi_k. Each rule is drawn as bars

@@ -1,4 +1,5 @@
-"""Step 12 checked: the measured rates of convergence against the theory.
+"""Lecture: convergence rates, checked: the measured rates of convergence against the
+theory.
 
 Where u is outside the element space the error must fall like l^p
 (energy) and l^(p+1) (L2); where it is inside, the errors are rounding.

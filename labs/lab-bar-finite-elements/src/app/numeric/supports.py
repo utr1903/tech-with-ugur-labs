@@ -1,4 +1,4 @@
-"""Step 8, supports: which unknowns are free and which are fixed.
+"""Lecture: supports and reactions: which unknowns are free and which are fixed.
 
 Fixed nodes have u = 0, so their columns drop out of the equations; their
 rows are kept to compute the reactions afterwards.

@@ -1,4 +1,4 @@
-"""Step 14, what one line of `make check` is, and every limit it uses.
+"""Lecture: the checks: what one line of `make check` is, and every limit it uses.
 
 Each check turns a solved study into `CheckResult` records: what was
 computed, the value, the limit and whether the value is inside it. The
@@ -13,7 +13,9 @@ from dataclasses import dataclass
 from app.study.converge import Study
 
 # Every "exact to rounding" limit of the checks: K 1, C, d, the residual,
-# the nodal values of a constant EA, the energy bound and the reactions.
+# the nodal values of a constant EA, the energy bound, the reactions, the
+# errors of a case whose u is in the element space (contained rates) and
+# the size below which a rise of the key errors is not counted.
 # The largest rounding-level value measured is about 5e-13; the margin
 # of 20 is kept on purpose, so another platform's rounding still passes.
 ROUNDING_LIMIT = 1e-11

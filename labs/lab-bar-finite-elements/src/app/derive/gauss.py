@@ -1,4 +1,4 @@
-"""Lecture step 4: Gauss points and weights from exactness conditions.
+"""Lecture: Gauss quadrature: Gauss points and weights from exactness conditions.
 
 An n-point rule has 2n unknowns (n points, n weights); asking it to
 integrate xi^m exactly for m = 0 .. 2n - 1 gives 2n equations.

@@ -1,4 +1,4 @@
-"""Step 12, the convergence study: errors and energy on meshes of 1 to 64.
+"""Lecture: convergence rates: the study of errors and energy on meshes of 1 to 64.
 
 Every case is solved at both degrees on the ladder 1, 2, 4, ... 64
 elements; the slopes between the last two meshes are the measured rates.

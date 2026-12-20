@@ -1,4 +1,5 @@
-"""Step 12, measuring the error: the lab's Gauss rule on equal sub-intervals.
+"""Lecture: convergence rates: the lab's Gauss rule on equal sub-intervals, for
+measuring the error.
 
 An error is an integral of a function that is not a polynomial of the
 element's degree, so each element is cut into equal parts and the 3-point

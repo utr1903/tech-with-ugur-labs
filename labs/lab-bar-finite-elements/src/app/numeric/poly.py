@@ -1,4 +1,4 @@
-"""Step 1, the data: the stiffness EA(x) and the load q(x) as polynomials.
+"""Lecture: where part 1 stopped: the stiffness EA(x) and the load q(x) as polynomials.
 
 A case gives both as a list of coefficients, so the element routines can
 evaluate them at any Gauss point.

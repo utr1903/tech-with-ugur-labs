@@ -1,7 +1,7 @@
 """Figures: the axes, ticks and number text of a graph drawn through a `Frame`.
 
-Used by the case figures (step 11, a solve against the key) and the
-convergence figures (step 12). A graph here has a left and a bottom
+Used by the case figures (a solve against the key) and the
+convergence figures. A graph here has a left and a bottom
 line, short ticks with their values and nothing else around it.
 """
 

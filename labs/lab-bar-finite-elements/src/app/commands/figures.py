@@ -1,4 +1,4 @@
-"""Step 13, the figures: every picture of the lecture, drawn from the lab's own code.
+"""Lecture: the figures: every picture of the lecture, drawn from the lab's own code.
 
 app figures
 """

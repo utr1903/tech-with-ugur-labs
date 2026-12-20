@@ -1,4 +1,4 @@
-"""Steps 9 to 13 checked together: every check on every study.
+"""Lecture: the checks, together: every check on every study.
 
 The full run holds each study to all six checks over its mesh ladder;
 `checks_at` is the tour's view of one mesh.

@@ -1,7 +1,8 @@
-"""Step 13 checked: the nodal values are exact for a constant EA.
+"""Lecture: exact nodes and the force, checked: the nodal values are exact for a
+constant EA.
 
-For constant EA the element space reproduces the Green's function at
-every node, so u_h(x_i) = u(x_i) to rounding; for the taper it cannot,
+For constant EA the element space reproduces the unit-force response
+Gamma_i at every node, so u_h(x_i) = u(x_i) to rounding; for the taper it cannot,
 and the error stays visible.
 """
 

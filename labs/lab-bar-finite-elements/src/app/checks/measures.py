@@ -1,4 +1,4 @@
-"""Step 9 measured: the plain numbers the solver and unsupported checks use.
+"""Lecture: Cholesky, measured: the plain numbers the solver and unsupported checks use.
 
 Each is a loop over a matrix or an array, so the check says exactly what
 it computed.

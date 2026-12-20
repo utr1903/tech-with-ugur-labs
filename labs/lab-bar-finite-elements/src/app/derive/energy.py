@@ -1,4 +1,5 @@
-"""Lecture step 2: the potential energy and why its minimum is the weak form.
+"""Lecture: virtual work and minimum energy: the potential energy and why its minimum is
+the weak form.
 
 Pi(v) = a(v, v)/2 - F(v). Expanding Pi(u + eta) by bilinearity leaves a
 bracket a(u, eta) - F(eta): the weak form, which vanishes at the solution.

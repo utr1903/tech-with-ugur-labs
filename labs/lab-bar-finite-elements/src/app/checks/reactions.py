@@ -1,4 +1,5 @@
-"""Step 10 checked: the support reactions against the key's end forces.
+"""Lecture: supports and reactions, checked: the support reactions against the key's end
+forces.
 
 R0 must equal N(0) and RL must equal -N(L), part 1's convention.
 """

@@ -1,4 +1,4 @@
-"""Lecture step 13: the response to a unit force at a node.
+"""Lecture: exact nodes and the force: the response to a unit force at a node.
 
 Gamma_i solves a(Gamma_i, v) = v(x_i) for all v. Its normal force is 1
 before x_i and 0 after, so Gamma_i' = 1/EA before x_i and 0 after. The

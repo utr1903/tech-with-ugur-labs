@@ -1,4 +1,4 @@
-"""Step 9, the solver: Cholesky factorisation and two substitutions.
+"""Lecture: Cholesky: the factorisation and two substitutions.
 
 A symmetric positive definite K is written K = C C^T with C lower
 triangular; then K d = f is solved by two triangular sweeps.

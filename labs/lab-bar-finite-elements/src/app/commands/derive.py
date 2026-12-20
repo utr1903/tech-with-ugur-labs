@@ -1,4 +1,4 @@
-"""Lecture steps 2 to 13, one derivation printed.
+"""Lecture: the weak form to exact nodes: one derivation printed.
 
 app derive [TOPIC] [--format text|latex]
 """

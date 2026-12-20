@@ -1,4 +1,4 @@
-"""Lecture step 3: a recorded derivation as plain terminal text.
+"""Lecture: the weak form to exact nodes: a recorded derivation as plain terminal text.
 
 One numbered title per step, the equations pretty-printed under it with
 unicode, the note in a sentence below.

@@ -1,4 +1,5 @@
-"""Step 3, shape functions: hats on a mesh, three parabolas on the reference element.
+"""Lecture: the reference element and shape functions: hats on a mesh, three parabolas
+on the reference element.
 
 On a mesh of linear elements the global function psi_i is 1 at node i,
 0 at every other node and linear between: a hat. Each hat is assembled

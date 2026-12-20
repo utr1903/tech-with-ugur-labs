@@ -1,4 +1,4 @@
-"""Step 4, integration: Gauss rules and the choice of the smallest exact one.
+"""Lecture: Gauss quadrature: Gauss rules and the choice of the smallest exact one.
 
 A rule with n points integrates every polynomial up to degree 2n - 1
 exactly, so the degree of the integrand decides n.

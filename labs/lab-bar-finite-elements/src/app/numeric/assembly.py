@@ -1,4 +1,4 @@
-"""Step 7, assembly: every element's matrix and vector added into K and f.
+"""Lecture: assembly: every element's matrix and vector added into K and f.
 
 The connectivity table says which global rows and columns an element's
 entries belong to; the element blocks overlap at shared nodes and add.

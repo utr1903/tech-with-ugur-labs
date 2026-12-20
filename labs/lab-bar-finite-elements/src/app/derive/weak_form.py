@@ -1,4 +1,4 @@
-"""Lecture step 2: from the strong form to the weak form.
+"""Lecture: the weak form: from the strong form to the weak form.
 
 Multiply the equilibrium equation by a test function, integrate, integrate
 by parts. u, v and the stiffness are left as undefined functions, so the

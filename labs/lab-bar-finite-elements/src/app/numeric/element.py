@@ -1,4 +1,5 @@
-"""Step 5, one element: the stiffness matrix and the load vector by quadrature.
+"""Lecture: element matrices: the stiffness matrix and the load vector of one element by
+quadrature.
 
 Each Gauss point xi_k is mapped to the bar by (18); EA and q are read
 there and the products are summed in loops.

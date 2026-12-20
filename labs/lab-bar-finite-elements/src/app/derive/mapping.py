@@ -1,4 +1,5 @@
-"""Lecture step 3: the map from the reference element to the real one.
+"""Lecture: the reference element and shape functions: the map from the reference
+element to the real one.
 
 The geometry uses the same linear shape functions as the displacement of
 the linear element, so x(xi) is their combination with the end nodes.
