@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up solve test clean empty-output
+.PHONY: help up check-up solve converge test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -28,6 +28,11 @@ check-up:
 # apply otherwise; with no CASE the program lists the case names.
 solve: check-up ## Solve one case: make solve CASE=<name> [ELEMENTS=<n>] [ORDER=<1|2>]
 	$(COMPOSE) run --rm lab app solve $(CASE) $(if $(ELEMENTS),--elements $(ELEMENTS)) $(if $(ORDER),--order $(ORDER))
+
+# Why: the convergence study, every case at both degrees on meshes of
+# 1 to 64 elements, with the measured slopes beside the theory.
+converge: check-up ## Measure how the error falls as the mesh is refined
+	$(COMPOSE) run --rm lab app converge
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.
