@@ -7,9 +7,10 @@ from collections.abc import Callable
 
 import numpy as np
 import pytest
+from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
-from matplotlib.patches import FancyArrowPatch
+from matplotlib.patches import FancyArrowPatch, Patch
 from matplotlib.path import Path
 from matplotlib.text import Text
 from matplotlib.transforms import Bbox
@@ -127,3 +128,11 @@ def line_points(figure: Figure, gid: str) -> list[Point]:
             xy = np.asarray(line.get_xydata(), dtype=float).tolist()
             return [(float(x), float(y)) for x, y in xy]
     raise AssertionError(f"no line {gid}")
+
+
+def fill_of(figure: Figure, gid: str) -> str:
+    """Returns the fill colour, as #rrggbb, of the patch with id `gid`."""
+    for patch in figure.findobj(Patch):
+        if patch.get_gid() == gid:
+            return str(to_hex(patch.get_facecolor()))
+    raise AssertionError(f"no patch {gid}")
