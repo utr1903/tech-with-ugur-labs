@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up derive solve converge locking check test clean empty-output
+.PHONY: help up check-up derive solve converge locking check figures test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -49,6 +49,12 @@ locking: check-up ## Measure shear locking against the formula
 # step fails if any line does not hold.
 check: check-up ## Run every check
 	$(COMPOSE) run --rm lab app check
+
+# Why: the lecture's figures (concepts, one per case against its exact
+# solution, the measured convergence and the locking curve), drawn by the
+# lab's own code; they land in ./output and come out the same on every run.
+figures: check-up ## Draw the lecture's figures
+	$(COMPOSE) run --rm lab app figures
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

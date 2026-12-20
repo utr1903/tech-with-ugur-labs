@@ -77,42 +77,42 @@ z
 " clip-path="url(#pe650b118a7)" style="fill: #009e73; stroke: #009e73; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
    <g id="shear-px">
-    <path d="M 391.68 158.4 
-Q 391.68 182.88 391.68 205.571146 
+    <path d="M 381.312 158.4 
+Q 381.312 182.88 381.312 205.571146 
 " clip-path="url(#pe650b118a7)" style="fill: none; stroke: #d55e00; stroke-width: 1.6; stroke-linecap: round"/>
-    <path d="M 394.88 199.171146 
-L 391.68 205.571146 
-L 388.48 199.171146 
+    <path d="M 384.512 199.171146 
+L 381.312 205.571146 
+L 378.112 199.171146 
 z
 " clip-path="url(#pe650b118a7)" style="fill: #d55e00; stroke: #d55e00; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
    <g id="shear-mx">
-    <path d="M 184.32 207.36 
-Q 184.32 182.88 184.32 160.188854 
+    <path d="M 194.688 207.36 
+Q 194.688 182.88 194.688 160.188854 
 " clip-path="url(#pe650b118a7)" style="fill: none; stroke: #d55e00; stroke-width: 1.6; stroke-linecap: round"/>
-    <path d="M 181.12 166.588854 
-L 184.32 160.188854 
-L 187.52 166.588854 
+    <path d="M 191.488 166.588854 
+L 194.688 160.188854 
+L 197.888 166.588854 
 z
 " clip-path="url(#pe650b118a7)" style="fill: #d55e00; stroke: #d55e00; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
    <g id="shear-pz">
-    <path d="M 216 334.08 
-Q 240.48 334.08 263.171146 334.08 
+    <path d="M 216 323.712 
+Q 240.48 323.712 263.171146 323.712 
 " clip-path="url(#pe650b118a7)" style="fill: none; stroke: #d55e00; stroke-width: 1.6; stroke-linecap: round"/>
-    <path d="M 256.771146 330.88 
-L 263.171146 334.08 
-L 256.771146 337.28 
+    <path d="M 256.771146 320.512 
+L 263.171146 323.712 
+L 256.771146 326.912 
 z
 " clip-path="url(#pe650b118a7)" style="fill: #d55e00; stroke: #d55e00; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
    <g id="shear-mz">
-    <path d="M 264.96 126.72 
-Q 240.48 126.72 217.788854 126.72 
+    <path d="M 264.96 137.088 
+Q 240.48 137.088 217.788854 137.088 
 " clip-path="url(#pe650b118a7)" style="fill: none; stroke: #d55e00; stroke-width: 1.6; stroke-linecap: round"/>
-    <path d="M 224.188854 129.92 
-L 217.788854 126.72 
-L 224.188854 123.52 
+    <path d="M 224.188854 140.288 
+L 217.788854 137.088 
+L 224.188854 133.888 
 z
 " clip-path="url(#pe650b118a7)" style="fill: #d55e00; stroke: #d55e00; stroke-width: 1.6; stroke-linecap: round"/>
    </g>
@@ -225,7 +225,7 @@ z
    </g>
    <g id="text_5">
     <!-- $\sigma_{xz}$ -->
-    <g style="fill: #d55e00" transform="translate(403.2 186.256953) scale(0.13 -0.13)">
+    <g style="fill: #d55e00" transform="translate(392.832 186.256953) scale(0.13 -0.13)">
      <use xlink:href="#DejaVuSans-Oblique-357" transform="translate(0 0.265625)"/>
      <use xlink:href="#DejaVuSans-Oblique-5b" transform="translate(63.378906 -14.734326) scale(0.7)"/>
      <use xlink:href="#DejaVuSans-Oblique-5d" transform="translate(104.804688 -14.734326) scale(0.7)"/>
@@ -233,7 +233,7 @@ z
    </g>
    <g id="text_6">
     <!-- $\sigma_{xz}$ -->
-    <g style="fill: #d55e00" transform="translate(153.95 186.256953) scale(0.13 -0.13)">
+    <g style="fill: #d55e00" transform="translate(164.318 186.256953) scale(0.13 -0.13)">
      <use xlink:href="#DejaVuSans-Oblique-357" transform="translate(0 0.265625)"/>
      <use xlink:href="#DejaVuSans-Oblique-5b" transform="translate(63.378906 -14.734326) scale(0.7)"/>
      <use xlink:href="#DejaVuSans-Oblique-5d" transform="translate(104.804688 -14.734326) scale(0.7)"/>
@@ -241,7 +241,7 @@ z
    </g>
    <g id="text_7">
     <!-- $\sigma_{zx}$ -->
-    <g style="fill: #d55e00" transform="translate(185.63 337.456953) scale(0.13 -0.13)">
+    <g style="fill: #d55e00" transform="translate(185.63 327.088953) scale(0.13 -0.13)">
      <use xlink:href="#DejaVuSans-Oblique-357" transform="translate(0 0.265625)"/>
      <use xlink:href="#DejaVuSans-Oblique-5d" transform="translate(63.378906 -14.734326) scale(0.7)"/>
      <use xlink:href="#DejaVuSans-Oblique-5b" transform="translate(100.12207 -14.734326) scale(0.7)"/>
@@ -249,7 +249,7 @@ z
    </g>
    <g id="text_8">
     <!-- $\sigma_{zx}$ -->
-    <g style="fill: #d55e00" transform="translate(185.63 130.096953) scale(0.13 -0.13)">
+    <g style="fill: #d55e00" transform="translate(185.63 140.464953) scale(0.13 -0.13)">
      <use xlink:href="#DejaVuSans-Oblique-357" transform="translate(0 0.265625)"/>
      <use xlink:href="#DejaVuSans-Oblique-5d" transform="translate(63.378906 -14.734326) scale(0.7)"/>
      <use xlink:href="#DejaVuSans-Oblique-5b" transform="translate(100.12207 -14.734326) scale(0.7)"/>

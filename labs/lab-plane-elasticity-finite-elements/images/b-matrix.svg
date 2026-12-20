@@ -60,6 +60,20 @@ L 452.571429 74.057143
 z
 " clip-path="url(#p8f9307a04d)" style="fill: #f0dce8"/>
    </g>
+   <g id="bracket-left">
+    <path d="M 135.771429 69.942857 
+L 127.542857 69.942857 
+L 127.542857 195.428571 
+L 135.771429 195.428571 
+" clip-path="url(#p8f9307a04d)" style="fill: none; stroke: #222222; stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="bracket-right">
+    <path d="M 555.428571 69.942857 
+L 563.657143 69.942857 
+L 563.657143 195.428571 
+L 555.428571 195.428571 
+" clip-path="url(#p8f9307a04d)" style="fill: none; stroke: #222222; stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
    <g id="text_1">
     <!-- node $1$ -->
     <g style="fill: #222222" transform="translate(162.717857 26.007048) scale(0.13 -0.13)">

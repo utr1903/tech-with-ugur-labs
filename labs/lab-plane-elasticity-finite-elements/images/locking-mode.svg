@@ -355,6 +355,21 @@ z
      <use xlink:href="#mdf35ab663b" x="119.5776" y="242.742857" style="fill: #222222; stroke: #222222"/>
     </g>
    </g>
+   <g id="swatch-exact">
+    <path d="M 24.685714 28.8 
+L 57.6 28.8 
+" clip-path="url(#pdd66432da5)" style="fill: none; stroke: #0072b2; stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="swatch-element">
+    <path d="M 24.685714 53.485714 
+L 57.6 53.485714 
+" clip-path="url(#pdd66432da5)" style="fill: none; stroke: #d55e00; stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="swatch-undeformed">
+    <path d="M 24.685714 78.171429 
+L 57.6 78.171429 
+" clip-path="url(#pdd66432da5)" style="fill: none; stroke: #999999; stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
    <g id="shear-name-left">
     <!-- $\gamma_{xz}$ -->
     <g style="fill: #d55e00" transform="translate(214.416429 231.200279) scale(0.11 -0.11)">
@@ -419,7 +434,7 @@ z
    </g>
    <g id="name-exact">
     <!-- exact field (curved edges) -->
-    <g style="fill: #0072b2" transform="translate(24.685714 32.177461) scale(0.13 -0.13)">
+    <g style="fill: #0072b2" transform="translate(65.828571 32.177461) scale(0.13 -0.13)">
      <defs>
       <path id="DejaVuSans-48" d="M 3597 1894 
 L 3597 1613 
@@ -769,7 +784,7 @@ z
    </g>
    <g id="name-element">
     <!-- bilinear element (straight edges) -->
-    <g style="fill: #d55e00" transform="translate(24.685714 56.863175) scale(0.13 -0.13)">
+    <g style="fill: #d55e00" transform="translate(65.828571 56.863175) scale(0.13 -0.13)">
      <defs>
       <path id="DejaVuSans-45" d="M 3116 1747 
 Q 3116 2381 2855 2742 
@@ -916,7 +931,7 @@ z
    </g>
    <g id="name-undeformed">
     <!-- undeformed (displacements magnified) -->
-    <g style="fill: #999999" transform="translate(24.685714 81.54889) scale(0.13 -0.13)">
+    <g style="fill: #999999" transform="translate(65.828571 81.54889) scale(0.13 -0.13)">
      <defs>
       <path id="DejaVuSans-49" d="M 2375 4863 
 L 2375 4384 
