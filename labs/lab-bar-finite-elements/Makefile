@@ -7,15 +7,18 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up derive solve converge test clean empty-output
+.PHONY: help up check-up derive solve converge check test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | grep -v '^help' | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
-# Why: builds the one image every step runs in. Run it once, first.
-up: ## Build the lab image
+# Why: builds the one image every step runs in, then shows the tour: every
+# case on 4 linear and on 2 quadratic elements, beside the key and its
+# checks. Run it once, first.
+up: ## Build the lab image and take the tour
 	$(COMPOSE) build lab
+	$(COMPOSE) run --rm lab app tour
 
 # Why: without the image a step would die with a Docker message that
 # does not say what to do; this names the step instead.
@@ -39,6 +42,11 @@ solve: check-up ## Solve one case: make solve CASE=<name> [ELEMENTS=<n>] [ORDER=
 # 1 to 64 elements, with the measured slopes beside the theory.
 converge: check-up ## Measure how the error falls as the mesh is refined
 	$(COMPOSE) run --rm lab app converge
+
+# Why: all six checks on every case and degree, one line each with the
+# value and its limit; the exit code is 1 when any line does not hold.
+check: check-up ## Run every check
+	$(COMPOSE) run --rm lab app check
 
 # Why: the whole quality gate (lint, format, types, dependencies, tests)
 # in a container; --build keeps the image current.

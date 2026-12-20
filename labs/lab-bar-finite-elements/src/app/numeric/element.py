@@ -39,9 +39,14 @@ def element_stiffness(
         ea = evaluate(stiffness, _coordinate(x_left, x_right, order, xi))
         slopes = shape_slopes(order, xi)
         for a in range(size):
-            for b in range(size):
+            for b in range(a, size):
                 # (21) k_ab = integral of EA psi_a' psi_b' (2/l_e) d xi
                 matrix[a, b] += weight * ea * slopes[a] * slopes[b] * 2 / length
+    # k_ba = k_ab: the lower triangle is a copy, so k_e is symmetric to the
+    # last bit and so is K, whatever order the products were rounded in.
+    for a in range(size):
+        for b in range(a):
+            matrix[a, b] = matrix[b, a]
     return matrix
 
 

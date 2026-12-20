@@ -70,9 +70,9 @@ def run(args: argparse.Namespace, *, settings: Settings, log: Logger) -> None:
     solution = solve_case(case, elements=elements, order=order, log=log)
     _write_mesh(solution)
     _write_matrices(solution)
-    _write_displacements(solution)
+    write_displacements(solution)
     _write_forces(solution)
-    _write_reactions(solution)
+    write_reactions(solution)
 
 
 def _write_mesh(solution: FeSolution) -> None:
@@ -117,7 +117,7 @@ def _write_matrices(solution: FeSolution) -> None:
     write_line()
 
 
-def _write_displacements(solution: FeSolution) -> None:
+def write_displacements(solution: FeSolution) -> None:
     """Writes u_h at every node beside the exact u of the key."""
     case, mesh = solution.case, solution.mesh
     u = exact_u(case)
@@ -159,7 +159,7 @@ def _write_forces(solution: FeSolution) -> None:
     write_line()
 
 
-def _write_reactions(solution: FeSolution) -> None:
+def write_reactions(solution: FeSolution) -> None:
     """Writes the support forces beside the key's N(0) and -N(L)."""
     case = solution.case
     n = exact_n(case)

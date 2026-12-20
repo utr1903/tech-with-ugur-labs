@@ -9,9 +9,11 @@ import argparse
 import sys
 from types import ModuleType
 
+from app.commands import check as check_command
 from app.commands import converge as converge_command
 from app.commands import derive as derive_command
 from app.commands import solve as solve_command
+from app.commands import tour as tour_command
 from app.errors import LabError, SettingsError
 from app.logging_setup import configure_logging, install_global_error_handlers
 from app.output import write_line
@@ -24,6 +26,8 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     derive_command,
     solve_command,
     converge_command,
+    check_command,
+    tour_command,
 )
 
 

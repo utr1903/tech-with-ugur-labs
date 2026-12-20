@@ -51,3 +51,10 @@ def test_linear_ramp_load_on_offset_element() -> None:
     int_x = (1.0**2 - 0.3**2) / 2
     assert np.isclose(f[0], (int_x - int_x2) / 0.7, rtol=1e-12)
     assert np.isclose(f[1], (int_x2 - 0.3 * int_x) / 0.7, rtol=1e-12)
+
+
+def test_element_matrix_is_symmetric_to_the_last_bit() -> None:
+    # Property: k_ab == k_ba exactly on an offset element, for the taper at p=2.
+    taper = Poly((1.05e9, -0.525e9))
+    matrix = element_stiffness(0.3, 1.0, 2, taper, rule_for(2, taper, Poly((0.0,))))
+    assert (matrix == matrix.T).all()
