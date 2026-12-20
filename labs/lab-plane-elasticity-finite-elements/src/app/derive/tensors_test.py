@@ -5,7 +5,7 @@ from __future__ import annotations
 import sympy as sp
 
 from app.derive.plane import derive_plane_strain, derive_plane_stress
-from app.derive.symbols import EPS_XZ, LAM, LAM_BAR, MU, NU, SIG_XZ, E
+from app.derive.symbols import EPS_XZ, EPS_ZZ, LAM, LAM_BAR, MU, NU, SIG_XZ, E
 from app.derive.tensors import derive_elasticity, derive_voigt_energy
 
 
@@ -29,7 +29,14 @@ def test_plane_stress_matrix_uses_lambda_bar() -> None:
     # Property: D of (39) is the isotropic matrix with lambda-bar, and
     # lambda-bar = 2 lambda mu / (lambda + 2 mu) turns the 3D stress into it.
     result = derive_plane_stress().result
-    assert result["lambda_bar"] == 2 * LAM * MU / (LAM + 2 * MU)
+    # independent of the code: lambda-bar as typed here, and in E and nu
+    assert sp.simplify(result["lambda_bar"] - 2 * LAM * MU / (LAM + 2 * MU)) == 0
+    lame = derive_elasticity().result["lame"]
+    assert sp.simplify(result["lambda_bar"].subs(lame) - E * NU / (1 - NU**2)) == 0
+    # read off the eliminated stress, not typed: d sigma_xx / d eps_zz
+    assert result["lambda_bar"] == sp.factor(
+        sp.diff(result["sigma_xx_in_plane"], EPS_ZZ)
+    )
     assert result["D"] == sp.Matrix(
         [[LAM_BAR + 2 * MU, LAM_BAR, 0], [LAM_BAR, LAM_BAR + 2 * MU, 0], [0, 0, MU]]
     )

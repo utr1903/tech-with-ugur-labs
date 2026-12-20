@@ -16,8 +16,19 @@ import sympy as sp
 from app.derive.equilibrium import BETA, STRESS_FIELD
 from app.derive.kinematics import strain_tensor
 from app.derive.model import Derivation, Step
-from app.derive.symbols import COORDS, DISPLACEMENT, LAM, MU, TEST, B, H, L, X, Z
-from app.derive.tensors import isotropic
+from app.derive.symbols import (
+    COORDS,
+    DISPLACEMENT,
+    EPS_IJ_V,
+    EPS_KL_U,
+    TEST,
+    B,
+    H,
+    L,
+    X,
+    Z,
+)
+from app.derive.tensors import Tensor4, general_tensor
 
 PAIRS = tuple(product(range(2), repeat=2))
 # The stress, symmetric by the moment balance: sigma_zx is sigma_xz
@@ -36,10 +47,11 @@ EDGES = (
 
 
 def bilinear_integrand(
-    u: tuple[sp.Expr, sp.Expr], v: tuple[sp.Expr, sp.Expr]
+    u: tuple[sp.Expr, sp.Expr],
+    v: tuple[sp.Expr, sp.Expr],
+    d: Tensor4 = general_tensor,
 ) -> sp.Expr:
     """eps_ij(v) D_ijkl eps_kl(u), the integrand of a(u, v) in (42)."""
-    d = isotropic(LAM, MU)
     eps_u, eps_v = strain_tensor(u), strain_tensor(v)
     # (42) a(u, v) = integral of eps_ij(v) D_ijkl eps_kl(u) b dA
     return sp.expand(
@@ -96,6 +108,7 @@ def derive_weak_form() -> Derivation:
     flux_divergence = sum(sp.Derivative(flux[j], COORDS[j]) for j in range(2))
     body = sp.Integral(sum(v[i] * BETA[i] for i in range(2)) * B, *AREA)
     a = sp.Integral(bilinear_integrand(DISPLACEMENT, v) * B, *AREA)
+    summed = sp.Integral(EPS_IJ_V * sp.Symbol("D_ijkl") * EPS_KL_U * B, *AREA)
     f = body + _edge_integrals(prescribed=True)
     weak = sp.Eq(a, f)
     steps = (
@@ -128,10 +141,14 @@ def derive_weak_form() -> Derivation:
             "Divergence theorem on the rectangle",
             tuple(
                 sp.Eq(
-                    sp.Integral(sp.Derivative(flux[j], COORDS[j]), AREA[j]),
-                    sp.integrate(sp.Derivative(flux[j], COORDS[j]), AREA[j]),
+                    B * sp.Integral(sp.Derivative(flux[j], COORDS[j]), *order),
+                    B
+                    * sp.Integral(
+                        sp.integrate(sp.Derivative(flux[j], COORDS[j]), order[0]),
+                        order[1],
+                    ),
                 )
-                for j in range(2)
+                for j, order in enumerate((AREA, AREA[::-1]))
             ),
             "SymPy integrates each d/dx and d/dz term to its two edges; with the "
             "outward normal m this is the edge integral of v_i sigma_ij m_j = v_i t_i.",
@@ -156,12 +173,14 @@ def derive_weak_form() -> Derivation:
         Step(
             "The weak form (42)",
             (
-                sp.Eq(sp.Symbol("a(u, v)"), a),
+                sp.Eq(sp.Symbol("a(u, v)"), summed),
                 sp.Eq(sp.Symbol("F(v)"), f),
                 sp.Eq(sp.Symbol("a(u, v)"), sp.Symbol("F(v)")),
             ),
-            "With sigma_ij = D_ijkl eps_kl(u) and t_i = tbar_i (v_i = 0 where u_i is "
-            "prescribed): a(u, v) = F(v) for every admissible v.",
+            "With sigma_ij = D_ijkl eps_kl(u), summed over i, j, k, l, and "
+            "t_i = tbar_i (v_i = 0 where u_i is prescribed): a(u, v) = F(v) for "
+            "every admissible v. D_ijkl is (37); for plane strain it keeps "
+            "lambda, for plane stress lambda becomes lambda-bar (39).",
         ),
     )
     return Derivation(

@@ -10,12 +10,10 @@ all that survives as the element shrinks.
 
 from __future__ import annotations
 
-from itertools import product
-
 import sympy as sp
 
 from app.derive.model import Derivation, Step
-from app.derive.symbols import SIG_XZ, B, X, Z, axis
+from app.derive.symbols import SIG_XX, SIG_XZ, SIG_ZZ, B, X, Z, axis
 
 # sigma_ij(x, z): component i of the traction on a face with normal j
 STRESS_FIELD = tuple(
@@ -27,6 +25,7 @@ X0, Z0 = sp.symbols("x_0 z_0", real=True)
 DX, DZ = sp.symbols("Δx Δz", positive=True)
 SIG_ZX = sp.Symbol("σ_zx", real=True)
 TRACTION = sp.Symbol("t")
+FACE_NAMES = tuple(sp.Symbol(f"moment_{face}") for face in ("+x", "-x", "+z", "-z"))
 NORMAL = sp.Matrix(sp.symbols("m_x m_z", real=True))
 
 
@@ -52,29 +51,42 @@ def _face_residuals() -> tuple[sp.Expr, ...]:
     return tuple(found)
 
 
+def _arm_moment(t_x: sp.Expr, t_z: sp.Expr) -> sp.Expr:
+    """r_z t_x - r_x t_z: the moment of a traction about the element's centre."""
+    r_x, r_z = X - DX / 2, Z - DZ / 2
+    return r_z * t_x - r_x * t_z
+
+
+def _face_moments(field: dict[tuple[int, int], sp.Expr]) -> tuple[sp.Expr, ...]:
+    """Moments of the four faces' tractions, +x, -x, +z, -z, times b."""
+    on_x = _arm_moment(field[0, 0], field[1, 0])
+    on_z = _arm_moment(field[0, 1], field[1, 1])
+    return tuple(
+        sp.expand(B * face)
+        for face in (
+            sp.integrate(on_x.subs(X, DX), (Z, 0, DZ)),
+            -sp.integrate(on_x.subs(X, 0), (Z, 0, DZ)),
+            sp.integrate(on_z.subs(Z, DZ), (X, 0, DX)),
+            -sp.integrate(on_z.subs(Z, 0), (X, 0, DX)),
+        )
+    )
+
+
+def _constant_field() -> dict[tuple[int, int], sp.Expr]:
+    """The stress at the element, sigma_xz and sigma_zx kept apart."""
+    return {(0, 0): SIG_XX, (1, 1): SIG_ZZ, (0, 1): SIG_XZ, (1, 0): SIG_ZX}
+
+
 def _moment_per_area() -> sp.Expr:
-    """Moment about the centre over b dx dz, as dx and dz go to zero."""
-    values = {(0, 0): sp.Symbol("σ_xx"), (1, 1): sp.Symbol("σ_zz")}
-    values |= {(0, 1): SIG_XZ, (1, 0): SIG_ZX}
+    """Moment over b dx dz as dx, dz go to 0, with first-order stress terms."""
     field = {
-        (i, j): values[i, j]
+        (i, j): value
         + sp.Symbol(f"g_{axis(i)}{axis(j)}") * X
         + sp.Symbol(f"k_{axis(i)}{axis(j)}") * Z
-        for i, j in product(range(2), repeat=2)
+        for (i, j), value in _constant_field().items()
     }
-    r_x, r_z = X - DX / 2, Z - DZ / 2  # arm from the element's centre
-
-    def moment(t_x: sp.Expr, t_z: sp.Expr) -> sp.Expr:
-        """r_z t_x - r_x t_z, the moment of a traction about the centre."""
-        return r_z * t_x - r_x * t_z
-
-    faces = (
-        sp.integrate(moment(field[0, 0], field[1, 0]).subs(X, DX), (Z, 0, DZ))
-        - sp.integrate(moment(field[0, 0], field[1, 0]).subs(X, 0), (Z, 0, DZ))
-        + sp.integrate(moment(field[0, 1], field[1, 1]).subs(Z, DZ), (X, 0, DX))
-        - sp.integrate(moment(field[0, 1], field[1, 1]).subs(Z, 0), (X, 0, DX))
-    )
-    return sp.expand(sp.cancel(faces / (DX * DZ))).subs({DX: 0, DZ: 0})
+    per_area = sp.cancel(sum(_face_moments(field)) / (B * DX * DZ))
+    return sp.expand(per_area).subs({DX: 0, DZ: 0})
 
 
 def derive_equilibrium() -> Derivation:
@@ -90,6 +102,8 @@ def derive_equilibrium() -> Derivation:
         B * sp.Integral(e, (X, X0, X0 + DX), (Z, Z0, Z0 + DZ)) for e in equations
     )
     moment = _moment_per_area()
+    faces = _face_moments(_constant_field())
+    symmetry = sp.Eq(SIG_ZX, sp.solve(sp.Eq(moment, 0), SIG_ZX)[0])
     steps = (
         Step(
             "The traction on a face (36)",
@@ -119,10 +133,17 @@ def derive_equilibrium() -> Derivation:
             "so the integrand is zero.",
         ),
         Step(
-            "Moment balance about the centre",
-            (sp.Eq(sp.Symbol("moment") / (B * DX * DZ), moment), sp.Eq(SIG_XZ, SIG_ZX)),
-            "Divided by the area the moment tends to this; it must be zero, "
-            "so the stress is symmetric.",
+            "The moments of the four faces about the centre",
+            (sp.Eq(sp.Tuple(*FACE_NAMES), sp.Tuple(*faces), evaluate=False),),
+            "Faces +x, -x, +z, -z with the stress at the element; the normal "
+            "stresses act through the centre on average and drop out.",
+        ),
+        Step(
+            "Moment balance",
+            (sp.Eq(sp.Symbol("moment") / (B * DX * DZ), moment), symmetry),
+            "Per unit area as the element shrinks: the stress gradients and the "
+            "body force add moments of order dx dz times dx or dz, which vanish "
+            "in the limit. The moment must be zero, which solves to the symmetry.",
         ),
     )
     return Derivation(
@@ -134,5 +155,8 @@ def derive_equilibrium() -> Derivation:
             "face_residuals": _face_residuals(),
             "moment": moment,
             "shear_values": (SIG_XZ, SIG_ZX),
+            "face_moments": faces,
+            "element_size": (DX, DZ),
+            "symmetry": symmetry,
         },
     )

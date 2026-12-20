@@ -61,7 +61,7 @@ def test_names_print_as_the_notation_table_says() -> None:
     assert r"\bar{t}_{x}" in weak
     balance = render_latex(derive_equilibrium())
     assert "m_{x}" in balance
-    assert "n_{" not in balance + weak
+    assert not re.search(r"(?<![a-zA-Z\\])n_\{", balance + weak)
 
 
 def test_every_step_has_a_title_equations_and_a_note() -> None:

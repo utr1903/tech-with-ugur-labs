@@ -49,6 +49,11 @@ def isotropic(lam: sp.Expr, mu: sp.Expr) -> Tensor4:
     return d
 
 
+def general_tensor(i: int, j: int, k: int, el: int) -> sp.Expr:
+    """A general D_ijkl, one symbol per entry, D_1111 to D_2222: no law assumed."""
+    return sp.Symbol(f"D_{i + 1}{j + 1}{k + 1}{el + 1}")
+
+
 def contract(d: Tensor4, eps: sp.Matrix) -> sp.Matrix:
     """sigma_ij = D_ijkl eps_kl, summed over k and l, in any dimension."""
     n = eps.rows
@@ -83,7 +88,14 @@ def lame_constants() -> tuple[dict[sp.Symbol, sp.Expr], tuple[sp.Eq, ...]]:
     conditions = (sp.Eq(sigma[0, 0], E * e11), sp.Eq(sigma[1, 1], 0))
     solved = sp.solve(conditions, (LAM, MU), dict=True)[0]
     # (38) lambda = E nu / ((1 + nu)(1 - 2 nu)), mu = E / (2 (1 + nu))
-    return {key: sp.factor(value) for key, value in solved.items()}, conditions
+    readme = {
+        LAM: E * NU / ((1 + NU) * (1 - 2 * NU)),
+        MU: E / sp.Mul(2, 1 + NU, evaluate=False),
+    }
+    # the solution in the README's form: the ratio simplifies to 1 when they agree,
+    # and a wrong solution would show as a factor in front of the README form
+    lame = {key: sp.simplify(solved[key] / readme[key]) * readme[key] for key in readme}
+    return lame, conditions
 
 
 def derive_elasticity() -> Derivation:
@@ -98,15 +110,15 @@ def derive_elasticity() -> Derivation:
     steps = (
         Step(
             "The isotropic elasticity tensor (37)",
-            (sp.Eq(sp.Indexed("D", i, j, k, el), d(i, j, k, el)),),
+            (sp.Eq(sp.Symbol("D_ijkl"), d(i, j, k, el)),),
             "The only fourth-order tensors with no preferred direction.",
         ),
         Step(
             "Minor and major symmetries",
             (
-                sp.Eq(sp.Indexed("D", j, i, k, el), d(j, i, k, el)),
-                sp.Eq(sp.Indexed("D", i, j, el, k), d(i, j, el, k)),
-                sp.Eq(sp.Indexed("D", k, el, i, j), d(k, el, i, j)),
+                sp.Eq(sp.Symbol("D_jikl"), d(j, i, k, el)),
+                sp.Eq(sp.Symbol("D_ijlk"), d(i, j, el, k)),
+                sp.Eq(sp.Symbol("D_klij"), d(k, el, i, j)),
             ),
             "Swapping i, j, or k, l, or the pairs gives the same terms; "
             "SymPy checks all 16 index sets entry by entry.",

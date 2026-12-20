@@ -67,6 +67,10 @@ DOUBLE_SUM = sp.Symbol("σᵢⱼεᵢⱼ")
 VOIGT_PRODUCT = sp.Symbol("σᵥᵀεᵥ")
 VOIGT_NO_TWO = sp.Symbol("σᵥᵀε′ᵥ")
 
+# The strains in the summed bilinear form
+EPS_IJ_V = sp.Symbol("ε_ij(v)")
+EPS_KL_U = sp.Symbol("ε_kl(u)")
+
 # How a symbol prints in LaTeX where the default would be wrong.
 LATEX_NAMES: dict[sp.Symbol, str] = {
     LAM_BAR: r"\bar\lambda",
@@ -80,6 +84,8 @@ LATEX_NAMES: dict[sp.Symbol, str] = {
     DOUBLE_SUM: r"\sigma_{ij}\varepsilon_{ij}",
     VOIGT_PRODUCT: r"\boldsymbol{\sigma}_V^{\mathsf T}\boldsymbol{\varepsilon}_V",
     VOIGT_NO_TWO: r"\boldsymbol{\sigma}_V^{\mathsf T}\boldsymbol{\varepsilon}'_V",
+    EPS_IJ_V: r"\varepsilon_{ij}(\mathbf{v})",
+    EPS_KL_U: r"\varepsilon_{kl}(\mathbf{u})",
     sp.Symbol("∂/∂x"): r"\frac{\partial}{\partial x}",
     sp.Symbol("∂/∂z"): r"\frac{\partial}{\partial z}",
 }

@@ -50,8 +50,8 @@ def derive_plane_stress() -> Derivation:
     sigma = _three_d_stress(EPS_YY)
     eps_yy = sp.solve(sp.Eq(sigma[2, 2], 0), EPS_YY)[0]
     in_plane = sp.simplify(sigma.subs(EPS_YY, eps_yy)[:2, :2])
-    # (39) lambda-bar = 2 lambda mu / (lambda + 2 mu)
-    lam_bar = 2 * LAM * MU / (LAM + 2 * MU)
+    # (39) lambda-bar: read off sigma_xx as the coefficient of eps_zz
+    lam_bar = sp.factor(sp.diff(in_plane[0, 0], EPS_ZZ))
     eps = sp.Matrix([[EPS_XX, EPS_XZ], [EPS_XZ, EPS_ZZ]])
     with_bar = LAM_BAR * eps.trace() * sp.eye(2) + 2 * MU * eps
     residual = sp.simplify(in_plane - with_bar.subs(LAM_BAR, lam_bar))
@@ -76,8 +76,24 @@ def derive_plane_stress() -> Derivation:
         ),
         Step(
             "lambda becomes lambda-bar",
-            (sp.Eq(LAM_BAR, lam_bar), sp.Eq(STRESS, with_bar, evaluate=False)),
-            "With this lambda-bar the stress of step 3 minus this form is zero.",
+            (
+                sp.Eq(
+                    LAM_BAR,
+                    sp.Derivative(SIG_XX, EPS_ZZ, evaluate=False),
+                    evaluate=False,
+                ),
+                sp.Eq(LAM_BAR, lam_bar),
+            ),
+            "The coefficient of eps_zz in sigma_xx plays the part of lambda.",
+        ),
+        Step(
+            "The 2D law with lambda-bar",
+            (
+                sp.Eq(STRESS, with_bar, evaluate=False),
+                sp.Eq(sp.Symbol("difference"), residual, evaluate=False),
+            ),
+            "Step 3 minus lambda-bar tr(eps) 1 + 2 mu eps, with this lambda-bar: "
+            "every entry is zero.",
         ),
         Step(
             "The plane-stress matrix (39)",
@@ -97,6 +113,7 @@ def derive_plane_stress() -> Derivation:
         result={
             "D": d,
             "lambda_bar": lam_bar,
+            "sigma_xx_in_plane": in_plane[0, 0],
             "D_in_E_nu": d_e_nu,
             "eps_out_of_plane": eps_yy,
             "residual": residual,
