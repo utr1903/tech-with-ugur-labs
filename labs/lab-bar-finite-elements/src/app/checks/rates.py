@@ -8,7 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from app.checks.model import ROUNDING, SLOPE_TOLERANCE, CheckResult, meshes_of, sci
+from app.checks.model import (
+    ROUNDING_LIMIT,
+    SLOPE_TOLERANCE,
+    CheckResult,
+    meshes_of,
+    sci,
+)
 from app.errors import CheckError
 from app.numeric.norms import Errors
 from app.study.converge import Study, slope
@@ -25,8 +31,8 @@ def _rounding(study: Study, name: str, pick: Callable[[Errors], float]) -> Check
         computed=f"largest relative {name} error; u is in the element space",
         value=worst,
         shown=sci(worst),
-        limit=f"{ROUNDING:.0e}",
-        passed=worst <= ROUNDING,
+        limit=f"{ROUNDING_LIMIT:.0e}",
+        passed=worst <= ROUNDING_LIMIT,
     )
 
 

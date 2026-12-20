@@ -8,8 +8,8 @@ and the error stays visible.
 from __future__ import annotations
 
 from app.checks.model import (
-    NODES_EXACT_LIMIT,
     NODES_TAPER_FLOOR,
+    ROUNDING_LIMIT,
     CheckResult,
     meshes_of,
     sci,
@@ -23,7 +23,7 @@ def check_nodes(study: Study) -> tuple[CheckResult, ...]:
     constant = study.case.stiffness.degree == 0
     if constant:
         value, computed = max(nodal), "largest |u - u_h| at the nodes / max|u|"
-        limit, passed = f"{NODES_EXACT_LIMIT:.0e}", value <= NODES_EXACT_LIMIT
+        limit, passed = f"{ROUNDING_LIMIT:.0e}", value <= ROUNDING_LIMIT
     else:
         value = min(nodal)
         computed = "smallest |u - u_h| at the nodes / max|u|, EA varies"

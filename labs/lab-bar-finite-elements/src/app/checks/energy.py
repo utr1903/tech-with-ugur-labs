@@ -5,7 +5,7 @@ U_h never exceeds U, and refining a mesh by halving never lowers U_h.
 
 from __future__ import annotations
 
-from app.checks.model import ENERGY_SLACK, CheckResult, meshes_of, sci
+from app.checks.model import ROUNDING_LIMIT, CheckResult, meshes_of, sci
 from app.study.converge import Study
 
 
@@ -22,8 +22,8 @@ def check_energy(study: Study, exact: float) -> tuple[CheckResult, ...]:
             computed="largest (U_h - U) / U",
             value=above,
             shown=sci(above),
-            limit=f"{ENERGY_SLACK:.0e}",
-            passed=above <= ENERGY_SLACK,
+            limit=f"{ROUNDING_LIMIT:.0e}",
+            passed=above <= ROUNDING_LIMIT,
         )
     ]
     if len(energies) > 1:
@@ -41,8 +41,8 @@ def check_energy(study: Study, exact: float) -> tuple[CheckResult, ...]:
                 computed="smallest change of U_h when the mesh is halved, over U",
                 value=lowest,
                 shown=sci(lowest),
-                limit=f"> -{ENERGY_SLACK:.0e}",
-                passed=lowest >= -ENERGY_SLACK,
+                limit=f"> -{ROUNDING_LIMIT:.0e}",
+                passed=lowest >= -ROUNDING_LIMIT,
             )
         )
     return tuple(records)

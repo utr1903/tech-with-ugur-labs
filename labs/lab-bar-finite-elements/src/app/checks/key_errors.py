@@ -11,7 +11,7 @@ from collections.abc import Callable
 from app.checks.model import (
     KEY_N_LIMIT,
     KEY_U_LIMIT,
-    ROUNDING,
+    ROUNDING_LIMIT,
     CheckResult,
     meshes_of,
     sci,
@@ -25,25 +25,30 @@ def _field(
 ) -> CheckResult:
     """One field: the last mesh's error, and whether the errors fell on the way."""
     errors = [pick(result.errors) for result in study.results]
-    falls = all(
-        fine < coarse or fine <= ROUNDING
-        for coarse, fine in zip(errors, errors[1:], strict=False)
-    )
     last = errors[-1]
+    rises = [
+        (coarse.elements, fine.elements)
+        for coarse, fine, c, f in zip(
+            study.results, study.results[1:], errors, errors[1:], strict=False
+        )
+        if f >= c and f > ROUNDING_LIMIT
+    ]
+    computed = (
+        f"largest relative error of {name} at {SAMPLES_PER_ELEMENT} points per "
+        f"element, on {study.results[-1].elements} elements"
+    )
+    if rises:
+        computed += f"; it does not fall from {rises[0][0]} to {rises[0][1]} elements"
     return CheckResult(
         check="answer key",
         case=study.case.name,
         order=study.order,
         meshes=meshes_of(study),
-        computed=(
-            f"largest relative error of {name} at {SAMPLES_PER_ELEMENT} points "
-            f"per element, last mesh; falls at every refinement: "
-            f"{'yes' if falls else 'no'}"
-        ),
+        computed=computed,
         value=last,
         shown=sci(last),
-        limit=f"< {limit:.0e}",
-        passed=falls and last < limit,
+        limit=f"< {limit:.0e}, falling at every refinement",
+        passed=not rises and last < limit,
     )
 
 
