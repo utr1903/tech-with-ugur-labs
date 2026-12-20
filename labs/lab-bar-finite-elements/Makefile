@@ -7,7 +7,7 @@
 COMPOSE := docker compose --profile steps
 
 .DEFAULT_GOAL := help
-.PHONY: help up check-up solve converge test clean empty-output
+.PHONY: help up check-up derive solve converge test clean empty-output
 
 # Why: a reader who types `make` should see the steps in lecture order.
 help: ## List the lecture steps in order
@@ -22,6 +22,12 @@ up: ## Build the lab image
 check-up:
 	@docker image inspect bar-fe:local >/dev/null 2>&1 || \
 		{ echo "The lab is not built: run \`make up\` first."; exit 1; }
+
+# Why: one derivation printed step by step, as text or (FORMAT=latex) as
+# `$$` blocks. TOPIC and FORMAT are passed only when set, so the program's
+# own defaults apply; with no TOPIC the program lists the topic names.
+derive: check-up ## Print one derivation: make derive [TOPIC=<name>] [FORMAT=latex]
+	$(COMPOSE) run --rm lab app derive $(TOPIC) $(if $(FORMAT),--format $(FORMAT))
 
 # Why: one case solved and printed step by step. ELEMENTS and ORDER are
 # passed only when set, so the program's own defaults (4 elements, linear)
