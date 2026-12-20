@@ -1,4 +1,5 @@
-"""Lecture step 3: shape functions from the interpolation conditions.
+"""Lecture: the reference element and shape functions: shape functions from the
+interpolation conditions.
 
 A degree-p polynomial psi_a(xi) = c_0 + c_1 xi + ... is fixed by being 1
 at its own node and 0 at the others: p + 1 conditions, p + 1 unknowns.
@@ -13,6 +14,8 @@ from app.derive.symbols import XI, psi
 from app.errors import MeshError
 
 ORDERS = (1, 2)
+# What each element degree is called in a topic name and a title.
+DEGREE_NAMES = {1: "linear", 2: "quadratic"}
 
 
 def nodes(order: int) -> tuple[sp.Rational, ...]:
@@ -21,8 +24,8 @@ def nodes(order: int) -> tuple[sp.Rational, ...]:
 
 
 def _coefficients(index: int, order: int) -> tuple[sp.Symbol, ...]:
-    """The unknown coefficients of psi_index, named c_{index,power}."""
-    return tuple(sp.Symbol(f"c_{{{index},{k}}}") for k in range(order + 1))
+    """The unknown coefficients of psi_index, named c_<index><power>, e.g. c_10."""
+    return tuple(sp.Symbol(f"c_{index}{k}") for k in range(order + 1))
 
 
 def _ansatz(index: int, order: int) -> sp.Expr:
@@ -60,12 +63,11 @@ def derive_shape(order: int) -> Derivation:
     # (19), (20): shape functions of the linear and the quadratic element
     solution, functions = _solve(order)
     n = order + 1
-    names = {1: "linear", 2: "quadratic"}
     steps = (
         Step(
             "Nodes and unknowns",
             tuple(sp.Eq(sp.Symbol(f"ξ_{b}"), v) for b, v in enumerate(nodes(order), 1)),
-            f"A {names[order]} element has {n} nodes, so each ψₐ is a "
+            f"A {DEGREE_NAMES[order]} element has {n} nodes, so each ψₐ is a "
             f"degree-{order} polynomial with {n} coefficients.",
         ),
         Step(
@@ -101,8 +103,8 @@ def derive_shape(order: int) -> Derivation:
         ),
     )
     return Derivation(
-        topic=f"shape-{names[order]}",
-        title=f"Shape functions of the {names[order]} element",
+        topic=f"shape-{DEGREE_NAMES[order]}",
+        title=f"Shape functions of the {DEGREE_NAMES[order]} element",
         steps=steps,
         result={"psi": functions, "nodes": nodes(order)},
     )

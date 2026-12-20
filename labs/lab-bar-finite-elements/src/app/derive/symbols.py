@@ -23,7 +23,7 @@ P = sp.Symbol("P", positive=True)
 Q = sp.Symbol("q", positive=True)
 Q0 = sp.Symbol("q_0", positive=True)
 
-# Taper ratio: A(x) = A_0 (1 - alpha x / L), 0 < alpha < 1
+# Taper ratio: EA(x) = EA_0 (1 - alpha x / L), 0 < alpha < 1
 ALPHA = sp.Symbol("alpha", positive=True)
 
 # Axial stiffness EA as one symbol, and EA_0 for the tapered bar
@@ -36,6 +36,16 @@ LATEX_NAMES: dict[sp.Symbol, str] = {
     ELL: r"\ell_e",
     ALPHA: r"\alpha",
     EA0: "EA_0",
+    # names that hold a whole expression, spelled out so no `_` splits them
+    sp.Symbol("a(Γ_i, v)"): r"a(\Gamma_i, v)",
+    sp.Symbol("[a(u, η) - F(η)]"): r"[a(u, \eta) - F(\eta)]",
+    sp.Symbol("½ a(η, η)"): r"\tfrac{1}{2} a(\eta, \eta)",
+    # shape-function coefficients: c_10 in text, c_{1,0} (node 1, power 0)
+    **{
+        sp.Symbol(f"c_{index}{power}"): f"c_{{{index},{power}}}"
+        for index in range(1, 4)
+        for power in range(3)
+    },
 }
 
 

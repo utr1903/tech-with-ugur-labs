@@ -1,4 +1,4 @@
-"""Lecture step 3: a recorded derivation as LaTeX.
+"""Lecture: the weak form to exact nodes: a recorded derivation as LaTeX.
 
 One numbered title per step, each equation in its own `$$ ... $$` block.
 The symbols carry unicode names in the text; here they print as LaTeX.
@@ -13,7 +13,15 @@ import sympy as sp
 from app.derive.model import Derivation
 from app.derive.symbols import LATEX_NAMES
 
-_GREEK = {"ψ": r"\psi", "ξ": r"\xi", "ω": r"\omega", "ℓ": r"\ell"}
+_GREEK = {
+    "ψ": r"\psi",
+    "ξ": r"\xi",
+    "ω": r"\omega",
+    "ℓ": r"\ell",
+    "Γ": r"\Gamma",
+    "η": r"\eta",
+    "Π": r"\Pi",
+}
 
 
 def _greek(text: str) -> str:
@@ -25,7 +33,7 @@ def _greek(text: str) -> str:
         command = _GREEK[m.group(0)]
         return command + (" " if after.isalnum() else "")
 
-    return re.sub("[ψξωℓ]", spell, text)
+    return re.sub("[" + "".join(_GREEK) + "]", spell, text)
 
 
 def _display(item: sp.Basic) -> str:

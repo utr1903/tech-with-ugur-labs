@@ -13,6 +13,8 @@ from app.derive.mapping import derive_mapping
 from app.derive.model import Derivation
 from app.derive.shape import derive_shape
 from app.derive.symbols import ELL, X1, XI
+from app.derive.topics import TOPICS
+from app.derive.unit_force import derive_unit_force_response
 from app.numeric.quadrature import RULES
 from app.numeric.shape import shape_slopes, shape_values
 from app.render.latex import render_latex
@@ -119,3 +121,20 @@ def test_latex_golden_line_for_the_quadratic_middle_function() -> None:
     assert r"$$ \psi_{2}{\left(\xi \right)} = 1 - \xi^{2} $$" in render_latex(
         derive_shape(2)
     )
+
+
+@pytest.mark.parametrize("topic", list(TOPICS))
+def test_latex_blocks_are_ascii_for_every_topic(topic: str) -> None:
+    # Property: every `$$` block of every topic is plain ASCII, so GitHub renders it.
+    blocks = re.findall(r"\$\$(.*?)\$\$", render_latex(TOPICS[topic]()))
+    assert blocks
+    assert all(block.isascii() for block in blocks)
+
+
+def test_unit_force_names_print_as_commands_and_coefficients_as_plain_text() -> None:
+    # Property: a(Γ_i, v) prints as \Gamma_i in LaTeX; c_10 is c_{1,0} only in LaTeX.
+    latex = render_latex(derive_unit_force_response())
+    assert r"a(\Gamma_i, v)" in latex
+    shape = derive_shape(1)
+    assert "c_{" not in render_text(shape)
+    assert "c_{1,0}" in render_latex(shape)
