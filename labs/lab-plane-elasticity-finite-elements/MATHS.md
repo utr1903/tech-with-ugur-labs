@@ -511,10 +511,11 @@ and opposite $x$ components at the corners, positive where $xz \gt 0$: a
 couple, the shape of the consistent load of a linear end traction
 (`make derive TOPIC=locking`, step 9). So under an end moment the element
 takes this pattern, with some curvature $\chi^h$, plus a rigid motion. Its
-energy is quadratic in the curvature, $U^h = \tfrac12(EI)^h(\chi^h)^2\ell_x$,
-and work balance gives $M = (EI)^h\chi^h$; the beam has
-$U = \tfrac12 EI\chi^2\ell_x$ and $M = EI\chi$. At one $M$,
-$\chi^h/\chi = EI/(EI)^h$, which is $U/U^h$ at equal curvature (step 10),
+energy at a curvature $\chi$ is quadratic in it,
+$U^h(\chi) = \tfrac12(EI)^h\chi^2\ell_x$, and work balance gives
+$M = (EI)^h\chi^h$; the beam has $U(\chi) = \tfrac12 EI\chi^2\ell_x$ and
+$M = EI\chi$. At one $M$, $\chi^h/\chi = EI/(EI)^h = U(\chi)/U^h(\chi)$,
+the two energies taken at the same curvature (step 10),
 and the tip deflection $-\chi L^2/2$ of a row is proportional to the
 curvature. So $\zeta$, the ratio of energies at equal curvature, is also
 the ratio of tip deflections at equal moment.
