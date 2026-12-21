@@ -1,0 +1,76 @@
+[project]
+name = "app"
+version = "0.0.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "matplotlib==3.11.2",
+    "numpy==2.5.5",
+    "structlog==26.1.0",
+    "sympy==1.14.0",
+]
+
+[project.scripts]
+app = "app.__main__:main"
+
+[dependency-groups]
+dev = [
+    "deptry==0.25.1",
+    "mypy==2.3.1",
+    "pytest==9.1.1",
+    "ruff==0.16.6",
+]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/app", "src/answer_key", "src/plane_key"]
+
+[tool.ruff]
+line-length = 88
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RET", "ARG", "PTH", "ANN", "TRY", "LOG", "G", "C90"]
+ignore = ["TRY003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "answer_key", "plane_key"]
+
+# The answer key is copied from part 2 (identical to part 1's), not
+# generated here, and kept byte for byte: long lines, parameter names such
+# as EA0 and function names N (the README's notation) are what its
+# generator wrote. ARG001: every
+# function of a module takes all of the module's parameters, used or not,
+# so one dict of parameters serves every field.
+[tool.ruff.lint.per-file-ignores]
+"src/answer_key/*" = ["E501", "N802", "N803", "ARG001"]
+# The plane key is written by hand from the closed forms: parameter names
+# follow the README (E, I, P, L, M). ARG001: every function of a module takes
+# all of the module's parameters, used or not, so one dict serves every field.
+"src/plane_key/*" = ["N803", "ARG001", "E741"]
+
+[tool.ruff.format]
+exclude = ["src/answer_key/*"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+# SymPy ships no py.typed marker, so mypy cannot read its types.
+[[tool.mypy.overrides]]
+module = ["sympy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+python_files = ["*_test.py"]
+testpaths = ["src"]
+addopts = "--import-mode=importlib"
+
+[tool.deptry]
+known_first_party = ["app", "answer_key", "plane_key"]
+extend_exclude = [".*_test\\.py", ".*conftest\\.py"]

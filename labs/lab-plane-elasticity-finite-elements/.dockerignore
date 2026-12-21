@@ -1,0 +1,11 @@
+output/
+.git/
+.env
+.env.*
+# Host caches and environments, at any depth (** also matches the top
+# level), so a run on the host never ends up inside the image.
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache

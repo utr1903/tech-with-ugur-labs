@@ -961,13 +961,13 @@ leave `LOG_LEVEL` unset to get the plain text back.
 ### Where the series goes next
 
 The bar was the gentlest possible start: one unknown per node, and a
-stiffness that needs only first derivatives. Part 3 takes the same steps to
-beams. An Euler-Bernoulli beam has $w''$ in its energy, so straight pieces
-no longer do, and the elements need Hermite shape functions that carry the
-slope as well as the deflection at each node. The Timoshenko beam goes back
-to first derivatives with two fields, $w$ and $\varphi$, and runs into
-shear locking: elements that are far too stiff when the beam is thin, which
-is where reduced integration comes in. Solvers that use the band structure
+stiffness that needs only first derivatives. Part 3,
+[plane elasticity with finite elements](../lab-plane-elasticity-finite-elements/README.md),
+takes the same steps to two dimensions instead of to beams: the displacement
+becomes a vector, and strain, stress and the elasticity law become tensors.
+It also shows shear locking,
+elements that are far too stiff in bending, and leaves its cure to a later
+part. Solvers that use the band structure
 of $\mathbf{K}$, and how fast they are, are taken further in the later parts
 on performance.
 
